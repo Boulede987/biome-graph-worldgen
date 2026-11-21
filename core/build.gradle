@@ -1,0 +1,43 @@
+// Pure Java, no Minecraft: graph model, checks and solver stay testable as plain JUnit.
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.register('tier1', JavaExec) {
+    group = 'verification'
+    description = 'Tier 1 static checks of a graph file. Run with: ./gradlew :core:tier1 --args="graphs/biome-graph.json"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.tier1.Tier1Command'
+    workingDir = rootProject.projectDir
+}
+
+tasks.register('importLegacyGraph', JavaExec) {
+    group = 'build setup'
+    description = 'Converts an old mineutze-worldgen biome-graph.json to the new schema. Run with: ./gradlew :core:importLegacyGraph --args="<old file> <new file>"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.io.ImportCommand'
+    workingDir = rootProject.projectDir
+}
