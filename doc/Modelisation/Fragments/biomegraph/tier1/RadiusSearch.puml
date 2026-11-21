@@ -1,0 +1,13 @@
+namespace biomegraph.tier1 {
+class RadiusSearch {
+  - {static} SMALLEST_RADIUS : int
+  - checks : RadiusCheck[*]
+  - maxRadius : int
+  + {static} standard(int) : RadiusSearch
+  + maxRadius() : int
+  + violationsAt(HexGraph, int) : List<Violation>
+  + lowerBound(HexGraph) : OptionalInt
+  + fillRadius(HexGraph, int, double) : OptionalInt
+  - firstPassing(HexGraph, int, IntPredicate) : OptionalInt
+}
+}

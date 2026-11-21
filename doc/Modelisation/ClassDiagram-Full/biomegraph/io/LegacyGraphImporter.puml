@@ -1,0 +1,62 @@
+@startuml LegacyGraphImporter
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.io {
+class LegacyGraphImporter {
+  - {static} GRAPH_SUBJECT : String
+  - {static} ROOT_KEYS : String[*]
+  - {static} NODE_KEYS : String[*]
+  - {static} EDGE_KEYS : String[*]
+  - {static} OCEAN_SUFFIX : String
+  - {static} ELONGATED_BIOME : BiomeId
+  - {static} DEFAULT_PERIMETER_RATIO : double
+  + {static} importFile(Path) : BiomeGraph
+  + {static} importText(String) : BiomeGraph
+  - {static} node(Object) : BiomeNode
+  - {static} shapeOf(BiomeId) : ShapeProfile
+  - {static} edge(Object) : AllowedPair
+  - {static} oceans(List<BiomeNode>) : TreeSet<BiomeId>
+}
+}
+
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.AllowedPair
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeGraph
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeId
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeNode
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.CompactShape
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.ElongatedShape
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.JsonFields
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.LegacyRequirementText
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.MinimalJson
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.ShapeProfile
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.WidthRange
+
+@enduml

@@ -1,0 +1,30 @@
+namespace biomegraph.io {
+class GraphReader {
+  - {static} PAIR_SIZE : int
+  + {static} read(Path) : BiomeGraph
+  + {static} read(String) : BiomeGraph
+  - {static} parse(String) : Object
+  - {static} checkVersion(JsonFields)
+  - {static} readBiome(Object) : BiomeNode
+  - {static} idOf(Object) : String
+  - {static} readShape(JsonFields) : ShapeProfile
+  - {static} profileOf(JsonFields) : String
+  - {static} readRequirement(JsonFields, Object) : Requirement
+  - {static} readPair(Object) : AllowedPair
+  - {static} readIds(JsonFields, String, List<?>) : List<BiomeId>
+  - {static} readId(JsonFields, String, Object) : BiomeId
+}
+}
+
+biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeId
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeNode
+biomegraph.io.GraphReader ..> biomegraph.graph.CompactShape
+biomegraph.io.GraphReader ..> biomegraph.graph.ElongatedShape
+biomegraph.io.GraphReader ..> biomegraph.graph.GraphRuleException
+biomegraph.io.GraphReader ..> biomegraph.io.JsonFields
+biomegraph.io.GraphReader ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphReader ..> biomegraph.graph.Requirement
+biomegraph.io.GraphReader ..> biomegraph.graph.ShapeProfile
+biomegraph.io.GraphReader ..> biomegraph.graph.WidthRange

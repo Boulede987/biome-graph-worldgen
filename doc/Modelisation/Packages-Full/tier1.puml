@@ -1,0 +1,275 @@
+@startuml tier1
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+skinparam class {
+  BackgroundColor<<external>> #EAECEE
+  BorderColor<<external>> #839192
+}
+
+namespace biomegraph.tier1 {
+class BorderCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+}
+class BorderLoopCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} twoMayAlternate(HexGraph, SortedSet<BiomeId>) : boolean
+  - {static} oneHoldsTheRing(HexGraph, SortedSet<BiomeId>, int) : boolean
+}
+class BoundaryCapacityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} checkBiome(BiomeNode, HexCountRange, List<Violation>)
+  - {static} largestOutline(BiomeNode, int) : int
+  - {static} fewestNeighbours(List<Requirement>, int, Set<BiomeId>) : int
+  - {static} sizeWith(List<Requirement>, int, Set<BiomeId>, BiomeId) : int
+}
+class BudgetCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+class DepthMap {
+  - {static} BORDER_DEPTH : int
+  ~ {static} of(BiomeGraph) : Map<BiomeId, Integer>
+  - {static} visitNeighbours(BiomeGraph, BiomeId, Map<BiomeId, Integer>, Deque<BiomeId>)
+}
+class DepthReachCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+class DepthRoomCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} checkLevel(HexGraph, int, int, List<Violation>)
+}
+class ElongationCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_REGION : int
+  + check(HexGraph) : List<Violation>
+  - {static} canElongate(BiomeNode, HexCountRange) : boolean
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+interface GraphCheck <<interface>> {
+  + check(HexGraph) : List<Violation>
+}
+class HexGraph {
+  - graph : BiomeGraph
+  - hexCounts : Map<BiomeId, HexCountRange>
+  - depths : Map<BiomeId, Integer>
+  + {static} of(BiomeGraph) : HexGraph
+  + graph() : BiomeGraph
+  + biomes() : List<BiomeNode>
+  + hexCount(BiomeId) : HexCountRange
+  + depth(BiomeId) : OptionalInt
+  + minimumHexTotal() : int
+  + maximumDepth() : int
+}
+class PlanarityCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_BOUNDED_GROUP : int
+  - {static} EDGES_PER_BIOME : int
+  - {static} EDGE_ALLOWANCE : int
+  + check(HexGraph) : List<Violation>
+  - {static} certainContacts(List<BiomeNode>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  - {static} groups(Map<BiomeId, SortedSet<BiomeId>>) : List<SortedSet<BiomeId>>
+  - {static} groupFrom(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>) : SortedSet<BiomeId>
+  - {static} visit(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>, SortedSet<BiomeId>, Deque<BiomeId>)
+  - {static} checkGroup(SortedSet<BiomeId>, Map<BiomeId, SortedSet<BiomeId>>, List<Violation>)
+}
+class QuantizationCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+interface RadiusCheck <<interface>> {
+  + check(HexGraph, int) : List<Violation>
+}
+class RadiusSearch {
+  - {static} SMALLEST_RADIUS : int
+  - checks : RadiusCheck[*]
+  - maxRadius : int
+  + {static} standard(int) : RadiusSearch
+  + maxRadius() : int
+  + violationsAt(HexGraph, int) : List<Violation>
+  + lowerBound(HexGraph) : OptionalInt
+  + fillRadius(HexGraph, int, double) : OptionalInt
+  - firstPassing(HexGraph, int, IntPredicate) : OptionalInt
+}
+class ReachabilityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+}
+class RequiredAllowedCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} collectUnreachableRequirements(HexGraph, BiomeNode, List<Violation>)
+  - {static} violation(BiomeNode, Requirement) : Violation
+}
+class StaticChecker {
+  + {static} DEFAULT_MAX_RADIUS : int
+  + {static} DEFAULT_FILL_TARGET : double
+  - {static} GRAPH_CHECKS : GraphCheck[*]
+  - radiusSearch : RadiusSearch
+  - fillTarget : double
+  + {static} standard() : StaticChecker
+  + run(BiomeGraph) : Tier1Report
+}
+class Tier1Command {
+  - {static} EXPECTED_ARGUMENTS : int
+  - {static} FAILURE_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} print(BiomeGraph, Tier1Report)
+}
+class Tier1Report <<record>> {
+  + graphViolations : Violation[*]
+  + lowerBoundRadius : OptionalInt
+  + radiusViolationsAtCap : Violation[*]
+  + fillRadius : OptionalInt
+  + passes() : boolean
+}
+class Violation <<record>> {
+  + check : String
+  + message : String
+  + toString() : String
+}
+class WidthCheck {
+  - {static} NAME : String
+  - {static} MINIMUM_HEXES_ACROSS : int
+  + check(HexGraph) : List<Violation>
+  - {static} tooNarrow(BiomeNode) : boolean
+}
+}
+class biomegraph.graph.BiomeGraph <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.BiomeNode <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
+}
+class biomegraph.hex.HexCountRange <<external>> [[hex.svg]] {
+}
+class biomegraph.hex.HexUnits <<external>> [[hex.svg]] {
+}
+class biomegraph.hex.HexagonMap <<external>> [[hex.svg]] {
+}
+class biomegraph.hex.Perimeter <<external>> [[hex.svg]] {
+}
+class biomegraph.io.GraphReader <<external>> [[io.svg]] {
+}
+
+biomegraph.tier1.BorderCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.BorderCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BorderCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.BorderLoopCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.BoundaryCapacityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.hex.HexCountRange
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.hex.Perimeter
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.Requirement
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.BudgetCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.BudgetCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BudgetCheck ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.BudgetCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.DepthMap ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.DepthMap ..> biomegraph.graph.BiomeId
+biomegraph.tier1.DepthReachCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.DepthReachCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.DepthReachCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.DepthRoomCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.ElongationCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.ElongationCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.ElongationCheck ..> biomegraph.hex.HexCountRange
+biomegraph.tier1.ElongationCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.ElongationCheck ..> biomegraph.hex.Perimeter
+biomegraph.tier1.ElongationCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.HexGraph --> biomegraph.graph.BiomeGraph
+biomegraph.tier1.HexGraph --> biomegraph.graph.BiomeId
+biomegraph.tier1.HexGraph --> biomegraph.hex.HexCountRange
+biomegraph.tier1.HexGraph ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.HexGraph ..> biomegraph.tier1.DepthMap
+biomegraph.tier1.HexGraph ..> biomegraph.hex.HexUnits
+biomegraph.tier1.PlanarityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.PlanarityCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.PlanarityCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.PlanarityCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.PlanarityCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.QuantizationCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.QuantizationCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.QuantizationCheck ..> biomegraph.hex.HexCountRange
+biomegraph.tier1.QuantizationCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.QuantizationCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.RadiusSearch --> "0..*" biomegraph.tier1.RadiusCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.BorderLoopCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.BudgetCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.DepthReachCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.DepthRoomCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.RadiusSearch ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.Violation
+biomegraph.tier1.ReachabilityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.ReachabilityCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.ReachabilityCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.RequiredAllowedCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.Requirement
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.tier1.Violation
+biomegraph.tier1.StaticChecker --> biomegraph.tier1.RadiusSearch
+biomegraph.tier1.StaticChecker ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.Tier1Report
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.Violation
+biomegraph.tier1.Tier1Command ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.Tier1Command ..> biomegraph.io.GraphReader
+biomegraph.tier1.Tier1Command ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.Tier1Command ..> biomegraph.tier1.StaticChecker
+biomegraph.tier1.Tier1Command ..> biomegraph.tier1.Tier1Report
+biomegraph.tier1.Tier1Report *--> "0..*" biomegraph.tier1.Violation
+biomegraph.tier1.WidthCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.WidthCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.WidthCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.WidthCheck ..> biomegraph.hex.HexUnits
+biomegraph.tier1.WidthCheck ..> biomegraph.tier1.Violation
+
+@enduml

@@ -1,0 +1,5 @@
+namespace biomegraph.graph {
+interface ShapeProfile <<interface>> {
+  + {static} MINIMUM_RATIO : double
+}
+}

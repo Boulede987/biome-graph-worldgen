@@ -1,0 +1,10 @@
+namespace biomegraph.tier1 {
+class ReachabilityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+}
+}
+
+biomegraph.tier1.ReachabilityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.ReachabilityCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.ReachabilityCheck ..> biomegraph.tier1.Violation

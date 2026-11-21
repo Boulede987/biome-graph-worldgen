@@ -1,0 +1,7 @@
+namespace biomegraph.graph {
+class CompactShape <<record>> {
+  + maxPerimeterRatio : double
+}
+}
+
+biomegraph.graph.CompactShape ..|> biomegraph.graph.ShapeProfile

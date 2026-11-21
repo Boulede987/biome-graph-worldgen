@@ -1,0 +1,7 @@
+namespace biomegraph.hex {
+class HexCountRange <<record>> {
+  + min : int
+  + max : int
+  + isEmpty() : boolean
+}
+}

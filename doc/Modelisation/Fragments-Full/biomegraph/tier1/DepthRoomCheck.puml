@@ -1,0 +1,12 @@
+namespace biomegraph.tier1 {
+class DepthRoomCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} checkLevel(HexGraph, int, int, List<Violation>)
+}
+}
+
+biomegraph.tier1.DepthRoomCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.DepthRoomCheck ..> biomegraph.tier1.Violation

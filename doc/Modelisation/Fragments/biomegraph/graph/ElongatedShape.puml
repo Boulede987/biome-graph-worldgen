@@ -1,0 +1,7 @@
+namespace biomegraph.graph {
+class ElongatedShape <<record>> {
+  + minPerimeterRatio : double
+}
+}
+
+biomegraph.graph.ElongatedShape ..|> biomegraph.graph.ShapeProfile

@@ -1,0 +1,8 @@
+namespace biomegraph.tier1 {
+class DepthReachCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+}
+
+biomegraph.tier1.DepthReachCheck ..|> biomegraph.tier1.RadiusCheck

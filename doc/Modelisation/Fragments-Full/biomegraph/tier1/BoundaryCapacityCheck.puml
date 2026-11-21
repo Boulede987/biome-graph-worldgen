@@ -1,0 +1,19 @@
+namespace biomegraph.tier1 {
+class BoundaryCapacityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} checkBiome(BiomeNode, HexCountRange, List<Violation>)
+  - {static} largestOutline(BiomeNode, int) : int
+  - {static} fewestNeighbours(List<Requirement>, int, Set<BiomeId>) : int
+  - {static} sizeWith(List<Requirement>, int, Set<BiomeId>, BiomeId) : int
+}
+}
+
+biomegraph.tier1.BoundaryCapacityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.hex.HexCountRange
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.hex.Perimeter
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.graph.Requirement
+biomegraph.tier1.BoundaryCapacityCheck ..> biomegraph.tier1.Violation

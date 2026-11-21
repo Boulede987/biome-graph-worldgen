@@ -1,0 +1,9 @@
+namespace biomegraph.tier1 {
+class QuantizationCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+}
+
+biomegraph.tier1.QuantizationCheck ..|> biomegraph.tier1.GraphCheck

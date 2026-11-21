@@ -1,0 +1,15 @@
+namespace biomegraph.io {
+class JsonFields {
+  - {static} NO_PREFIX : String
+  - subject : String
+  - fieldPrefix : String
+  - fields : Map<String, Object>
+  ~ {static} of(String, String, Object, Set<String>) : JsonFields
+  - {static} nested(String, String, String, Object, Set<String>) : JsonFields
+  - path(String) : String
+  - failure(String, String) : GraphRuleException
+  - rejectUnknownKeys(Set<String>)
+}
+}
+
+biomegraph.io.JsonFields ..> biomegraph.graph.GraphRuleException

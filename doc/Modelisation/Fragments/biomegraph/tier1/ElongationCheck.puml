@@ -1,0 +1,11 @@
+namespace biomegraph.tier1 {
+class ElongationCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_REGION : int
+  + check(HexGraph) : List<Violation>
+  - {static} canElongate(BiomeNode, HexCountRange) : boolean
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+}
+
+biomegraph.tier1.ElongationCheck ..|> biomegraph.tier1.GraphCheck

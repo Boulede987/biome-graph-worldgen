@@ -1,0 +1,10 @@
+namespace biomegraph.tier1 {
+class WidthCheck {
+  - {static} NAME : String
+  - {static} MINIMUM_HEXES_ACROSS : int
+  + check(HexGraph) : List<Violation>
+  - {static} tooNarrow(BiomeNode) : boolean
+}
+}
+
+biomegraph.tier1.WidthCheck ..|> biomegraph.tier1.GraphCheck

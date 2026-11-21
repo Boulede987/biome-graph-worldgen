@@ -1,0 +1,18 @@
+namespace biomegraph.graph {
+class GraphIntegrity {
+  - {static} BIOME_ID_FIELD : String
+  - {static} PAIRS_FIELD : String
+  - {static} REQUIREMENTS_FIELD : String
+  - {static} BORDER_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
+  - {static} addKnownBiome(Set<BiomeId>, BiomeId)
+  - {static} checkPairNames(AllowedPair, Set<BiomeId>)
+  - {static} checkNoDuplicatePair(List<AllowedPair>)
+  - {static} checkDistinctNeighbours(AllowedPair, AllowedPair)
+  - {static} checkRequirementNames(BiomeNode, Set<BiomeId>)
+  - {static} checkRequirementAlternative(BiomeId, BiomeId, Set<BiomeId>)
+  - {static} checkBorderNeighbour(BiomeId, Set<BiomeId>)
+  - {static} requireKnown(BiomeId, Set<BiomeId>, String)
+}
+}

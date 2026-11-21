@@ -1,0 +1,22 @@
+namespace biomegraph.tier1 {
+class RadiusSearch {
+  - {static} SMALLEST_RADIUS : int
+  - checks : RadiusCheck[*]
+  - maxRadius : int
+  + {static} standard(int) : RadiusSearch
+  + maxRadius() : int
+  + violationsAt(HexGraph, int) : List<Violation>
+  + lowerBound(HexGraph) : OptionalInt
+  + fillRadius(HexGraph, int, double) : OptionalInt
+  - firstPassing(HexGraph, int, IntPredicate) : OptionalInt
+}
+}
+
+biomegraph.tier1.RadiusSearch --> "0..*" biomegraph.tier1.RadiusCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.BorderLoopCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.BudgetCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.DepthReachCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.DepthRoomCheck
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.RadiusSearch ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.RadiusSearch ..> biomegraph.tier1.Violation

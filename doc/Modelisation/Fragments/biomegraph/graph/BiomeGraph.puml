@@ -1,0 +1,23 @@
+namespace biomegraph.graph {
+class BiomeGraph {
+  + {static} BORDER : BiomeId
+  - biomes : BiomeNode[*]
+  - allowedPairs : AllowedPair[*]
+  - borderNeighbours : BiomeId[*]
+  - nodesById : Map<BiomeId, BiomeNode>
+  - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
+  + biomes() : List<BiomeNode>
+  + allowedPairs() : List<AllowedPair>
+  + borderNeighbours() : SortedSet<BiomeId>
+  + node(BiomeId) : BiomeNode
+  + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
+  - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  + equals(Object) : boolean
+  + hashCode() : int
+  + toString() : String
+}
+}
+
+biomegraph.graph.BiomeGraph *--> "0..*" biomegraph.graph.BiomeId

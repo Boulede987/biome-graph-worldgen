@@ -1,0 +1,49 @@
+@startuml GraphWriter
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.io {
+class GraphWriter {
+  + {static} write(BiomeGraph, Path)
+  + {static} write(BiomeGraph) : String
+  - {static} biome(BiomeNode) : Map<String, Object>
+  - {static} shape(ShapeProfile) : Map<String, Object>
+  - {static} pair(AllowedPair) : Map<String, Object>
+  - {static} names(Iterable<BiomeId>) : List<String>
+}
+}
+
+biomegraph.io.GraphWriter ..> biomegraph.graph.AllowedPair
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeId
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeNode
+biomegraph.io.GraphWriter ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphWriter ..> biomegraph.graph.ShapeProfile
+
+@enduml

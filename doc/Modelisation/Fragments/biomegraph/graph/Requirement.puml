@@ -1,0 +1,7 @@
+namespace biomegraph.graph {
+class Requirement <<record>> {
+  + alternatives : BiomeId[*]
+}
+}
+
+biomegraph.graph.Requirement *--> "0..*" biomegraph.graph.BiomeId

@@ -1,0 +1,11 @@
+namespace biomegraph.tier1 {
+class Tier1Report <<record>> {
+  + graphViolations : Violation[*]
+  + lowerBoundRadius : OptionalInt
+  + radiusViolationsAtCap : Violation[*]
+  + fillRadius : OptionalInt
+  + passes() : boolean
+}
+}
+
+biomegraph.tier1.Tier1Report *--> "0..*" biomegraph.tier1.Violation

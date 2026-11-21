@@ -1,0 +1,49 @@
+@startuml StaticChecker
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.tier1 {
+class StaticChecker {
+  + {static} DEFAULT_MAX_RADIUS : int
+  + {static} DEFAULT_FILL_TARGET : double
+  - {static} GRAPH_CHECKS : GraphCheck[*]
+  - radiusSearch : RadiusSearch
+  - fillTarget : double
+  + {static} standard() : StaticChecker
+  + run(BiomeGraph) : Tier1Report
+}
+}
+
+biomegraph.tier1.StaticChecker --> biomegraph.tier1.RadiusSearch
+biomegraph.tier1.StaticChecker ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.Tier1Report
+biomegraph.tier1.StaticChecker ..> biomegraph.tier1.Violation
+
+@enduml

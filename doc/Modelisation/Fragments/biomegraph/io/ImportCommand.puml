@@ -1,0 +1,6 @@
+namespace biomegraph.io {
+class ImportCommand {
+  - {static} EXPECTED_ARGUMENTS : int
+  + {static} main(String[])
+}
+}

@@ -1,0 +1,65 @@
+@startuml GraphSchema
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.io {
+class GraphSchema {
+  ~ {static} VERSION : int
+  ~ {static} GRAPH_SUBJECT : String
+  ~ {static} SCHEMA_VERSION : String
+  ~ {static} BIOMES : String
+  ~ {static} ALLOWED_PAIRS : String
+  ~ {static} BORDER : String
+  ~ {static} ROOT_KEYS : String[*]
+  ~ {static} ID : String
+  ~ {static} WIDTH_BLOCKS : String
+  ~ {static} MAX_WIDTH_BLOCKS : String
+  ~ {static} SHAPE : String
+  ~ {static} REQUIREMENTS : String
+  ~ {static} BIOME_KEYS : String[*]
+  ~ {static} MIN : String
+  ~ {static} MAX : String
+  ~ {static} WIDTH_KEYS : String[*]
+  ~ {static} PROFILE : String
+  ~ {static} COMPACT : String
+  ~ {static} ELONGATED : String
+  ~ {static} MAX_PERIMETER_RATIO : String
+  ~ {static} MIN_PERIMETER_RATIO : String
+  ~ {static} COMPACT_KEYS : String[*]
+  ~ {static} ELONGATED_KEYS : String[*]
+  ~ {static} PAIR_BIOMES : String
+  ~ {static} BLEND_WIDTH_BLOCKS : String
+  ~ {static} PAIR_KEYS : String[*]
+  ~ {static} ALLOWED_NEIGHBOURS : String
+  ~ {static} BORDER_KEYS : String[*]
+}
+}
+
+
+@enduml

@@ -1,0 +1,17 @@
+namespace biomegraph.tier1 {
+class PlanarityCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_BOUNDED_GROUP : int
+  - {static} EDGES_PER_BIOME : int
+  - {static} EDGE_ALLOWANCE : int
+  + check(HexGraph) : List<Violation>
+  - {static} certainContacts(List<BiomeNode>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  - {static} groups(Map<BiomeId, SortedSet<BiomeId>>) : List<SortedSet<BiomeId>>
+  - {static} groupFrom(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>) : SortedSet<BiomeId>
+  - {static} visit(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>, SortedSet<BiomeId>, Deque<BiomeId>)
+  - {static} checkGroup(SortedSet<BiomeId>, Map<BiomeId, SortedSet<BiomeId>>, List<Violation>)
+}
+}
+
+biomegraph.tier1.PlanarityCheck ..|> biomegraph.tier1.GraphCheck

@@ -1,0 +1,17 @@
+namespace biomegraph.io {
+class GraphReader {
+  - {static} PAIR_SIZE : int
+  + {static} read(Path) : BiomeGraph
+  + {static} read(String) : BiomeGraph
+  - {static} parse(String) : Object
+  - {static} checkVersion(JsonFields)
+  - {static} readBiome(Object) : BiomeNode
+  - {static} idOf(Object) : String
+  - {static} readShape(JsonFields) : ShapeProfile
+  - {static} profileOf(JsonFields) : String
+  - {static} readRequirement(JsonFields, Object) : Requirement
+  - {static} readPair(Object) : AllowedPair
+  - {static} readIds(JsonFields, String, List<?>) : List<BiomeId>
+  - {static} readId(JsonFields, String, Object) : BiomeId
+}
+}

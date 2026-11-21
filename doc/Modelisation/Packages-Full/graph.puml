@@ -1,0 +1,134 @@
+@startuml graph
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+skinparam class {
+  BackgroundColor<<external>> #EAECEE
+  BorderColor<<external>> #839192
+}
+
+namespace biomegraph.graph {
+class AllowedPair <<record>> {
+  + first : BiomeId
+  + second : BiomeId
+  + blendWidthBlocks : OptionalInt
+  + compareTo(AllowedPair) : int
+}
+class BiomeGraph {
+  + {static} BORDER : BiomeId
+  - biomes : BiomeNode[*]
+  - allowedPairs : AllowedPair[*]
+  - borderNeighbours : BiomeId[*]
+  - nodesById : Map<BiomeId, BiomeNode>
+  - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
+  + biomes() : List<BiomeNode>
+  + allowedPairs() : List<AllowedPair>
+  + borderNeighbours() : SortedSet<BiomeId>
+  + node(BiomeId) : BiomeNode
+  + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
+  - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  + equals(Object) : boolean
+  + hashCode() : int
+  + toString() : String
+}
+class BiomeId <<record>> {
+  + namespace : String
+  + path : String
+  - {static} SEPARATOR : String
+  + {static} parse(String) : BiomeId
+  + compareTo(BiomeId) : int
+  + toString() : String
+}
+class BiomeNode <<record>> {
+  + id : BiomeId
+  + width : WidthRange
+  + maxWidthBlocks : OptionalInt
+  + shape : ShapeProfile
+  + requirements : Requirement[*]
+}
+class CompactShape <<record>> {
+  + maxPerimeterRatio : double
+}
+class ElongatedShape <<record>> {
+  + minPerimeterRatio : double
+}
+class GraphIntegrity {
+  - {static} BIOME_ID_FIELD : String
+  - {static} PAIRS_FIELD : String
+  - {static} REQUIREMENTS_FIELD : String
+  - {static} BORDER_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
+  - {static} addKnownBiome(Set<BiomeId>, BiomeId)
+  - {static} checkPairNames(AllowedPair, Set<BiomeId>)
+  - {static} checkNoDuplicatePair(List<AllowedPair>)
+  - {static} checkDistinctNeighbours(AllowedPair, AllowedPair)
+  - {static} checkRequirementNames(BiomeNode, Set<BiomeId>)
+  - {static} checkRequirementAlternative(BiomeId, BiomeId, Set<BiomeId>)
+  - {static} checkBorderNeighbour(BiomeId, Set<BiomeId>)
+  - {static} requireKnown(BiomeId, Set<BiomeId>, String)
+}
+class GraphRuleException {
+}
+class Requirement <<record>> {
+  + alternatives : BiomeId[*]
+}
+interface ShapeProfile <<interface>> {
+  + {static} MINIMUM_RATIO : double
+}
+class WidthRange <<record>> {
+  + minBlocks : int
+  + maxBlocks : int
+}
+}
+
+biomegraph.graph.AllowedPair ..|> Comparable
+biomegraph.graph.AllowedPair *--> biomegraph.graph.BiomeId
+biomegraph.graph.BiomeGraph *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.graph.BiomeGraph --> "0..*" biomegraph.graph.AllowedPair
+biomegraph.graph.BiomeGraph --> "0..*" biomegraph.graph.BiomeNode
+biomegraph.graph.BiomeGraph ..> biomegraph.graph.GraphIntegrity
+biomegraph.graph.BiomeId ..|> Comparable
+biomegraph.graph.BiomeNode *--> biomegraph.graph.BiomeId
+biomegraph.graph.BiomeNode *--> "0..*" biomegraph.graph.Requirement
+biomegraph.graph.BiomeNode *--> biomegraph.graph.ShapeProfile
+biomegraph.graph.BiomeNode *--> biomegraph.graph.WidthRange
+biomegraph.graph.CompactShape ..|> biomegraph.graph.ShapeProfile
+biomegraph.graph.ElongatedShape ..|> biomegraph.graph.ShapeProfile
+biomegraph.graph.GraphIntegrity ..> biomegraph.graph.AllowedPair
+biomegraph.graph.GraphIntegrity ..> biomegraph.graph.BiomeGraph
+biomegraph.graph.GraphIntegrity ..> biomegraph.graph.BiomeId
+biomegraph.graph.GraphIntegrity ..> biomegraph.graph.BiomeNode
+biomegraph.graph.GraphIntegrity ..> biomegraph.graph.GraphRuleException
+biomegraph.graph.GraphRuleException --|> RuntimeException
+biomegraph.graph.Requirement *--> "0..*" biomegraph.graph.BiomeId
+
+@enduml

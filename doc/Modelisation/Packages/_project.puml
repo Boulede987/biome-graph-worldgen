@@ -1,0 +1,413 @@
+@startuml _project
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.graph {
+class AllowedPair <<record>> {
+  + first : BiomeId
+  + second : BiomeId
+  + blendWidthBlocks : OptionalInt
+  + compareTo(AllowedPair) : int
+}
+class BiomeGraph {
+  + {static} BORDER : BiomeId
+  - biomes : BiomeNode[*]
+  - allowedPairs : AllowedPair[*]
+  - borderNeighbours : BiomeId[*]
+  - nodesById : Map<BiomeId, BiomeNode>
+  - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
+  + biomes() : List<BiomeNode>
+  + allowedPairs() : List<AllowedPair>
+  + borderNeighbours() : SortedSet<BiomeId>
+  + node(BiomeId) : BiomeNode
+  + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
+  - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  + equals(Object) : boolean
+  + hashCode() : int
+  + toString() : String
+}
+class BiomeId <<record>> {
+  + namespace : String
+  + path : String
+  - {static} SEPARATOR : String
+  + {static} parse(String) : BiomeId
+  + compareTo(BiomeId) : int
+  + toString() : String
+}
+class BiomeNode <<record>> {
+  + id : BiomeId
+  + width : WidthRange
+  + maxWidthBlocks : OptionalInt
+  + shape : ShapeProfile
+  + requirements : Requirement[*]
+}
+class CompactShape <<record>> {
+  + maxPerimeterRatio : double
+}
+class ElongatedShape <<record>> {
+  + minPerimeterRatio : double
+}
+class GraphIntegrity {
+  - {static} BIOME_ID_FIELD : String
+  - {static} PAIRS_FIELD : String
+  - {static} REQUIREMENTS_FIELD : String
+  - {static} BORDER_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
+  - {static} addKnownBiome(Set<BiomeId>, BiomeId)
+  - {static} checkPairNames(AllowedPair, Set<BiomeId>)
+  - {static} checkNoDuplicatePair(List<AllowedPair>)
+  - {static} checkDistinctNeighbours(AllowedPair, AllowedPair)
+  - {static} checkRequirementNames(BiomeNode, Set<BiomeId>)
+  - {static} checkRequirementAlternative(BiomeId, BiomeId, Set<BiomeId>)
+  - {static} checkBorderNeighbour(BiomeId, Set<BiomeId>)
+  - {static} requireKnown(BiomeId, Set<BiomeId>, String)
+}
+class GraphRuleException {
+}
+class Requirement <<record>> {
+  + alternatives : BiomeId[*]
+}
+interface ShapeProfile <<interface>> {
+  + {static} MINIMUM_RATIO : double
+}
+class WidthRange <<record>> {
+  + minBlocks : int
+  + maxBlocks : int
+}
+}
+namespace biomegraph.hex {
+class HexagonMap {
+  - {static} RING_SIDES : int
+  + {static} cellCount(int) : int
+  + {static} borderRingSize(int) : int
+  + {static} cellsAtDistanceAtLeast(int, int) : int
+  - {static} requireNonNegative(int)
+}
+class HexCountRange <<record>> {
+  + min : int
+  + max : int
+  + isEmpty() : boolean
+}
+class HexUnits {
+  + {static} HEX_WIDTH_BLOCKS : int
+  - {static} ACROSS_FLATS_BLOCKS : double
+  - {static} ROUNDING_TOLERANCE : double
+  + {static} hexCount(WidthRange) : HexCountRange
+  + {static} maxWidthHexes(int) : int
+  - {static} squaredHexWidths(int) : double
+}
+class Perimeter {
+  + {static} minimum(int) : int
+  + {static} straightLine(int) : int
+  - {static} ceilSqrt(int) : int
+  - {static} requirePositive(int)
+}
+}
+namespace biomegraph.io {
+class GraphReader {
+  - {static} PAIR_SIZE : int
+  + {static} read(Path) : BiomeGraph
+  + {static} read(String) : BiomeGraph
+  - {static} parse(String) : Object
+  - {static} checkVersion(JsonFields)
+  - {static} readBiome(Object) : BiomeNode
+  - {static} idOf(Object) : String
+  - {static} readShape(JsonFields) : ShapeProfile
+  - {static} profileOf(JsonFields) : String
+  - {static} readRequirement(JsonFields, Object) : Requirement
+  - {static} readPair(Object) : AllowedPair
+  - {static} readIds(JsonFields, String, List<?>) : List<BiomeId>
+  - {static} readId(JsonFields, String, Object) : BiomeId
+}
+class GraphSchema {
+  ~ {static} VERSION : int
+  ~ {static} GRAPH_SUBJECT : String
+  ~ {static} SCHEMA_VERSION : String
+  ~ {static} BIOMES : String
+  ~ {static} ALLOWED_PAIRS : String
+  ~ {static} BORDER : String
+  ~ {static} ROOT_KEYS : String[*]
+  ~ {static} ID : String
+  ~ {static} WIDTH_BLOCKS : String
+  ~ {static} MAX_WIDTH_BLOCKS : String
+  ~ {static} SHAPE : String
+  ~ {static} REQUIREMENTS : String
+  ~ {static} BIOME_KEYS : String[*]
+  ~ {static} MIN : String
+  ~ {static} MAX : String
+  ~ {static} WIDTH_KEYS : String[*]
+  ~ {static} PROFILE : String
+  ~ {static} COMPACT : String
+  ~ {static} ELONGATED : String
+  ~ {static} MAX_PERIMETER_RATIO : String
+  ~ {static} MIN_PERIMETER_RATIO : String
+  ~ {static} COMPACT_KEYS : String[*]
+  ~ {static} ELONGATED_KEYS : String[*]
+  ~ {static} PAIR_BIOMES : String
+  ~ {static} BLEND_WIDTH_BLOCKS : String
+  ~ {static} PAIR_KEYS : String[*]
+  ~ {static} ALLOWED_NEIGHBOURS : String
+  ~ {static} BORDER_KEYS : String[*]
+}
+class GraphWriter {
+  + {static} write(BiomeGraph, Path)
+  + {static} write(BiomeGraph) : String
+  - {static} biome(BiomeNode) : Map<String, Object>
+  - {static} shape(ShapeProfile) : Map<String, Object>
+  - {static} pair(AllowedPair) : Map<String, Object>
+  - {static} names(Iterable<BiomeId>) : List<String>
+}
+class ImportCommand {
+  - {static} EXPECTED_ARGUMENTS : int
+  + {static} main(String[])
+}
+class JsonFields {
+  - {static} NO_PREFIX : String
+  - subject : String
+  - fieldPrefix : String
+  - fields : Map<String, Object>
+  ~ {static} of(String, String, Object, Set<String>) : JsonFields
+  - {static} nested(String, String, String, Object, Set<String>) : JsonFields
+  - path(String) : String
+  - failure(String, String) : GraphRuleException
+  - rejectUnknownKeys(Set<String>)
+}
+class LegacyGraphImporter {
+  - {static} GRAPH_SUBJECT : String
+  - {static} ROOT_KEYS : String[*]
+  - {static} NODE_KEYS : String[*]
+  - {static} EDGE_KEYS : String[*]
+  - {static} OCEAN_SUFFIX : String
+  - {static} ELONGATED_BIOME : BiomeId
+  - {static} DEFAULT_PERIMETER_RATIO : double
+  + {static} importFile(Path) : BiomeGraph
+  + {static} importText(String) : BiomeGraph
+  - {static} node(Object) : BiomeNode
+  - {static} shapeOf(BiomeId) : ShapeProfile
+  - {static} edge(Object) : AllowedPair
+  - {static} oceans(List<BiomeNode>) : TreeSet<BiomeId>
+}
+class LegacyRequirementText {
+  - {static} FIELD : String
+  - {static} OR_SPLIT : Pattern
+  - {static} AND_SPLIT : Pattern
+  - {static} TERM : Pattern
+  - {static} ONLY_SUPPORTED_EDGE_COUNT : int
+  ~ {static} parse(String, String) : List<Requirement>
+  - {static} splitTerms(Pattern, String) : List<String>
+  - {static} term(String, String) : BiomeId
+}
+class MinimalJson {
+  - {static} INDENT : String
+  + {static} parse(String) : Object
+  + {static} write(Object) : String
+  - {static} writeValue(Object, StringBuilder, int)
+  - {static} writeObject(Map<?, ?>, StringBuilder, int)
+  - {static} writeArray(List<?>, StringBuilder, int)
+  - {static} writeField(Map.Entry<?, ?>, StringBuilder, int, boolean, int)
+  - {static} writeElement(Object, StringBuilder, int, boolean, int)
+  - {static} holdsObject(Iterable<?>) : boolean
+  - {static} startElement(StringBuilder, int, boolean, int)
+  - {static} endContainer(StringBuilder, boolean, boolean, int, char)
+  - {static} writeScalar(Object, StringBuilder)
+  - {static} quote(String) : String
+}
+class MinimalJsonParser {
+  - {static} UNICODE_ESCAPE_DIGITS : int
+  - {static} HEXADECIMAL : int
+  - json : String
+  - position : int
+}
+}
+namespace biomegraph.tier1 {
+class BorderCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+}
+class BorderLoopCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} twoMayAlternate(HexGraph, SortedSet<BiomeId>) : boolean
+  - {static} oneHoldsTheRing(HexGraph, SortedSet<BiomeId>, int) : boolean
+}
+class BoundaryCapacityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} checkBiome(BiomeNode, HexCountRange, List<Violation>)
+  - {static} largestOutline(BiomeNode, int) : int
+  - {static} fewestNeighbours(List<Requirement>, int, Set<BiomeId>) : int
+  - {static} sizeWith(List<Requirement>, int, Set<BiomeId>, BiomeId) : int
+}
+class BudgetCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+class DepthMap {
+  - {static} BORDER_DEPTH : int
+  ~ {static} of(BiomeGraph) : Map<BiomeId, Integer>
+  - {static} visitNeighbours(BiomeGraph, BiomeId, Map<BiomeId, Integer>, Deque<BiomeId>)
+}
+class DepthReachCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+class DepthRoomCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} checkLevel(HexGraph, int, int, List<Violation>)
+}
+class ElongationCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_REGION : int
+  + check(HexGraph) : List<Violation>
+  - {static} canElongate(BiomeNode, HexCountRange) : boolean
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+interface GraphCheck <<interface>> {
+  + check(HexGraph) : List<Violation>
+}
+class HexGraph {
+  - graph : BiomeGraph
+  - hexCounts : Map<BiomeId, HexCountRange>
+  - depths : Map<BiomeId, Integer>
+  + {static} of(BiomeGraph) : HexGraph
+  + graph() : BiomeGraph
+  + biomes() : List<BiomeNode>
+  + hexCount(BiomeId) : HexCountRange
+  + depth(BiomeId) : OptionalInt
+  + minimumHexTotal() : int
+  + maximumDepth() : int
+}
+class PlanarityCheck {
+  - {static} NAME : String
+  - {static} SMALLEST_BOUNDED_GROUP : int
+  - {static} EDGES_PER_BIOME : int
+  - {static} EDGE_ALLOWANCE : int
+  + check(HexGraph) : List<Violation>
+  - {static} certainContacts(List<BiomeNode>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  - {static} groups(Map<BiomeId, SortedSet<BiomeId>>) : List<SortedSet<BiomeId>>
+  - {static} groupFrom(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>) : SortedSet<BiomeId>
+  - {static} visit(BiomeId, Map<BiomeId, SortedSet<BiomeId>>, SortedSet<BiomeId>, SortedSet<BiomeId>, Deque<BiomeId>)
+  - {static} checkGroup(SortedSet<BiomeId>, Map<BiomeId, SortedSet<BiomeId>>, List<Violation>)
+}
+class QuantizationCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} violation(BiomeNode, HexCountRange) : Violation
+}
+interface RadiusCheck <<interface>> {
+  + check(HexGraph, int) : List<Violation>
+}
+class RadiusSearch {
+  - {static} SMALLEST_RADIUS : int
+  - checks : RadiusCheck[*]
+  - maxRadius : int
+  + {static} standard(int) : RadiusSearch
+  + maxRadius() : int
+  + violationsAt(HexGraph, int) : List<Violation>
+  + lowerBound(HexGraph) : OptionalInt
+  + fillRadius(HexGraph, int, double) : OptionalInt
+  - firstPassing(HexGraph, int, IntPredicate) : OptionalInt
+}
+class ReachabilityCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+}
+class RequiredAllowedCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} collectUnreachableRequirements(HexGraph, BiomeNode, List<Violation>)
+  - {static} violation(BiomeNode, Requirement) : Violation
+}
+class StaticChecker {
+  + {static} DEFAULT_MAX_RADIUS : int
+  + {static} DEFAULT_FILL_TARGET : double
+  - {static} GRAPH_CHECKS : GraphCheck[*]
+  - radiusSearch : RadiusSearch
+  - fillTarget : double
+  + {static} standard() : StaticChecker
+  + run(BiomeGraph) : Tier1Report
+}
+class Tier1Command {
+  - {static} EXPECTED_ARGUMENTS : int
+  - {static} FAILURE_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} print(BiomeGraph, Tier1Report)
+}
+class Tier1Report <<record>> {
+  + graphViolations : Violation[*]
+  + lowerBoundRadius : OptionalInt
+  + radiusViolationsAtCap : Violation[*]
+  + fillRadius : OptionalInt
+  + passes() : boolean
+}
+class Violation <<record>> {
+  + check : String
+  + message : String
+  + toString() : String
+}
+class WidthCheck {
+  - {static} NAME : String
+  - {static} MINIMUM_HEXES_ACROSS : int
+  + check(HexGraph) : List<Violation>
+  - {static} tooNarrow(BiomeNode) : boolean
+}
+}
+
+biomegraph.graph.AllowedPair ..|> Comparable
+biomegraph.graph.AllowedPair *--> biomegraph.graph.BiomeId
+biomegraph.graph.BiomeGraph *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.graph.BiomeId ..|> Comparable
+biomegraph.graph.BiomeNode *--> biomegraph.graph.BiomeId
+biomegraph.graph.BiomeNode *--> "0..*" biomegraph.graph.Requirement
+biomegraph.graph.BiomeNode *--> biomegraph.graph.ShapeProfile
+biomegraph.graph.BiomeNode *--> biomegraph.graph.WidthRange
+biomegraph.graph.CompactShape ..|> biomegraph.graph.ShapeProfile
+biomegraph.graph.ElongatedShape ..|> biomegraph.graph.ShapeProfile
+biomegraph.graph.GraphRuleException --|> RuntimeException
+biomegraph.graph.Requirement *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.tier1.BorderCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.BorderLoopCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.BoundaryCapacityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.BudgetCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.DepthReachCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.DepthRoomCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.ElongationCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.PlanarityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.QuantizationCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.ReachabilityCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.RequiredAllowedCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.Tier1Report *--> "0..*" biomegraph.tier1.Violation
+biomegraph.tier1.WidthCheck ..|> biomegraph.tier1.GraphCheck
+
+@enduml

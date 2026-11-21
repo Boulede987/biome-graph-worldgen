@@ -1,0 +1,7 @@
+namespace biomegraph.tier1 {
+class Violation <<record>> {
+  + check : String
+  + message : String
+  + toString() : String
+}
+}

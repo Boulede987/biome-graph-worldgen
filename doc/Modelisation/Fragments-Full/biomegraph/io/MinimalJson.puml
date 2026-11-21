@@ -1,0 +1,19 @@
+namespace biomegraph.io {
+class MinimalJson {
+  - {static} INDENT : String
+  + {static} parse(String) : Object
+  + {static} write(Object) : String
+  - {static} writeValue(Object, StringBuilder, int)
+  - {static} writeObject(Map<?, ?>, StringBuilder, int)
+  - {static} writeArray(List<?>, StringBuilder, int)
+  - {static} writeField(Map.Entry<?, ?>, StringBuilder, int, boolean, int)
+  - {static} writeElement(Object, StringBuilder, int, boolean, int)
+  - {static} holdsObject(Iterable<?>) : boolean
+  - {static} startElement(StringBuilder, int, boolean, int)
+  - {static} endContainer(StringBuilder, boolean, boolean, int, char)
+  - {static} writeScalar(Object, StringBuilder)
+  - {static} quote(String) : String
+}
+}
+
+biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser

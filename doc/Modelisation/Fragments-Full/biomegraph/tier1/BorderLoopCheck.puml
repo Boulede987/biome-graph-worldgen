@@ -1,0 +1,14 @@
+namespace biomegraph.tier1 {
+class BorderLoopCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+  - {static} twoMayAlternate(HexGraph, SortedSet<BiomeId>) : boolean
+  - {static} oneHoldsTheRing(HexGraph, SortedSet<BiomeId>, int) : boolean
+}
+}
+
+biomegraph.tier1.BorderLoopCheck ..|> biomegraph.tier1.RadiusCheck
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.BorderLoopCheck ..> biomegraph.tier1.Violation

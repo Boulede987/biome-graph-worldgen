@@ -1,0 +1,55 @@
+@startuml BiomeGraph
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.graph {
+class BiomeGraph {
+  + {static} BORDER : BiomeId
+  - biomes : BiomeNode[*]
+  - allowedPairs : AllowedPair[*]
+  - borderNeighbours : BiomeId[*]
+  - nodesById : Map<BiomeId, BiomeNode>
+  - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
+  + biomes() : List<BiomeNode>
+  + allowedPairs() : List<AllowedPair>
+  + borderNeighbours() : SortedSet<BiomeId>
+  + node(BiomeId) : BiomeNode
+  + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
+  - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
+  - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
+  + equals(Object) : boolean
+  + hashCode() : int
+  + toString() : String
+}
+}
+
+biomegraph.graph.BiomeGraph *--> "0..*" biomegraph.graph.BiomeId
+
+@enduml

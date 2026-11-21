@@ -1,0 +1,10 @@
+namespace biomegraph.tier1 {
+class DepthMap {
+  - {static} BORDER_DEPTH : int
+  ~ {static} of(BiomeGraph) : Map<BiomeId, Integer>
+  - {static} visitNeighbours(BiomeGraph, BiomeId, Map<BiomeId, Integer>, Deque<BiomeId>)
+}
+}
+
+biomegraph.tier1.DepthMap ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.DepthMap ..> biomegraph.graph.BiomeId

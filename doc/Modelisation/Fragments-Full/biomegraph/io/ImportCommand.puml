@@ -1,0 +1,10 @@
+namespace biomegraph.io {
+class ImportCommand {
+  - {static} EXPECTED_ARGUMENTS : int
+  + {static} main(String[])
+}
+}
+
+biomegraph.io.ImportCommand ..> biomegraph.graph.BiomeGraph
+biomegraph.io.ImportCommand ..> biomegraph.io.GraphWriter
+biomegraph.io.ImportCommand ..> biomegraph.io.LegacyGraphImporter

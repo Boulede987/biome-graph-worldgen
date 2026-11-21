@@ -1,0 +1,14 @@
+namespace biomegraph.tier1 {
+class HexGraph {
+  - graph : BiomeGraph
+  - hexCounts : Map<BiomeId, HexCountRange>
+  - depths : Map<BiomeId, Integer>
+  + {static} of(BiomeGraph) : HexGraph
+  + graph() : BiomeGraph
+  + biomes() : List<BiomeNode>
+  + hexCount(BiomeId) : HexCountRange
+  + depth(BiomeId) : OptionalInt
+  + minimumHexTotal() : int
+  + maximumDepth() : int
+}
+}

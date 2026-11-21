@@ -1,0 +1,8 @@
+namespace biomegraph.io {
+class MinimalJsonParser {
+  - {static} UNICODE_ESCAPE_DIGITS : int
+  - {static} HEXADECIMAL : int
+  - json : String
+  - position : int
+}
+}

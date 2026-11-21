@@ -1,0 +1,14 @@
+namespace biomegraph.graph {
+class BiomeNode <<record>> {
+  + id : BiomeId
+  + width : WidthRange
+  + maxWidthBlocks : OptionalInt
+  + shape : ShapeProfile
+  + requirements : Requirement[*]
+}
+}
+
+biomegraph.graph.BiomeNode *--> biomegraph.graph.BiomeId
+biomegraph.graph.BiomeNode *--> "0..*" biomegraph.graph.Requirement
+biomegraph.graph.BiomeNode *--> biomegraph.graph.ShapeProfile
+biomegraph.graph.BiomeNode *--> biomegraph.graph.WidthRange

@@ -1,0 +1,8 @@
+namespace biomegraph.tier1 {
+class BudgetCheck {
+  - {static} NAME : String
+  + check(HexGraph, int) : List<Violation>
+}
+}
+
+biomegraph.tier1.BudgetCheck ..|> biomegraph.tier1.RadiusCheck

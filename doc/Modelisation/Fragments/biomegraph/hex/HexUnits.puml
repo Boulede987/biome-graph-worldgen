@@ -1,0 +1,10 @@
+namespace biomegraph.hex {
+class HexUnits {
+  + {static} HEX_WIDTH_BLOCKS : int
+  - {static} ACROSS_FLATS_BLOCKS : double
+  - {static} ROUNDING_TOLERANCE : double
+  + {static} hexCount(WidthRange) : HexCountRange
+  + {static} maxWidthHexes(int) : int
+  - {static} squaredHexWidths(int) : double
+}
+}

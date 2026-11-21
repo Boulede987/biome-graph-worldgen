@@ -1,0 +1,12 @@
+namespace biomegraph.io {
+class LegacyRequirementText {
+  - {static} FIELD : String
+  - {static} OR_SPLIT : Pattern
+  - {static} AND_SPLIT : Pattern
+  - {static} TERM : Pattern
+  - {static} ONLY_SUPPORTED_EDGE_COUNT : int
+  ~ {static} parse(String, String) : List<Requirement>
+  - {static} splitTerms(Pattern, String) : List<String>
+  - {static} term(String, String) : BiomeId
+}
+}

@@ -1,0 +1,6 @@
+namespace biomegraph.graph {
+class WidthRange <<record>> {
+  + minBlocks : int
+  + maxBlocks : int
+}
+}

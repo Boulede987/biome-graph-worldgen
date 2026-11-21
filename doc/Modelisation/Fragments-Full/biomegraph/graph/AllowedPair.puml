@@ -1,0 +1,11 @@
+namespace biomegraph.graph {
+class AllowedPair <<record>> {
+  + first : BiomeId
+  + second : BiomeId
+  + blendWidthBlocks : OptionalInt
+  + compareTo(AllowedPair) : int
+}
+}
+
+biomegraph.graph.AllowedPair ..|> Comparable
+biomegraph.graph.AllowedPair *--> biomegraph.graph.BiomeId

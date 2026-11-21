@@ -1,0 +1,8 @@
+namespace biomegraph.tier1 {
+class Tier1Command {
+  - {static} EXPECTED_ARGUMENTS : int
+  - {static} FAILURE_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} print(BiomeGraph, Tier1Report)
+}
+}

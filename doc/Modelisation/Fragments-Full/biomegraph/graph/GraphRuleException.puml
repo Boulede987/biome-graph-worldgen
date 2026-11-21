@@ -1,0 +1,6 @@
+namespace biomegraph.graph {
+class GraphRuleException {
+}
+}
+
+biomegraph.graph.GraphRuleException --|> RuntimeException

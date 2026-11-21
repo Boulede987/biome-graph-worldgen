@@ -1,0 +1,15 @@
+namespace biomegraph.tier1 {
+class RequiredAllowedCheck {
+  - {static} NAME : String
+  + check(HexGraph) : List<Violation>
+  - {static} collectUnreachableRequirements(HexGraph, BiomeNode, List<Violation>)
+  - {static} violation(BiomeNode, Requirement) : Violation
+}
+}
+
+biomegraph.tier1.RequiredAllowedCheck ..|> biomegraph.tier1.GraphCheck
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.BiomeId
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.BiomeNode
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.tier1.HexGraph
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.graph.Requirement
+biomegraph.tier1.RequiredAllowedCheck ..> biomegraph.tier1.Violation

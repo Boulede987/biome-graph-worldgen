@@ -1,0 +1,212 @@
+@startuml io
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+skinparam class {
+  BackgroundColor<<external>> #EAECEE
+  BorderColor<<external>> #839192
+}
+
+namespace biomegraph.io {
+class GraphReader {
+  - {static} PAIR_SIZE : int
+  + {static} read(Path) : BiomeGraph
+  + {static} read(String) : BiomeGraph
+  - {static} parse(String) : Object
+  - {static} checkVersion(JsonFields)
+  - {static} readBiome(Object) : BiomeNode
+  - {static} idOf(Object) : String
+  - {static} readShape(JsonFields) : ShapeProfile
+  - {static} profileOf(JsonFields) : String
+  - {static} readRequirement(JsonFields, Object) : Requirement
+  - {static} readPair(Object) : AllowedPair
+  - {static} readIds(JsonFields, String, List<?>) : List<BiomeId>
+  - {static} readId(JsonFields, String, Object) : BiomeId
+}
+class GraphSchema {
+  ~ {static} VERSION : int
+  ~ {static} GRAPH_SUBJECT : String
+  ~ {static} SCHEMA_VERSION : String
+  ~ {static} BIOMES : String
+  ~ {static} ALLOWED_PAIRS : String
+  ~ {static} BORDER : String
+  ~ {static} ROOT_KEYS : String[*]
+  ~ {static} ID : String
+  ~ {static} WIDTH_BLOCKS : String
+  ~ {static} MAX_WIDTH_BLOCKS : String
+  ~ {static} SHAPE : String
+  ~ {static} REQUIREMENTS : String
+  ~ {static} BIOME_KEYS : String[*]
+  ~ {static} MIN : String
+  ~ {static} MAX : String
+  ~ {static} WIDTH_KEYS : String[*]
+  ~ {static} PROFILE : String
+  ~ {static} COMPACT : String
+  ~ {static} ELONGATED : String
+  ~ {static} MAX_PERIMETER_RATIO : String
+  ~ {static} MIN_PERIMETER_RATIO : String
+  ~ {static} COMPACT_KEYS : String[*]
+  ~ {static} ELONGATED_KEYS : String[*]
+  ~ {static} PAIR_BIOMES : String
+  ~ {static} BLEND_WIDTH_BLOCKS : String
+  ~ {static} PAIR_KEYS : String[*]
+  ~ {static} ALLOWED_NEIGHBOURS : String
+  ~ {static} BORDER_KEYS : String[*]
+}
+class GraphWriter {
+  + {static} write(BiomeGraph, Path)
+  + {static} write(BiomeGraph) : String
+  - {static} biome(BiomeNode) : Map<String, Object>
+  - {static} shape(ShapeProfile) : Map<String, Object>
+  - {static} pair(AllowedPair) : Map<String, Object>
+  - {static} names(Iterable<BiomeId>) : List<String>
+}
+class ImportCommand {
+  - {static} EXPECTED_ARGUMENTS : int
+  + {static} main(String[])
+}
+class JsonFields {
+  - {static} NO_PREFIX : String
+  - subject : String
+  - fieldPrefix : String
+  - fields : Map<String, Object>
+  ~ {static} of(String, String, Object, Set<String>) : JsonFields
+  - {static} nested(String, String, String, Object, Set<String>) : JsonFields
+  - path(String) : String
+  - failure(String, String) : GraphRuleException
+  - rejectUnknownKeys(Set<String>)
+}
+class LegacyGraphImporter {
+  - {static} GRAPH_SUBJECT : String
+  - {static} ROOT_KEYS : String[*]
+  - {static} NODE_KEYS : String[*]
+  - {static} EDGE_KEYS : String[*]
+  - {static} OCEAN_SUFFIX : String
+  - {static} ELONGATED_BIOME : BiomeId
+  - {static} DEFAULT_PERIMETER_RATIO : double
+  + {static} importFile(Path) : BiomeGraph
+  + {static} importText(String) : BiomeGraph
+  - {static} node(Object) : BiomeNode
+  - {static} shapeOf(BiomeId) : ShapeProfile
+  - {static} edge(Object) : AllowedPair
+  - {static} oceans(List<BiomeNode>) : TreeSet<BiomeId>
+}
+class LegacyRequirementText {
+  - {static} FIELD : String
+  - {static} OR_SPLIT : Pattern
+  - {static} AND_SPLIT : Pattern
+  - {static} TERM : Pattern
+  - {static} ONLY_SUPPORTED_EDGE_COUNT : int
+  ~ {static} parse(String, String) : List<Requirement>
+  - {static} splitTerms(Pattern, String) : List<String>
+  - {static} term(String, String) : BiomeId
+}
+class MinimalJson {
+  - {static} INDENT : String
+  + {static} parse(String) : Object
+  + {static} write(Object) : String
+  - {static} writeValue(Object, StringBuilder, int)
+  - {static} writeObject(Map<?, ?>, StringBuilder, int)
+  - {static} writeArray(List<?>, StringBuilder, int)
+  - {static} writeField(Map.Entry<?, ?>, StringBuilder, int, boolean, int)
+  - {static} writeElement(Object, StringBuilder, int, boolean, int)
+  - {static} holdsObject(Iterable<?>) : boolean
+  - {static} startElement(StringBuilder, int, boolean, int)
+  - {static} endContainer(StringBuilder, boolean, boolean, int, char)
+  - {static} writeScalar(Object, StringBuilder)
+  - {static} quote(String) : String
+}
+class MinimalJsonParser {
+  - {static} UNICODE_ESCAPE_DIGITS : int
+  - {static} HEXADECIMAL : int
+  - json : String
+  - position : int
+}
+}
+class biomegraph.graph.AllowedPair <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.BiomeGraph <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.BiomeNode <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.CompactShape <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.ElongatedShape <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.GraphRuleException <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.ShapeProfile <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.WidthRange <<external>> [[graph.svg]] {
+}
+
+biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeId
+biomegraph.io.GraphReader ..> biomegraph.graph.BiomeNode
+biomegraph.io.GraphReader ..> biomegraph.graph.CompactShape
+biomegraph.io.GraphReader ..> biomegraph.graph.ElongatedShape
+biomegraph.io.GraphReader ..> biomegraph.graph.GraphRuleException
+biomegraph.io.GraphReader ..> biomegraph.io.JsonFields
+biomegraph.io.GraphReader ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphReader ..> biomegraph.graph.Requirement
+biomegraph.io.GraphReader ..> biomegraph.graph.ShapeProfile
+biomegraph.io.GraphReader ..> biomegraph.graph.WidthRange
+biomegraph.io.GraphWriter ..> biomegraph.graph.AllowedPair
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeId
+biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeNode
+biomegraph.io.GraphWriter ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphWriter ..> biomegraph.graph.ShapeProfile
+biomegraph.io.ImportCommand ..> biomegraph.graph.BiomeGraph
+biomegraph.io.ImportCommand ..> biomegraph.io.GraphWriter
+biomegraph.io.ImportCommand ..> biomegraph.io.LegacyGraphImporter
+biomegraph.io.JsonFields ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.AllowedPair
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeGraph
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeId
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeNode
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.CompactShape
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.ElongatedShape
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.JsonFields
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.LegacyRequirementText
+biomegraph.io.LegacyGraphImporter ..> biomegraph.io.MinimalJson
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.ShapeProfile
+biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.WidthRange
+biomegraph.io.LegacyRequirementText ..> biomegraph.graph.BiomeId
+biomegraph.io.LegacyRequirementText ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LegacyRequirementText ..> biomegraph.graph.Requirement
+biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser
+
+@enduml

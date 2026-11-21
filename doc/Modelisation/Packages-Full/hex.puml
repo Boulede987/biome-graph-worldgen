@@ -1,0 +1,70 @@
+@startuml hex
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+skinparam class {
+  BackgroundColor<<external>> #EAECEE
+  BorderColor<<external>> #839192
+}
+
+namespace biomegraph.hex {
+class HexagonMap {
+  - {static} RING_SIDES : int
+  + {static} cellCount(int) : int
+  + {static} borderRingSize(int) : int
+  + {static} cellsAtDistanceAtLeast(int, int) : int
+  - {static} requireNonNegative(int)
+}
+class HexCountRange <<record>> {
+  + min : int
+  + max : int
+  + isEmpty() : boolean
+}
+class HexUnits {
+  + {static} HEX_WIDTH_BLOCKS : int
+  - {static} ACROSS_FLATS_BLOCKS : double
+  - {static} ROUNDING_TOLERANCE : double
+  + {static} hexCount(WidthRange) : HexCountRange
+  + {static} maxWidthHexes(int) : int
+  - {static} squaredHexWidths(int) : double
+}
+class Perimeter {
+  + {static} minimum(int) : int
+  + {static} straightLine(int) : int
+  - {static} ceilSqrt(int) : int
+  - {static} requirePositive(int)
+}
+}
+class biomegraph.graph.WidthRange <<external>> [[graph.svg]] {
+}
+
+biomegraph.hex.HexUnits ..> biomegraph.hex.HexCountRange
+biomegraph.hex.HexUnits ..> biomegraph.graph.WidthRange
+
+@enduml

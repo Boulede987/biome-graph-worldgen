@@ -1,0 +1,12 @@
+namespace biomegraph.graph {
+class BiomeId <<record>> {
+  + namespace : String
+  + path : String
+  - {static} SEPARATOR : String
+  + {static} parse(String) : BiomeId
+  + compareTo(BiomeId) : int
+  + toString() : String
+}
+}
+
+biomegraph.graph.BiomeId ..|> Comparable

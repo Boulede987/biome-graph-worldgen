@@ -1,0 +1,8 @@
+namespace biomegraph.hex {
+class Perimeter {
+  + {static} minimum(int) : int
+  + {static} straightLine(int) : int
+  - {static} ceilSqrt(int) : int
+  - {static} requirePositive(int)
+}
+}

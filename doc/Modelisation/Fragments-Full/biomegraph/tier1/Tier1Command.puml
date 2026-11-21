@@ -1,0 +1,14 @@
+namespace biomegraph.tier1 {
+class Tier1Command {
+  - {static} EXPECTED_ARGUMENTS : int
+  - {static} FAILURE_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} print(BiomeGraph, Tier1Report)
+}
+}
+
+biomegraph.tier1.Tier1Command ..> biomegraph.graph.BiomeGraph
+biomegraph.tier1.Tier1Command ..> biomegraph.io.GraphReader
+biomegraph.tier1.Tier1Command ..> biomegraph.hex.HexagonMap
+biomegraph.tier1.Tier1Command ..> biomegraph.tier1.StaticChecker
+biomegraph.tier1.Tier1Command ..> biomegraph.tier1.Tier1Report

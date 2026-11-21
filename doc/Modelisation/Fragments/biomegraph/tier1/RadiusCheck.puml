@@ -1,0 +1,5 @@
+namespace biomegraph.tier1 {
+interface RadiusCheck <<interface>> {
+  + check(HexGraph, int) : List<Violation>
+}
+}

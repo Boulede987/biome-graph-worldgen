@@ -1,0 +1,11 @@
+namespace biomegraph.tier1 {
+class StaticChecker {
+  + {static} DEFAULT_MAX_RADIUS : int
+  + {static} DEFAULT_FILL_TARGET : double
+  - {static} GRAPH_CHECKS : GraphCheck[*]
+  - radiusSearch : RadiusSearch
+  - fillTarget : double
+  + {static} standard() : StaticChecker
+  + run(BiomeGraph) : Tier1Report
+}
+}
