@@ -1,0 +1,166 @@
+@startuml tier2_preview
+title Increment 2 (Tier 2 CP-SAT) — proposed; orange = new, white = existing, grey = OR-Tools
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+package "core: biomegraph.graph" {
+  class BiomeGraph {
+    biomes() : List<BiomeNode>
+    allowedNeighbours(BiomeId) : SortedSet<BiomeId>
+    borderNeighbours() : SortedSet<BiomeId>
+  }
+}
+
+package "core: biomegraph.hex" {
+  class HexagonMap {
+    {static} cellCount(radius) : int
+  }
+  class Perimeter {
+    {static} minimum(cells) : int
+    {static} straightLine(cells) : int
+  }
+  class HexLattice #FFA500 {
+    ' cells of a radius-R hexagon, axial coords, sorted
+    {static} of(radius) : HexLattice
+    cellCount() : int
+    neighbours(cell) : int[]
+    edges() : List<HexEdge>
+    distanceFromOutside(cell) : int
+    outsideEdgeCount(cell) : int
+  }
+  class HexEdge <<record>> #FFA500 {
+    first : int
+    second : int
+  }
+}
+
+package "core: biomegraph.tier1" {
+  class HexGraph {
+    hexCount(BiomeId) : HexCountRange
+    depth(BiomeId) : OptionalInt
+  }
+  class StaticChecker {
+    run(BiomeGraph) : Tier1Report
+  }
+  class Tier1Report <<record>> {
+    fillRadius : OptionalInt
+  }
+}
+
+package "solver: biomegraph.solver (new module, OR-Tools)" {
+  class SolverSettings <<record>> #FFA500 {
+    workers : int
+    randomSeed : int
+    maxDeterministicTime : double
+  }
+  enum RuleKind #FFA500 {
+    SIZE
+    SHAPE
+    REQUIREMENT
+    BORDER
+    ADJACENCY
+  }
+  class RuleSwitch <<record>> #FFA500 {
+    kind : RuleKind
+    subject : String
+  }
+  class RuleSwitches #FFA500 {
+    ' one assumption literal per user rule
+    literal(RuleSwitch) : Literal
+    rulesOf(core) : List<RuleSwitch>
+  }
+  class CellAssignment #FFA500 {
+    ' x[cell, biome]; biomes excluded nearer the edge than their depth
+    literal(cell, BiomeId) : Optional<Literal>
+  }
+  class ModelContext #FFA500 {
+    model : CpModel
+    lattice : HexLattice
+    graph : HexGraph
+    cells : CellAssignment
+    switches : RuleSwitches
+  }
+  interface ModelConstraint #FFA500 {
+    apply(ModelContext)
+  }
+  class ConnectivityConstraint #FFA500 {
+    ' one root + flow per biome
+  }
+  class SizeConstraint #FFA500
+  class ShapeConstraint #FFA500 {
+    ' perimeter via edge indicators,
+    ' ratio bound via element table on size
+  }
+  class AdjacencyConstraint #FFA500 {
+    ' cell holds A -> neighbour holds an allowed biome
+  }
+  class RequirementConstraint #FFA500
+  class FeasibilityModel #FFA500 {
+    {static} build(HexGraph, HexLattice) : ModelContext
+  }
+  interface Tier2Result <<sealed>> #FFA500
+  class Feasible <<record>> #FFA500 {
+    layout : WorldLayout
+    seconds : double
+  }
+  class Infeasible <<record>> #FFA500 {
+    conflict : List<RuleSwitch>
+    seconds : double
+  }
+  class Unknown <<record>> #FFA500 {
+    seconds : double
+  }
+  class WorldLayout <<record>> #FFA500 {
+    radius : int
+    biomeByCell : List<BiomeId>
+  }
+  class Tier2Checker #FFA500 {
+    check(BiomeGraph, radius, SolverSettings) : Tier2Result
+  }
+  class Tier2Command #FFA500 {
+    {static} main(args)
+  }
+  class ScaleProbeCommand #FFA500 {
+    ' times R = 23, 26, 30 at 1 and 6 workers
+    {static} main(args)
+  }
+}
+
+package "OR-Tools" #EEEEEE {
+  class CpModel
+  class CpSolver
+}
+
+HexLattice ..> HexEdge
+HexLattice ..> HexagonMap
+ModelConstraint <|.. ConnectivityConstraint
+ModelConstraint <|.. SizeConstraint
+ModelConstraint <|.. ShapeConstraint
+ModelConstraint <|.. AdjacencyConstraint
+ModelConstraint <|.. RequirementConstraint
+ShapeConstraint ..> Perimeter
+ModelContext o-- CpModel
+ModelContext o-- HexLattice
+ModelContext o-- HexGraph
+ModelContext *-- CellAssignment
+ModelContext *-- RuleSwitches
+RuleSwitches ..> RuleSwitch
+RuleSwitch --> RuleKind
+FeasibilityModel ..> ModelContext : builds
+FeasibilityModel --> "5" ModelConstraint
+Tier2Result <|.. Feasible
+Tier2Result <|.. Infeasible
+Tier2Result <|.. Unknown
+Feasible *-- WorldLayout
+Tier2Checker ..> FeasibilityModel
+Tier2Checker ..> CpSolver
+Tier2Checker ..> SolverSettings
+Tier2Checker ..> Tier2Result
+Tier2Checker ..> HexGraph
+HexGraph o-- BiomeGraph
+Tier2Command ..> StaticChecker : chosen R
+Tier2Command ..> Tier2Checker
+ScaleProbeCommand ..> Tier2Checker
+StaticChecker ..> Tier1Report
+@enduml

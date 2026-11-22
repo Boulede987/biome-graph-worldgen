@@ -1,0 +1,39 @@
+@startuml tier2_solve_preview
+title Tier 2: build and solve the feasibility model (one region per biome)
+start
+:HexGraph (hex counts, depths) + radius R;
+:HexLattice.of(R): cells, edges, distance from outside;
+:CellAssignment: x[cell, biome] only where
+distance(cell) >= depth(biome);
+:exactly one biome per cell;
+:RuleSwitches: one assumption literal per rule
+(size, shape, requirement, border entry, adjacency);
+partition "Constraints (each enforced only if its switch is on)" {
+  :Size: hexCount.min <= sum x[., b] <= hexCount.max;
+  :Connectivity: one root per biome,
+  flow from root reaches every cell of b along b cells;
+  :Adjacency: x[c, a] -> each neighbour holds a biome
+  allowed beside a (or a itself);
+  :Shape: perimeter P = boundary edge indicators + outside edges;
+  if (compact?) then (yes)
+    :P <= floor(ratio * P_min(n)) via element table on n;
+    :every cell of b has >= 2 neighbours of b;
+  else (elongated)
+    :P >= ceil(ratio * P_min(n)) via element table on n;
+  endif
+  :Requirement: some edge joins b to one of its alternatives;
+}
+:CpSolver: workers, fixed random seed,
+max_deterministic_time = W_max;
+:solve with every switch as an assumption;
+switch (status)
+case (FEASIBLE / OPTIMAL)
+  :Feasible(WorldLayout);
+case (INFEASIBLE)
+  :sufficient assumptions for infeasibility;
+  :Infeasible(conflicting RuleSwitches);
+case (UNKNOWN)
+  :Unknown: budget exhausted, not shippable;
+endswitch
+stop
+@enduml
