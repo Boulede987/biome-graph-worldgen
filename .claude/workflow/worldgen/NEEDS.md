@@ -2,7 +2,7 @@
 
 ## 1. What & Why
 
-A standalone NeoForge mod that generates the Overworld's biome layout as a finite hex map in an endless border ocean, driven by an editable biome graph. Every graph edit is checked before it ships: static checks, an exact solver proof, then seed testing. Every seed yields a valid world, and the same seed always yields the same world. The mod is distributed on its own and replaces the mineutze-worldgen pipeline, whose local search could not tell an impossible graph from a missed solution. The agreed design and its decisions are in `doc/design.md`.
+A standalone NeoForge mod that generates the Overworld's biome layout as a finite hex map in an endless border ocean, driven by an editable biome graph. Every graph edit is checked before it ships: static checks, then either a world found by the builder or a proof naming the conflicting rules, then seed testing. A graph with neither (UNKNOWN) is not shippable. Every seed yields a valid world, and the same seed always yields the same world. The mod is distributed on its own and replaces the mineutze-worldgen pipeline, whose local search could not tell an impossible graph from a missed solution. The agreed design and its decisions are in `doc/design.md`.
 
 ## 2. Expected Outputs
 
@@ -10,9 +10,10 @@ A standalone NeoForge mod that generates the Overworld's biome layout as a finit
 |---|---|---|
 | The graph file loads against its schema and fails loudly on bad data | Tests reject each malformed case with a message naming the biome and field; the importer converts the current 66-biome graph | met |
 | Tier 1 static checks give a verdict per check and `R_lb` | On the current 66-biome graph: every check passes, `R_lb` = 23, R at 60% fill = 30 | met |
-| Tier 2 CP-SAT gives SAT, UNSAT with the conflicting rules, or UNKNOWN | A known-impossible test graph returns UNSAT naming its rules; the current graph returns SAT at the chosen R | not started |
-| The generator turns a seed into a world deterministically | Identical world hashes for fixed seeds across separate JVM runs | not started |
-| An independent validator checks every generated world | 0 violations on every generated world | not started |
+| Tier 2 finds a valid world for a graph with the seeded builder, or reports UNKNOWN when the 60 s editor-check budget (at most 6 workers) runs out | Known-solvable test graphs give a world the independent validator accepts; the current 66-biome graph is run at R = 23, 26 and 30 and its result reported. Met on the test graphs alone; a missing world for the current graph means editing the graph, not the tool | met |
+| Tier 2 proves a graph impossible and names the conflicting rules, using CP-SAT on relaxations of the problem | Known-impossible test graphs return UNSAT naming their rules within 60 s; the conflict search on the current graph is run and its result reported | not started |
+| The generator, the same builder as Tier 2, turns a seed into a world deterministically | Identical world hashes for fixed seeds across separate JVM runs | met |
+| An independent validator checks every generated world | 0 violations on every generated world | met |
 | Tier 3 seed fuzzing reports violations, budget overruns, 99th-percentile time and diversity | Report on N seeds at the chosen R; 0 violations and 0 overruns required to ship | not started |
 | The mod places the world in Minecraft 1.21.1 under NeoForge | A new world in the game shows the generated layout | not started |
 | The graph editor shows the cost of each edit | Editor displays R_min, fill, depth changes and status per edit | not started |

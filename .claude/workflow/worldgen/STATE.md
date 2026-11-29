@@ -1,3 +1,218 @@
+## 2026-11-29 11:20 — Increment 2 (Tier 2 builder) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/STATE.md, .claude/workflow/worldgen/NEEDS.md
+
+**Phase & Gate:** Commits validated by the user. Report written; gate: the user validates it, then the closing commit `chore(workflow): close increment 2` adds STATE.md and NEEDS.md. No push.
+
+**What changed:**
+- Tier 2 redesigned from CP-SAT to a seeded constructive builder after CP-SAT returned UNKNOWN at every measured size (down to 331 hexes); the CP-SAT model is parked on branch `tier2-cpsat-parked`.
+- `core`: `HexLattice` and the independent `LayoutValidator` with `WorldLayout`, `LayoutHash`, `ShapeLimits`; `TinyGraphs` test fixture.
+- New `builder` module: `WorldBuilder` (seed placement, region growth, local repair over `Partition`, scored by `DefectCost`), `Tier2Search` editor check (up to 6 threads, 60 s cap, lowest successful seed is the witness), `:builder:buildProbe` and `:builder:tier2`.
+- `doc/design.md` describes Tier 2 and the generator as the builder; class diagrams regenerated.
+- Commits `74165ce`..`8c945cb` on `increment-2-tier2`; 164 tests, 0 failures.
+- `NEEDS.md` rows marked met: Tier 2 builder (met on the test graphs, as its indicator allows), generator determinism (identical hashes across separate JVMs, `DeterminismTest`), independent validator (every built world passes it, `WorldBuilder` throws otherwise).
+
+**Decisions made:**
+none (design decisions live in doc/design.md; no ADR written this increment)
+
+**State of known issues:**
+- Open: the current 66-biome graph builds no world at R = 23 or R = 30; about 300 hexes stay unclaimed after growth, mostly between biomes that may not touch. Increment 3 allows several regions per biome, each biome present at least once.
+- Open: CP-SAT conflict naming on relaxations (NEEDS row "proves a graph impossible") not started.
+- Open: the width rule is checked by neither the builder nor the validator.
+- Open: `/setup-matt-pocock-skills` not run here, so code-review did not run in Review.
+- Open: leftover git-ignored `solver/` build output in the working tree from the parked module; harmless.
+
+**Next steps:**
+1. The user validates this report.
+2. Closing commit `chore(workflow): close increment 2`.
+3. Increment 3, when the user starts it: the multi-region model. Spec questions: size limits per region, same-biome regions touching (they merge), a cap on copies per biome, and the stop rule for growth.
+
+**CLAUDE.md update suggestions:**
+- `Run tests with ./gradlew --max-workers=4 test; builder and Tier 2 searches use at most 6 threads; keep at least 4 logical cores free.`
+- `Tier 2 editor check: ./gradlew :builder:tier2 --args="graphs/biome-graph.json"; build probe: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 23 5".`
+- `Builder determinism: step budgets and one SplittableRandom per seed, never wall-clock time or hash-ordered iteration; DeterminismTest checks it across two JVMs.`
+- `The layout validator must not share code with the builder.`
+
+## 2026-11-29 11:13 — Increment 2 (Tier 2 builder) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/_overview.puml, doc/Modelisation/Packages/builder.puml
+
+**Phase & Gate:** Review validated by the user. Gate: the work lands as small conventional commits with no absolute paths, diagrams regenerated and previews deleted. Met: six commits on `increment-2-tier2`, not pushed; the builder commit was compile-checked on its own; the history holds no absolute path.
+
+**What changed:**
+- `74165ce` feat(hex): add the hex lattice.
+- `7b7befa` feat(layout): add the independent layout validator.
+- `1d53b73` feat(builder): add the seeded world builder.
+- `ceed621` feat(builder): add the Tier 2 editor check.
+- `beeeaca` docs(design): describe Tier 2 as the seeded builder.
+- `8c945cb` docs: regenerate class diagrams for core and builder (DocGeneration Java generator, 71 diagrams); `builder*.preview` files deleted.
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: the current graph builds no world; carried to increment 3 (several regions per biome).
+- Open: `NEEDS.md` and `STATE.md` changes land in the closing commit.
+
+**Next steps:**
+1. The user validates the Commit phase.
+2. Report phase, then the closing commit `chore(workflow): close increment 2`. No push.
+
+## 2026-11-22 18:10 — Increment 2 (Tier 2 builder) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Build validated; the user chose to close increment 2 and make increment 3 the multi-region model. Review findings presented (15) and the recommended set accepted by the user. Gate: accepted fixes applied and tests green. Met: 164 tests pass in `core` and `builder`, 0 failures (one test removed with `HexLattice.edges()`).
+
+**What changed:**
+- Removed code with no caller: `HexEdge`, `HexLattice.edges()` (its test now checks neighbour symmetry directly), `Partition.sameNeighbours`; `ShapeLimits.SIDES` and `SIDES_PER_INTERNAL_EDGE` made private.
+- `BuildBudget.EDITOR_CHECK` shared by `BuildCommand` and `Tier2Command`; `DeterminismTest` takes its step arguments from `WorldBuilderTest.SMALL_MAP_BUDGET`.
+- `Partition.legal` drops a check the matrix already covers; `SeedPlacement.discRadius(int)` renamed `hexagonRadius`; `WorldBuilder` builds the layout once.
+- Test helper `Recount.of` split into a `Tally` with per-cell and per-neighbour methods.
+- `doc/design.md`: validation pipeline, Tier 2 and Generator sections rewritten around the builder; CP-SAT kept for later conflict naming; parameters, open questions and next steps updated.
+
+**Decisions made:**
+- Accepted without change: deviations from the validated diagram (no DEPTH rule kind, `Failed`/`NoWitness`/`BuildStats` fields, `SizeTargets`, `ShapeLimits`, `HexLattice.distance`, interrupt checks); late report of a failed worker thread in `Tier2Search`; witness may depend on thread count when the cap cuts in; `DefectCost` and the validator disagree on the rule kind for an absent biome (both reject).
+- Increment name in headings becomes "Tier 2 builder" from this entry on; older entries stay as written.
+
+**State of known issues:**
+- Open: `code-review` did not run, because `/setup-matt-pocock-skills` has not been run in this repo; file-local and architecture checks were done inline.
+- Open: the current graph builds no world (see the Build entry); carried to increment 3.
+
+**Next steps:**
+1. The user validates the Review phase.
+2. Commit phase: small conventional commits, regenerate diagrams with generate-docs, delete the `builder*.preview` files.
+
+## 2026-11-22 17:20 — Increment 2 (Tier 2 CP-SAT) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Seams agreed by the user. Gate: every agreed seam has a passing test. Met: 165 tests pass in `core` and `builder`, 0 failures. Current-graph measurement reported (0 of 6 seeds built).
+
+**What changed:**
+- `core`: `HexLattice` (+ `distance`), `HexEdge`; new package `biomegraph.layout` with `WorldLayout`, `LayoutValidator`, `LayoutViolation`, `RuleKind`, `ShapeLimits`, `LayoutHash`; test fixture `TinyGraphs` (java-test-fixtures).
+- New `builder` module: `WorldBuilder` with `SeedPlacement`, `RegionGrowth`, `LocalRepair` over `Partition`, scored by `DefectCost`; `SizeTargets`; `Tier2Search` with `SearchSettings`, `Witness`, `NoWitness`; `Tier2Command` (`:builder:tier2`) and `BuildCommand` (`:builder:buildProbe`).
+- Seam tests: `LayoutValidatorTest`, `PartitionTest`, `SeedPlacementTest`, `SizeTargetsTest`, `RegionGrowthTest`, `LocalRepairTest`, `WorldBuilderTest`, `DeterminismTest` (two separate JVMs), `Tier2SearchTest` (1 and 6 threads).
+- `settings.gradle` includes `builder`; `core/build.gradle` adds test fixtures.
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: the current graph builds no world: 0 of 3 seeds at R = 30 and 0 of 3 at R = 23 (5 000 placement and 5 000 000 repair steps, about 10 s per seed). Seeds place with 0 or 1 conflicts; after repair 72 to 175 cells stay unclaimed, mostly between two biomes that may not touch, and repair adds 43 to 101 illegal contacts.
+- Open: deviations from the validated diagram, for Review: `RuleKind` has no DEPTH (legal contacts and rim imply it); `Failed` carries the unclaimed count; `NoWitness` carries only the seeds tried; `BuildStats` fields differ; new `SizeTargets`, `ShapeLimits`, `HexLattice.distance`; stage loops stop on thread interrupt for the wall-clock cap.
+- Open: heading increment name still says "Tier 2 CP-SAT".
+
+**Next steps:**
+1. The user validates the Build phase and chooses: close increment 2 (NEEDS row 3a is met on test graphs; the current-graph result is reported) and open an increment for the current graph, or tune the builder inside increment 2.
+2. Review phase.
+
+## 2026-11-22 17:10 — Increment 2 (Tier 2 CP-SAT) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Spec validated by the user (builder design, diagrams and file list). Build gate first step: the user agrees the seams under test. Not met yet.
+
+**What changed:**
+none
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: whether the current graph admits any valid world at R = 23 or above is unknown.
+- Open: the increment name in these headings still says "Tier 2 CP-SAT"; the increment now builds the Tier 2 builder.
+
+**Next steps:**
+1. The user agrees the seams: (1) LayoutValidator detects each rule kind on hand-built layouts and accepts a clean one; (2) Partition keeps sizes and contact counts equal to a full recount after any assign or clear; (3) SeedPlacement reaches zero conflicts on small graphs, with depth and rim respected; (4) RegionGrowth never creates an illegal contact and keeps every region connected; (5) DefectCost.delta equals the change in DefectCost.total for random moves, and LocalRepair never splits a region and removes a planted defect; (6) WorldBuilder gives worlds the validator accepts on small solvable graphs, and Failed on a budget too small; (7) the same seed gives the same layout hash in two separate JVM runs; (8) Tier2Search returns the same witness seed with 1 and 6 threads, and NoWitness when the cap runs out.
+2. Measurement, not a test: BuildCommand on the current graph at R = 23, 26 and 30 over a fixed seed set, reporting success rate, steps and wall time.
+
+## 2026-11-22 16:00 — Increment 2 (Tier 2 CP-SAT) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/builder_preview.svg, doc/Modelisation/builder_flow_preview.svg, doc/design.md
+
+**Phase & Gate:** The user returned increment 2 from Build to Spec. Build measurements showed CP-SAT searching from scratch returns UNKNOWN on the current graph at every size tried, so the validated design cannot meet NEEDS row 3 as written. NEEDS.md amended through grilling and validated by the user: row 3 split into 3a (seeded builder finds a world, 60 s editor-check cap) and 3b (CP-SAT names conflicts on relaxations, increment 3); the generator row names the same builder. Builder decisions: three stages (seed placement, region growth, local repair), every validator rule handled, deterministic per seed with a step budget, editor check on up to 6 threads with the lowest successful seed as witness, fresh code in a pure-Java `builder` module, validator moved into `core`. Gate: the user validates the class diagram, activity diagram and file list. Met: validated by the user.
+
+**What changed:**
+- `doc/design.md` — Tier 2 scale section: measurements (scale probe, model profile, two-pass solve, lazy connectivity, family ablation, coarse lattice) and options A to D.
+- `.claude/workflow/worldgen/NEEDS.md` — §1 wording, row 3 split into two rows, generator row names the shared builder.
+- Branch `tier2-cpsat-parked`, commit `77fc609` — the CP-SAT `solver` module and the old Tier 2 preview diagrams, kept for increment 3; not merged, not pushed.
+- `HexLattice`, `HexEdge` and their test stay uncommitted on `increment-2-tier2`.
+- `doc/Modelisation/builder.preview.puml` (+ `.svg`, `.png`) — proposed classes.
+- `doc/Modelisation/builder_flow.preview.puml` (+ `.svg`, `.png`) — the three build stages.
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: whether the current graph admits any valid world at R = 23 or above is unknown; UNKNOWN proves neither.
+- Open: with several workers CP-SAT overruns its deterministic budget; the wall-clock cap overruns by up to about 45 s during presolve.
+- Open: seam 4 (determinism across JVM runs) was never measured on the real graph.
+
+**Next steps:**
+1. The user validates the class diagram, activity diagram and file list.
+2. Build phase: agree the seams under test.
+
+## 2026-11-21 21:35 — Increment 2 (Tier 2 CP-SAT) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Spec validated by the user; neighbour-rule switches are per biome (option a). Build gate first step: the user agrees the seams under test. Not met yet.
+
+**What changed:**
+none
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: OR-Tools version to pin when Gradle first resolves it.
+- Open: depth exclusions are hard rules, so a conflict list can be shorter than the full cause.
+
+**Next steps:**
+1. The user agrees the seams: (1) HexLattice geometry; (2) each constraint alone on a tiny graph, both a case it allows and a case it forbids; (3) Tier2Checker returns Feasible with a layout that an in-test validator accepts, Infeasible naming the conflicting rules, and Unknown on a tiny budget; (4) one worker with a fixed seed gives the same layout in two separate JVM runs.
+2. Scale probe on the current graph (R = 23, 26, 30; 1 and 6 workers) as a measured command, not a unit test.
+
+## 2026-11-21 21:11 — Increment 2 (Tier 2 CP-SAT) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/tier2_preview.svg, doc/Modelisation/tier2_solve_preview.svg, doc/design.md
+
+**Phase & Gate:** NEEDS.md unchanged (row 3 covers Tier 2), so no grilling. Design questions Q1–Q7 answered: exactly one region per biome to start, flow connectivity with depth exclusion, compact and elongated shape rules (max width deferred), switches for every rule kind, separate `solver` module on OR-Tools, scale measured at R = 23/26/30 with 1 and 6 workers and reported, branch from main. Class diagram, activity diagram and file list drafted; gate: the user validates them. Not met yet.
+
+**What changed:**
+- `main` created at `e48547f` (increment 1); branch `increment-2-tier2` from it. Remote `origin` added, nothing pushed.
+- `doc/design.md` — region count decisions: one region per biome to start, mandatory-region plus extra-pool model as the target.
+- `doc/Modelisation/tier2.preview.puml` (+ `.svg`, `.png`) — proposed classes.
+- `doc/Modelisation/tier2_solve.preview.puml` (+ `.svg`, `.png`) — model build and solve flow.
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: OR-Tools version not checked yet (the Maven Central lookup was denied); pinned during Build when Gradle resolves it.
+- Open: adjacency switches per biome or per forbidden pair (see Next steps).
+- Open: one region per biome affects the player experience; to be revisited with the extra-region pool.
+
+**Next steps:**
+1. The user validates the diagrams and file list, and picks the adjacency switch granularity.
+2. Build phase: agree the seams under test.
+
 ## 2026-11-21 20:40 — Increment 1 (foundation) — Phase: Report
 
 **Status:** validated
