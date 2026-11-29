@@ -1,0 +1,8 @@
+namespace biomegraph.layout {
+class LayoutHash {
+  - {static} ALGORITHM : String
+  + {static} of(WorldLayout) : String
+}
+}
+
+biomegraph.layout.LayoutHash ..> biomegraph.layout.WorldLayout

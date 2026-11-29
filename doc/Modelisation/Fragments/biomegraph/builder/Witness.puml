@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class Witness <<record>> {
+  + seed : long
+  + layout : WorldLayout
+}
+}
+
+biomegraph.builder.Witness ..|> biomegraph.builder.Tier2Outcome
+biomegraph.builder.Witness *--> biomegraph.layout.WorldLayout

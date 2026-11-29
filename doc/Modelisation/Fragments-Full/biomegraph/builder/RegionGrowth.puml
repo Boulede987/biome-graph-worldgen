@@ -1,0 +1,21 @@
+namespace biomegraph.builder {
+class RegionGrowth {
+  - partition : Partition
+  - lattice : HexLattice
+  - random : SplittableRandom
+  - frontiers : LinkedHashSet<Integer>[*]
+  + {static} grow(Partition, SplittableRandom)
+  - {static} maxima(Partition) : int[]
+  - growTo(int[])
+  - claimOne(int[]) : boolean
+  - bestCandidate(int) : int
+  - canTake(int, int) : boolean
+  - neighboursHolding(int, int) : int
+  - claim(int, int)
+  - addNeighboursToFrontier(int, int)
+}
+}
+
+biomegraph.builder.RegionGrowth --> biomegraph.hex.HexLattice
+biomegraph.builder.RegionGrowth --> biomegraph.builder.Partition
+biomegraph.builder.RegionGrowth ..> biomegraph.builder.SizeTargets

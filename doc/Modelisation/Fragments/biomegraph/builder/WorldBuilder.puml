@@ -1,0 +1,5 @@
+namespace biomegraph.builder {
+class WorldBuilder {
+  + build(HexGraph, HexLattice, long, BuildBudget) : BuildResult
+}
+}

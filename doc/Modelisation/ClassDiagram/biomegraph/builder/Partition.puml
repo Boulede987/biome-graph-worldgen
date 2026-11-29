@@ -1,0 +1,79 @@
+@startuml Partition
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class Partition {
+  + {static} UNCLAIMED : int
+  - {static} THIN_BELOW : int
+  - graph : HexGraph
+  - lattice : HexLattice
+  - biomes : BiomeId[*]
+  - indexById : Map<BiomeId, Integer>
+  - legal : boolean[][*]
+  - borderLegal : boolean[*]
+  - deepEnough : boolean[][*]
+  - biomeAt : int[*]
+  - sameNeighbours : int[*]
+  - sizes : int[*]
+  - internalEdges : int[*]
+  - thinCells : int[*]
+  - rimCells : int[*]
+  - contacts : int[][*]
+  - illegalContacts : int
+  - unclaimed : int
+  + assign(int, int)
+  + clear(int)
+  - update(int, int, int)
+  - thin(int) : int
+  - updateContact(int, int, int, int)
+  + biomeAt(int) : int
+  + biomeCount() : int
+  + biome(int) : BiomeId
+  + indexOf(BiomeId) : int
+  + graph() : HexGraph
+  + lattice() : HexLattice
+  + legal(int, int) : boolean
+  + borderLegal(int) : boolean
+  + deepEnough(int, int) : boolean
+  + size(int) : int
+  + internalEdges(int) : int
+  + thinCells(int) : int
+  + rimCells(int) : int
+  + contacts(int, int) : int
+  + illegalContacts() : int
+  + unclaimedCount() : int
+  + toLayout() : WorldLayout
+  - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
+  - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
+}
+}
+
+
+@enduml

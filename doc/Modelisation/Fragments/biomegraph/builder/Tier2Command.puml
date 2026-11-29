@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class Tier2Command {
+  - {static} DEFAULT_THREADS : int
+  - {static} DEFAULT_WALL_SECONDS : double
+  - {static} NO_WITNESS_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} fillRadius(BiomeGraph) : int
+}
+}

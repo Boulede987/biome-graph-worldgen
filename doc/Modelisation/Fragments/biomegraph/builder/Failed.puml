@@ -1,0 +1,11 @@
+namespace biomegraph.builder {
+class Failed <<record>> {
+  + unclaimedCells : int
+  + violations : LayoutViolation[*]
+  + stats : BuildStats
+}
+}
+
+biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
+biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
+biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation

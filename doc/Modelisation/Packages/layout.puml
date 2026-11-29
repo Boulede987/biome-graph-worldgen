@@ -1,0 +1,89 @@
+@startuml layout
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+skinparam class {
+  BackgroundColor<<external>> #EAECEE
+  BorderColor<<external>> #839192
+}
+
+namespace biomegraph.layout {
+class LayoutHash {
+  - {static} ALGORITHM : String
+  + {static} of(WorldLayout) : String
+}
+class LayoutValidator {
+  + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
+  - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
+  - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
+  - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
+  - {static} checkRequirement(HexLattice, WorldLayout, BiomeId, List<Integer>, Requirement, List<LayoutViolation>)
+  - {static} touchesAny(HexLattice, WorldLayout, int, List<BiomeId>) : boolean
+  - {static} checkContacts(BiomeGraph, HexLattice, WorldLayout, int, List<LayoutViolation>)
+  - {static} sameBiomeNeighbours(HexLattice, WorldLayout, BiomeId, int) : int
+  - {static} cellsOf(BiomeId, WorldLayout) : List<Integer>
+  - {static} reachable(HexLattice, WorldLayout, BiomeId, int) : Set<Integer>
+}
+class LayoutViolation <<record>> {
+  + rule : RuleKind
+  + biome : BiomeId
+  + detail : String
+  + toString() : String
+}
+enum RuleKind <<enum>> {
+  SIZE
+  CONNECTIVITY
+  ADJACENCY
+  BORDER
+  SHAPE
+  REQUIREMENT
+}
+class ShapeLimits {
+  - {static} SIDES : int
+  - {static} SIDES_PER_INTERNAL_EDGE : int
+  + {static} SAME_REGION_NEIGHBOURS : int
+  - {static} SMALLEST_REGION_WITH_NEIGHBOUR_RULE : int
+  - {static} ROUNDING_TOLERANCE : double
+  + {static} perimeter(int, int) : int
+  + {static} perimeterExcess(ShapeProfile, int, int) : int
+  + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
+}
+class WorldLayout <<record>> {
+  + radius : int
+  + biomeByCell : BiomeId[*]
+}
+}
+class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
+}
+
+biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
+biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
+biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+
+@enduml

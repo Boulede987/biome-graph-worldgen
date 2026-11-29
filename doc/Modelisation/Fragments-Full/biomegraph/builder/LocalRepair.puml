@@ -1,0 +1,19 @@
+namespace biomegraph.builder {
+class LocalRepair {
+  - {static} START_TEMPERATURE : double
+  - {static} END_TEMPERATURE : double
+  - partition : Partition
+  - lattice : HexLattice
+  - random : SplittableRandom
+  + {static} repair(Partition, SplittableRandom, long) : boolean
+  - {static} temperature(long, long) : double
+  - tryMove(double) : long
+  - accepted(long, double) : boolean
+  - removable(int, int) : boolean
+  - reachableWithout(int, int, int) : int
+}
+}
+
+biomegraph.builder.LocalRepair --> biomegraph.hex.HexLattice
+biomegraph.builder.LocalRepair --> biomegraph.builder.Partition
+biomegraph.builder.LocalRepair ..> biomegraph.builder.DefectCost

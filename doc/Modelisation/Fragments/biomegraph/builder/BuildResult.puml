@@ -1,0 +1,5 @@
+namespace biomegraph.builder {
+interface BuildResult <<interface>> {
+  + stats() : BuildStats
+}
+}

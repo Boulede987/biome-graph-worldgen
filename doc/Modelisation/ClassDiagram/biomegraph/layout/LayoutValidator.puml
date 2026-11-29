@@ -1,0 +1,47 @@
+@startuml LayoutValidator
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.layout {
+class LayoutValidator {
+  + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
+  - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
+  - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
+  - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
+  - {static} checkRequirement(HexLattice, WorldLayout, BiomeId, List<Integer>, Requirement, List<LayoutViolation>)
+  - {static} touchesAny(HexLattice, WorldLayout, int, List<BiomeId>) : boolean
+  - {static} checkContacts(BiomeGraph, HexLattice, WorldLayout, int, List<LayoutViolation>)
+  - {static} sameBiomeNeighbours(HexLattice, WorldLayout, BiomeId, int) : int
+  - {static} cellsOf(BiomeId, WorldLayout) : List<Integer>
+  - {static} reachable(HexLattice, WorldLayout, BiomeId, int) : Set<Integer>
+}
+}
+
+
+@enduml

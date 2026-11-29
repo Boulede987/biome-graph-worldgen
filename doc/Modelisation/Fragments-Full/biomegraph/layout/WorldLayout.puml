@@ -1,0 +1,8 @@
+namespace biomegraph.layout {
+class WorldLayout <<record>> {
+  + radius : int
+  + biomeByCell : BiomeId[*]
+}
+}
+
+biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId

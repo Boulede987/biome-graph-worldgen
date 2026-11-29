@@ -1,0 +1,7 @@
+namespace biomegraph.builder {
+class NoWitness <<record>> {
+  + seedsTried : long
+}
+}
+
+biomegraph.builder.NoWitness ..|> biomegraph.builder.Tier2Outcome

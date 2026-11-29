@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class SearchSettings <<record>> {
+  + threads : int
+  + wallSeconds : double
+  + budget : BuildBudget
+}
+}
+
+biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildBudget

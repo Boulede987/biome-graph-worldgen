@@ -1,0 +1,52 @@
+namespace biomegraph.builder {
+class Partition {
+  + {static} UNCLAIMED : int
+  - {static} THIN_BELOW : int
+  - graph : HexGraph
+  - lattice : HexLattice
+  - biomes : BiomeId[*]
+  - indexById : Map<BiomeId, Integer>
+  - legal : boolean[][*]
+  - borderLegal : boolean[*]
+  - deepEnough : boolean[][*]
+  - biomeAt : int[*]
+  - sameNeighbours : int[*]
+  - sizes : int[*]
+  - internalEdges : int[*]
+  - thinCells : int[*]
+  - rimCells : int[*]
+  - contacts : int[][*]
+  - illegalContacts : int
+  - unclaimed : int
+  + assign(int, int)
+  + clear(int)
+  - update(int, int, int)
+  - thin(int) : int
+  - updateContact(int, int, int, int)
+  + biomeAt(int) : int
+  + biomeCount() : int
+  + biome(int) : BiomeId
+  + indexOf(BiomeId) : int
+  + graph() : HexGraph
+  + lattice() : HexLattice
+  + legal(int, int) : boolean
+  + borderLegal(int) : boolean
+  + deepEnough(int, int) : boolean
+  + size(int) : int
+  + internalEdges(int) : int
+  + thinCells(int) : int
+  + rimCells(int) : int
+  + contacts(int, int) : int
+  + illegalContacts() : int
+  + unclaimedCount() : int
+  + toLayout() : WorldLayout
+  - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
+  - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
+}
+}
+
+biomegraph.builder.Partition --> "0..*" biomegraph.graph.BiomeId
+biomegraph.builder.Partition --> biomegraph.tier1.HexGraph
+biomegraph.builder.Partition --> biomegraph.hex.HexLattice
+biomegraph.builder.Partition ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.Partition ..> biomegraph.layout.WorldLayout

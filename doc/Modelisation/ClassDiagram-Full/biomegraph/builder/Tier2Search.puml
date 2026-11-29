@@ -1,0 +1,55 @@
+@startuml Tier2Search
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class Tier2Search {
+  - {static} NO_SEED : long
+  - {static} SHUTDOWN_GRACE_SECONDS : long
+  - {static} MILLIS_PER_SECOND : double
+  + search(HexGraph, int, SearchSettings) : Tier2Outcome
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildBudget, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} awaitWithinCap(ExecutorService, double)
+  - {static} rethrowWorkerFailures(List<Future<?>>)
+}
+}
+
+biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildBudget
+biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildResult
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Built
+biomegraph.builder.Tier2Search ..> biomegraph.tier1.HexGraph
+biomegraph.builder.Tier2Search ..> biomegraph.hex.HexLattice
+biomegraph.builder.Tier2Search ..> biomegraph.builder.NoWitness
+biomegraph.builder.Tier2Search ..> biomegraph.builder.SearchSettings
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Tier2Outcome
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Witness
+biomegraph.builder.Tier2Search ..> biomegraph.builder.WorldBuilder
+biomegraph.builder.Tier2Search ..> biomegraph.layout.WorldLayout
+
+@enduml

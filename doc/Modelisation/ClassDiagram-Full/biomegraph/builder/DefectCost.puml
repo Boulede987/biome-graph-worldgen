@@ -1,0 +1,57 @@
+@startuml DefectCost
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class DefectCost {
+  - {static} UNCLAIMED_WEIGHT : long
+  - {static} ILLEGAL_CONTACT_WEIGHT : long
+  - {static} SIZE_GAP_WEIGHT : long
+  - {static} PERIMETER_EXCESS_WEIGHT : long
+  - {static} THIN_CELL_WEIGHT : long
+  - {static} UNMET_REQUIREMENT_WEIGHT : long
+  + {static} total(Partition) : long
+  + {static} delta(Partition, int, int) : long
+  - {static} touchedBiomes(Partition, int, int, int) : Set<Integer>
+  - {static} localCost(Partition, Set<Integer>) : long
+  - {static} setBiome(Partition, int, int)
+  - {static} globalCost(Partition) : long
+  - {static} biomeCost(Partition, int) : long
+  - {static} met(Partition, int, Requirement) : boolean
+}
+}
+
+biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeNode
+biomegraph.builder.DefectCost ..> biomegraph.hex.HexCountRange
+biomegraph.builder.DefectCost ..> biomegraph.builder.Partition
+biomegraph.builder.DefectCost ..> biomegraph.graph.Requirement
+biomegraph.builder.DefectCost ..> biomegraph.layout.ShapeLimits
+
+@enduml

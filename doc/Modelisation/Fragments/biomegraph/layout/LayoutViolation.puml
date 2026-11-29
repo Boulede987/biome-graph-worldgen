@@ -1,0 +1,11 @@
+namespace biomegraph.layout {
+class LayoutViolation <<record>> {
+  + rule : RuleKind
+  + biome : BiomeId
+  + detail : String
+  + toString() : String
+}
+}
+
+biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
+biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind

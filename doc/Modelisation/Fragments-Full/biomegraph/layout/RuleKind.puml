@@ -1,0 +1,10 @@
+namespace biomegraph.layout {
+enum RuleKind <<enum>> {
+  SIZE
+  CONNECTIVITY
+  ADJACENCY
+  BORDER
+  SHAPE
+  REQUIREMENT
+}
+}

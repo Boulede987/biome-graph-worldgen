@@ -1,0 +1,45 @@
+@startuml ShapeLimits
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.layout {
+class ShapeLimits {
+  - {static} SIDES : int
+  - {static} SIDES_PER_INTERNAL_EDGE : int
+  + {static} SAME_REGION_NEIGHBOURS : int
+  - {static} SMALLEST_REGION_WITH_NEIGHBOUR_RULE : int
+  - {static} ROUNDING_TOLERANCE : double
+  + {static} perimeter(int, int) : int
+  + {static} perimeterExcess(ShapeProfile, int, int) : int
+  + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
+}
+}
+
+
+@enduml

@@ -1,0 +1,22 @@
+namespace biomegraph.hex {
+class HexLattice {
+  - {static} SIDES : int
+  - radius : int
+  - coordinates : int[][*]
+  - neighbours : int[][*]
+  - indexByCoordinate : Map<Long, Integer>
+  + {static} of(int) : HexLattice
+  + radius() : int
+  + cellCount() : int
+  + neighbours(int) : int[]
+  + cellAt(int, int) : int
+  + distanceFromOutside(int) : int
+  + distance(int, int) : int
+  - {static} steps(int, int) : int
+  + outsideEdgeCount(int) : int
+  - {static} coordinatesOf(int) : int[][]
+  - {static} addRow(List<int[]>, int, int)
+  - {static} neighboursOf(int[], Map<Long, Integer>) : int[]
+  - {static} key(int, int) : long
+}
+}

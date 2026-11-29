@@ -1,0 +1,10 @@
+namespace biomegraph.builder {
+class Built <<record>> {
+  + layout : WorldLayout
+  + stats : BuildStats
+}
+}
+
+biomegraph.builder.Built ..|> biomegraph.builder.BuildResult
+biomegraph.builder.Built *--> biomegraph.builder.BuildStats
+biomegraph.builder.Built *--> biomegraph.layout.WorldLayout

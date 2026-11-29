@@ -1,0 +1,23 @@
+namespace biomegraph.builder {
+class Tier2Search {
+  - {static} NO_SEED : long
+  - {static} SHUTDOWN_GRACE_SECONDS : long
+  - {static} MILLIS_PER_SECOND : double
+  + search(HexGraph, int, SearchSettings) : Tier2Outcome
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildBudget, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} awaitWithinCap(ExecutorService, double)
+  - {static} rethrowWorkerFailures(List<Future<?>>)
+}
+}
+
+biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildBudget
+biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildResult
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Built
+biomegraph.builder.Tier2Search ..> biomegraph.tier1.HexGraph
+biomegraph.builder.Tier2Search ..> biomegraph.hex.HexLattice
+biomegraph.builder.Tier2Search ..> biomegraph.builder.NoWitness
+biomegraph.builder.Tier2Search ..> biomegraph.builder.SearchSettings
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Tier2Outcome
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Witness
+biomegraph.builder.Tier2Search ..> biomegraph.builder.WorldBuilder
+biomegraph.builder.Tier2Search ..> biomegraph.layout.WorldLayout

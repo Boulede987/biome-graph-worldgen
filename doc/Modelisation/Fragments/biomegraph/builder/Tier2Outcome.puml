@@ -1,0 +1,4 @@
+namespace biomegraph.builder {
+interface Tier2Outcome <<interface>> {
+}
+}

@@ -1,0 +1,20 @@
+namespace biomegraph.builder {
+class Tier2Command {
+  - {static} DEFAULT_THREADS : int
+  - {static} DEFAULT_WALL_SECONDS : double
+  - {static} NO_WITNESS_EXIT_CODE : int
+  + {static} main(String[])
+  - {static} fillRadius(BiomeGraph) : int
+}
+}
+
+biomegraph.builder.Tier2Command ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.Tier2Command ..> biomegraph.builder.BuildBudget
+biomegraph.builder.Tier2Command ..> biomegraph.io.GraphReader
+biomegraph.builder.Tier2Command ..> biomegraph.tier1.HexGraph
+biomegraph.builder.Tier2Command ..> biomegraph.layout.LayoutHash
+biomegraph.builder.Tier2Command ..> biomegraph.builder.SearchSettings
+biomegraph.builder.Tier2Command ..> biomegraph.tier1.StaticChecker
+biomegraph.builder.Tier2Command ..> biomegraph.tier1.Tier1Report
+biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Outcome
+biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Search

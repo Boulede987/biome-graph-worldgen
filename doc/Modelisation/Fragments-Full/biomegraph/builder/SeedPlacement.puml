@@ -1,0 +1,34 @@
+namespace biomegraph.builder {
+class SeedPlacement {
+  - {static} SPACING : double
+  - {static} BUFFER : double
+  - {static} CONTACT_REACH : double
+  - {static} TABU_STEPS : int
+  - {static} BORDER_BAND_RADIUS : double
+  - partition : Partition
+  - lattice : HexLattice
+  - random : SplittableRandom
+  - discRadius : double[*]
+  - seedOf : int[*]
+  - tabuUntil : long[*]
+  + {static} place(Partition, SplittableRandom, long) : int
+  - {static} hexagonRadius(int) : double
+  - placeRandomly()
+  - search(long) : int
+  - moveOneConflictedSeed(long)
+  - bestCell(int, long) : int
+  - freeCells(int) : List<Integer>
+  - totalConflicts() : int
+  - conflictsOf(int, int) : int
+  - pairConflict(int, int, int, int) : boolean
+  - ownConflicts(int, int) : int
+  - requirementMet(int, int, Requirement) : boolean
+  - withinReach(int, int, int) : boolean
+}
+}
+
+biomegraph.builder.SeedPlacement --> biomegraph.hex.HexLattice
+biomegraph.builder.SeedPlacement --> biomegraph.builder.Partition
+biomegraph.builder.SeedPlacement ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.SeedPlacement ..> biomegraph.graph.Requirement
+biomegraph.builder.SeedPlacement ..> biomegraph.builder.SizeTargets

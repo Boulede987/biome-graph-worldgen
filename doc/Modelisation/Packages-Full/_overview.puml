@@ -28,17 +28,29 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
+package "biomegraph.builder" as biomegraph_builder [[builder.svg]] {
+}
 package "biomegraph.graph" as biomegraph_graph [[graph.svg]] {
 }
 package "biomegraph.hex" as biomegraph_hex [[hex.svg]] {
 }
 package "biomegraph.io" as biomegraph_io [[io.svg]] {
 }
+package "biomegraph.layout" as biomegraph_layout [[layout.svg]] {
+}
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
 
+biomegraph_builder ..> biomegraph_graph
+biomegraph_builder ..> biomegraph_hex
+biomegraph_builder ..> biomegraph_io
+biomegraph_builder ..> biomegraph_layout
+biomegraph_builder ..> biomegraph_tier1
 biomegraph_hex ..> biomegraph_graph
 biomegraph_io ..> biomegraph_graph
+biomegraph_layout ..> biomegraph_graph
+biomegraph_layout ..> biomegraph_hex
+biomegraph_layout ..> biomegraph_tier1
 biomegraph_tier1 ..> biomegraph_graph
 biomegraph_tier1 ..> biomegraph_hex
 biomegraph_tier1 ..> biomegraph_io

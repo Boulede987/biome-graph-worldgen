@@ -1,0 +1,66 @@
+@startuml SeedPlacement
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class SeedPlacement {
+  - {static} SPACING : double
+  - {static} BUFFER : double
+  - {static} CONTACT_REACH : double
+  - {static} TABU_STEPS : int
+  - {static} BORDER_BAND_RADIUS : double
+  - partition : Partition
+  - lattice : HexLattice
+  - random : SplittableRandom
+  - discRadius : double[*]
+  - seedOf : int[*]
+  - tabuUntil : long[*]
+  + {static} place(Partition, SplittableRandom, long) : int
+  - {static} hexagonRadius(int) : double
+  - placeRandomly()
+  - search(long) : int
+  - moveOneConflictedSeed(long)
+  - bestCell(int, long) : int
+  - freeCells(int) : List<Integer>
+  - totalConflicts() : int
+  - conflictsOf(int, int) : int
+  - pairConflict(int, int, int, int) : boolean
+  - ownConflicts(int, int) : int
+  - requirementMet(int, int, Requirement) : boolean
+  - withinReach(int, int, int) : boolean
+}
+}
+
+biomegraph.builder.SeedPlacement --> biomegraph.hex.HexLattice
+biomegraph.builder.SeedPlacement --> biomegraph.builder.Partition
+biomegraph.builder.SeedPlacement ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.SeedPlacement ..> biomegraph.graph.Requirement
+biomegraph.builder.SeedPlacement ..> biomegraph.builder.SizeTargets
+
+@enduml

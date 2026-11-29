@@ -1,0 +1,7 @@
+namespace biomegraph.builder {
+class BuildBudget <<record>> {
+  + placementSteps : long
+  + repairSteps : long
+  + {static} EDITOR_CHECK : BuildBudget
+}
+}

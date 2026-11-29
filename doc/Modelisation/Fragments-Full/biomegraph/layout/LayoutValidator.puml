@@ -1,0 +1,26 @@
+namespace biomegraph.layout {
+class LayoutValidator {
+  + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
+  - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
+  - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
+  - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
+  - {static} checkRequirement(HexLattice, WorldLayout, BiomeId, List<Integer>, Requirement, List<LayoutViolation>)
+  - {static} touchesAny(HexLattice, WorldLayout, int, List<BiomeId>) : boolean
+  - {static} checkContacts(BiomeGraph, HexLattice, WorldLayout, int, List<LayoutViolation>)
+  - {static} sameBiomeNeighbours(HexLattice, WorldLayout, BiomeId, int) : int
+  - {static} cellsOf(BiomeId, WorldLayout) : List<Integer>
+  - {static} reachable(HexLattice, WorldLayout, BiomeId, int) : Set<Integer>
+}
+}
+
+biomegraph.layout.LayoutValidator ..> biomegraph.graph.BiomeGraph
+biomegraph.layout.LayoutValidator ..> biomegraph.graph.BiomeId
+biomegraph.layout.LayoutValidator ..> biomegraph.graph.BiomeNode
+biomegraph.layout.LayoutValidator ..> biomegraph.hex.HexCountRange
+biomegraph.layout.LayoutValidator ..> biomegraph.tier1.HexGraph
+biomegraph.layout.LayoutValidator ..> biomegraph.hex.HexLattice
+biomegraph.layout.LayoutValidator ..> biomegraph.layout.LayoutViolation
+biomegraph.layout.LayoutValidator ..> biomegraph.graph.Requirement
+biomegraph.layout.LayoutValidator ..> biomegraph.layout.RuleKind
+biomegraph.layout.LayoutValidator ..> biomegraph.layout.ShapeLimits
+biomegraph.layout.LayoutValidator ..> biomegraph.layout.WorldLayout
