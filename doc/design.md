@@ -1,6 +1,6 @@
 # Biome Graph World Generation — Design
 
-As of 2026-11-16. Design only, no code written yet.
+As of 2026-11-22. Tier 1 and the Tier 2 builder are implemented; Tier 3 and the Minecraft integration are not.
 
 > **For a Claude instance picking this up:** this is the agreed design for a seeded hex-world generator driven by an editable biome constraint graph. All decisions in "Decisions" and "Shape constraints" were confirmed by the user. Remaining choices are listed under "Open questions". The user wants no coding until they ask for it.
 
@@ -23,14 +23,16 @@ Two separate questions drive the design:
 | Topic | Decision |
 | --- | --- |
 | Regions per biome | A biome may appear as several regions. Size and width limits apply per region. Two regions of the same biome must never touch (they would merge). |
+| Region count (start) | Exactly one region per biome for now (decided 2026-11-21): the smallest model, chosen to keep the solver small. The builder probe (2026-11-22) shows it is what leaves holes unfilled, so the next increment allows several regions per biome, each biome present at least once. |
+| Region count (target) | Each biome has one mandatory region; a shared pool of K extra regions, sized by map area rather than by the graph, may take any biome. Map size and graph composition stay independent. Modelled statically, never as sequential placement, which would need retries and lose the Tier 2 proof. |
 | Required adjacency | "A must touch Y" applies to **every** A region. |
 | Map coverage | Every hex inside the map holds a real biome. No gaps. |
 | Outside the map | `border_deep_ocean`: a built-in, endless filler. Its allowed-neighbor list is editable and defines which biomes may sit on the border. It starts legal next to every ocean and deep ocean type, and nothing else (decided 2026-11-16). |
 | Deep ocean variants | `deep_ocean`, `deep_cold_ocean`, `deep_frozen_ocean`… are normal biomes. They may appear anywhere, including inside the map. |
 | Map shape | Hexagon of radius R. |
 | World size | Derived from the graph, not set by hand. One fixed R per graph version; every seed uses it. |
-| Size limit | A deterministic solver work budget `W_max` (CP-SAT `max_deterministic_time`), never wall-clock seconds, so a seed behaves the same on every machine. Wall-clock time is measured and reported only. The largest usable R is measured, not configured. |
-| Budget exhausted | No retry. At edit time Tier 2 UNKNOWN makes the graph not shippable; at generation time the seed fails loudly. Tier 3 must show zero overruns (decided 2026-11-21). |
+| Size limit | A step budget per builder stage, never wall-clock seconds, so a seed builds the same world on every machine. Wall-clock time is measured and reported only. The largest usable R is measured, not configured. |
+| Budget exhausted | No retry. At edit time a Tier 2 search with no witness makes the graph not shippable; at generation time the seed fails loudly. Tier 3 must show zero overruns (decided 2026-11-21). |
 | Hex units | One hex is 100 blocks wide (decided 2026-11-16; the old pipeline's fine cell). All size constraints convert to hex counts at load time. Validation works in hex units only. |
 | Required adjacency form | A requirement is a list of alternatives: "A must touch one of {Y, Z}". The current graph needs it (beach must touch ocean or lukewarm_ocean). |
 | Shapes | Biomes are `compact` (no tendrils) by default; beaches are `elongated`. See "Shape constraints". |
@@ -96,7 +98,7 @@ Thresholds are per biome, with a global default. Both rules are hard limits. Ins
 - Tier 2: P is a sum of edge indicators (one per adjacent hex pair that crosses the region's boundary), so both ratio limits are linear. The neighbor rule is `x[h,r] → Σ x[n,r] ≥ 2` over the 6 neighbors.
 - Tier 3: report the distribution of perimeter ratios per biome, to tune thresholds by eye against rendered worlds.
 
-**Border interaction:** border biomes can no longer form a 1-hex-wide ring unless they are elongated. Compact border regions must bulge inward, so they use more hexes than the `6R` border ring. The static budget check keeps counting only the ring (still a valid lower bound); the solver finds the real cost.
+**Border interaction:** border biomes can no longer form a 1-hex-wide ring unless they are elongated. Compact border regions must bulge inward, so they use more hexes than the `6R` border ring. The static budget check keeps counting only the ring (still a valid lower bound); Tier 2 finds the real cost.
 
 Later, finer metrics (convex hull fill, bounding ellipse ratio) can be checked in the validator and fuzz reports only, since they are not linear.
 
@@ -118,29 +120,29 @@ First Tier 1 run on the current graph (2026-11-16, 66 biomes, border legal next 
 **Finding R:**
 
 1. **`R_lb` (static, instant):** the smallest R that passes the budget, border, depth reach and depth room checks (see Validation). Below it, no world exists.
-2. **`R_min` (solver):** run the solver at R = `R_lb`, `R_lb + 1`, … until it finds a world.
+2. **`R_min` (builder):** run the Tier 2 search at R = `R_lb`, `R_lb + 1`, … until it finds a world.
 3. **Chosen R:** the smallest R ≥ `R_min` where `fill = Σ min_hexes / total_hexes` ≤ the fill target (start at 60%). At `R_min` the graph barely fits, so every seed would give nearly the same world.
-4. **`R_max` (measured):** the largest R where Tier 3 shows zero budget overruns under `W_max` and an acceptable 99th-percentile wall-clock time. If chosen R > `R_max`, the graph is broken.
+4. **`R_max` (measured):** the largest R where Tier 3 shows zero budget overruns under the step budgets and an acceptable 99th-percentile wall-clock time. If chosen R > `R_max`, the graph is broken.
 
-**Feasibility is not monotonic.** A world at R does not guarantee one at R + 1. Example: the only border biome has a max region size of 24 hexes and must wrap the ring. That works at R = 4 (24 border hexes) and fails at R = 5 (30). The solver must check the R actually chosen.
+**Feasibility is not monotonic.** A world at R does not guarantee one at R + 1. Example: the only border biome has a max region size of 24 hexes and must wrap the ring. That works at R = 4 (24 border hexes) and fails at R = 5 (30). Tier 2 must check the R actually chosen.
 
 ## Validation tiers
 
-Every edit runs three tiers, from instant necessary checks to an exact solver proof to statistical seed testing.
+Every edit runs three tiers: instant necessary checks, then a world found by the builder, then statistical seed testing.
 
 ```
 ON EACH GRAPH EDIT
-  Graph edit ─▶ Tier 1 static ─▶ Tier 2 solver ─▶ Choose R ─▶ Tier 3 fuzz
-                (ms, R_lb)       (s, R_min)       (fill ≤ target)  (N seeds, CI)
+  Graph edit ─▶ Tier 1 static ─▶ Tier 2 builder search ─▶ Choose R ─▶ Tier 3 fuzz
+                (ms, R_lb)       (≤ 60 s, witness seed)   (fill ≤ target)  (N seeds, CI)
                                                       │
                                                       │ chosen R
 AT GENERATION TIME                                    ▼
-  Seed ─▶ CP-SAT (1 worker, W_max) ─▶ Validator (independent) ─▶ World
+  Seed ─▶ Builder (step budgets) ─▶ Validator (independent) ─▶ World
                  │
                  └─▶ budget exhausted: fail loudly (no retry)
 ```
 
-The chosen R from the edit-time pipeline is the only thing runtime needs; the same solver model runs in both rows.
+The chosen R from the edit-time pipeline is the only thing runtime needs; the same builder runs in both rows.
 
 ### Tier 1: static checks (milliseconds)
 
@@ -164,28 +166,79 @@ Necessary conditions. A failure means the graph is broken for certain; passing a
 
 The size-dependent checks (border loop, budget, depth reach, depth room) are run for increasing R to produce `R_lb`.
 
-### Tier 2: solver feasibility (seconds)
+### Tier 2: builder search (up to 60 seconds)
 
-The full problem is encoded for OR-Tools CP-SAT at a given R.
+Tier 2 looks for one valid world at the chosen R. The world itself is the proof that the graph works. CP-SAT from scratch could not find one at any measured size (see "Tier 2 scale" below), so the witness comes from a seeded constructive builder, the same code the generator runs.
 
-- `x[h,b]`: hex h holds biome b. Exactly one per hex. Biome b is excluded from hexes closer than depth(b) to the outside.
-- Region slots: each biome gets optional slots up to `floor(total_hexes / min_hexes)`, each with an active flag. Slots activate in order and roots are ordered by hex index, to break symmetry.
-- Contiguity per region: flow-based or distance-label encoding from a root hex.
-- Size per region within its hex range. Width per region bounded along the 3 hex axes, or checked after solving and cut.
-- Shape per region: perimeter-ratio bounds and the same-region neighbor rule (see "Shape constraints").
-- Forbidden pairs: no two adjacent hexes hold a forbidden pair. Two regions of the same biome never touch.
-- Required pairs: every active A region has at least one hex adjacent to a Y region.
-- Border: the virtual `border_deep_ocean` neighbors every border hex.
+**Builder (one seed, one attempt).** Three stages work on one mutable partition of the hexes, which keeps per-biome counters current (size, internal edges, thin cells, rim cells, contacts, illegal contacts):
 
-Each user rule gets an assumption literal. Results:
+1. **Seed placement.** One seed hex per biome, placed by min-conflicts search. Each biome is modelled as a disc sized from its target hex count. Two seeds conflict when their discs overlap, when an illegal pair sits closer than its discs plus a one-hex buffer, when a non-border biome's disc reaches the rim, or when a required neighbour is out of reach. Border biomes seed on the rim with a small disc.
+2. **Region growth.** Each biome grows toward its target size, then toward its maximum, largest relative deficit first. A hex is taken only when it is deep enough for the biome, on the rim only for border biomes, and every claimed neighbour is a legal pair. Ties go to the hex with the most same-biome neighbours.
+3. **Local repair.** Simulated annealing over single-hex moves that give a hex to a neighbouring region. A move never empties a region and never cuts one in two, so presence and connectivity hold throughout. The cost weighs unclaimed hexes, illegal contacts, size gaps, perimeter excess, thin hexes and unmet requirements; repair stops at zero cost.
+
+Every stage counts steps, not time, and draws from one `SplittableRandom` per seed, so a seed builds the same world in every run and on every machine. The independent validator then checks the finished world. A world the repair scores at zero cost that the validator rejects is a bug and throws.
+
+**Editor check.** Up to 6 threads take seeds 0, 1, 2… in order, under a 60 s wall-clock cap. The witness is the lowest seed that builds, so it does not depend on the thread count unless the cap cuts the search short.
 
 | Result | Meaning | Editor shows |
 | --- | --- | --- |
-| SAT | a world exists (the world is the proof) | ok, plus R, fill and solve time |
-| UNSAT | proven impossible | broken, plus the minimal set of conflicting rules (unsat core) |
-| UNKNOWN | work budget exhausted, no answer | not shippable: too complex to verify within the budget. No rule list. Never shown as ok. |
+| Witness | a world exists (the world is the proof) | ok, plus R, the witness seed and its world hash |
+| No witness | no seed built within the cap | not shippable. No rule list. Never shown as ok. |
 
-If nothing is SAT up to `R_max`, the unsat core at `R_max` explains the conflict. A larger map removes size noise, so the core points at the real clash.
+A failed search does not prove the graph impossible. Naming the conflicting rules is a later increment: CP-SAT, run on relaxations of the graph, proves UNSAT and returns the conflicting rule set. The CP-SAT model is kept on the `tier2-cpsat-parked` branch for that work.
+
+**Current graph (2026-11-22):** no seed built at R = 23 or R = 30. After growth, about 300 hexes stay unclaimed, mostly hexes between two regions that may not touch; repair cannot fill them without breaking shape or adjacency. With one region per biome, each such gap needs a buffer biome that may not have a region nearby. The next increment allows several regions per biome.
+
+#### Tier 2 scale: first measurement and options (2026-11-21)
+
+The first full model (one region per biome, flow connectivity, exact shape bounds) returned UNKNOWN on the current 66-biome graph at every measured radius, with a budget of 600 deterministic units per solve:
+
+| R | Workers | Result | Wall time | Variables | Constraints |
+| --- | --- | --- | --- | --- | --- |
+| 23 | 1 | UNKNOWN | 1079 s | 1 173 883 | 2 845 171 |
+| 23 | 6 | UNKNOWN | 1037 s | 1 173 883 | 2 845 171 |
+| 26 | 1 | UNKNOWN | 1110 s | 1 513 327 | 3 666 799 |
+| 26 | 6 | UNKNOWN | 1140 s | 1 513 327 | 3 666 799 |
+
+R = 30 was not measured: the run was stopped when the machine ran low on memory. A deterministic budget is shared across workers, so this run cannot show what parallel workers would add.
+
+Options kept open, none chosen yet:
+
+- **A. Profile the model.** Count variables and constraints per constraint family and read the CP-SAT search log, to split presolve time from search time and find the dominant family.
+- **B. Shrink the model.** Replace flow connectivity with lazy cuts: solve, find a disconnected region, forbid that split, and solve again. Replace exact internal-edge counting in the shape bound with a cheaper proxy. Likely large gain; changes the validated encoding.
+- **C. Two-level solve.** Solve on a coarse lattice (for example hexes twice as wide), then refine each coarse cell. Larger redesign.
+- **D. Warm start.** Give CP-SAT a layout from a fast heuristic as a solution hint, so it confirms or repairs it. Helps SAT answers only; does not help prove UNSAT.
+
+Profile results (option A, R = 23, `ModelProfileCommand`, 2026-11-22):
+
+- CP-SAT runs a single sequential worker whenever assumptions are present ("assumptions are not supported in multi-thread"). Every Tier 2 solve so far used one worker, whatever the setting.
+- Model size by family: cells 99 318 variables; connectivity 776 292 variables and 1 552 650 constraints (66% of variables); shape 289 026 variables and 680 075 constraints; adjacency 592 428 clauses; size and requirements are small.
+- Presolve takes about 64 s. In 46 deterministic units of search, CP-SAT reached only 103 conflicts and no solution. The LP relaxation carries 776 358 columns, mostly flow variables.
+
+Two-pass solve (2026-11-22): the first pass now enforces every rule without assumptions, so all workers run; assumptions are used only to name the conflict after INFEASIBLE. At R = 23 with 6 workers and a budget of 300, the result was still UNKNOWN after 1670 s wall (1732 deterministic units reported, summed across workers). Parallel workers alone do not make the full model tractable.
+
+Lazy connectivity (option B1, 2026-11-22): flow connectivity replaced by cuts added after each solve. The model shrinks to 397 591 variables and 1 292 521 constraints at R = 23. With 6 workers, a budget of 300 and a 900 s wall-clock cap, the first solve still returned UNKNOWN after 944 s, before any cut was needed. Connectivity is not the blocker: size, adjacency, shape and requirements without connectivity are already too hard at this budget.
+
+Family ablation (2026-11-22, R = 23, 6 workers, 120 s wall per run, families added in order):
+
+| Families | Result | Wall time | Solves | Cuts | Constraints at the end |
+| --- | --- | --- | --- | --- | --- |
+| size | FEASIBLE | 7.5 s | 1 | 0 | 1 789 |
+| + connectivity (lazy) | UNKNOWN | 119.5 s | 4 | 3 484 | 5 252 063 |
+| + adjacency | UNKNOWN | 120.8 s | 1 | 0 | 594 217 |
+| + requirements | UNKNOWN | 122.9 s | 3 | 1 504 | 2 892 558 |
+| + shape | UNKNOWN | 204.3 s | 1 | 0 | 1 292 521 |
+
+Readings: CP-SAT finds layouts quickly, but they are scattered, so lazy connectivity needs thousands of cuts in a few rounds, and each cut carries one implication per cell beyond the part, which inflates the model to millions of constraints. Adjacency alone (443 legal pairs among 66 biomes) can already stop the first solve within 120 s. No single family is the blocker; CP-SAT searching from scratch does not find connected, legal layouts at this size.
+
+Coarse lattice (option C probe, 2026-11-22): copies of the graph with every width divided by 3 (elongated by 2) and by 2, solved with the full model at their Tier 1 fill radius, 6 workers, 300 s wall:
+
+| Graph | R | Hexes | Result | Wall time | Variables | Constraints |
+| --- | --- | --- | --- | --- | --- | --- |
+| widths ÷ 3 | 10 | 331 | UNKNOWN | 256 s | 68 275 | 219 563 |
+| widths ÷ 2 | 16 | 817 | UNKNOWN | 302 s | 186 247 | 606 703 |
+
+Even at 331 hexes the first solve finds no layout, so a coarse first level does not rescue the from-scratch CP-SAT search. It is not known whether these instances are hard or infeasible: UNKNOWN proves neither.
 
 ### Tier 3: seed fuzzing (background and CI)
 
@@ -203,33 +256,28 @@ Zero failures over N seeds bounds the failure rate below 3/N at 95% confidence. 
 
 ## Generator
 
-The generator is the Tier 2 solver steered by the seed. CP-SAT is complete only without a budget, so per-seed success under `W_max` is measured by Tier 3, not assumed.
-
-Greedy region growing or plain wave function collapse cannot guarantee this: they dead-end on global rules (size, contiguity, at least once) with no way back.
+The generator is the Tier 2 builder run with the player's seed at the chosen R. It is not complete: a seed can fail within its step budgets, so per-seed success is measured by Tier 3, not assumed.
 
 **Runtime flow:**
 
 1. Load the graph and its chosen R.
-2. Run CP-SAT with the seed driving a random objective and solution hints, 1 worker, fixed solver seed, work budget `W_max`.
-3. If the budget runs out, fail loudly. No retry.
+2. Run the builder with the seed and the fixed step budgets.
+3. If the budgets run out, fail loudly. No retry.
 4. Run the independent validator on the result before returning it.
-
-If hand-written generation is preferred later, it can be seeded region growing with backtracking that falls back to the solver on failure.
 
 **Determinism rules:**
 
-- Own PRNG (PCG or xoshiro), never the language default.
-- No iteration over unordered maps or sets; sort first.
-- Integer hex counts in generation logic, no floats.
-- CP-SAT: `num_workers = 1`, fixed `random_seed`. Multi-worker runs are not deterministic.
-- Golden tests: a few fixed seeds with their world hashes checked in. A changed hash is either a regression or an intended change.
+- Own PRNG per seed (`SplittableRandom`), never shared or time-seeded.
+- No iteration over hash-ordered maps or sets; use ordered collections or sort first.
+- Step budgets, never wall-clock time, inside the builder.
+- Golden tests: a few fixed seeds with their world hashes checked in. A changed hash is either a regression or an intended change. Determinism is tested across separate JVMs, since hash order can change per run.
 
 ## Editor feedback and "not broken"
 
 A graph version is **not broken** when all of these hold:
 
 - [ ] Tier 1 passes.
-- [ ] Tier 2 returns SAT at the chosen R, and chosen R ≤ `R_max`.
+- [ ] Tier 2 finds a witness world at the chosen R, and chosen R ≤ `R_max`.
 - [ ] Tier 3 shows 0 violations.
 - [ ] Tier 3 shows 0 budget overruns and an acceptable 99th-percentile wall-clock time.
 - [ ] Tier 3 diversity is within its threshold.
@@ -250,7 +298,7 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 
 | Parameter | Starting value | Tuned by |
 | --- | --- | --- |
-| `W_max` | to decide (target 2–5 s wall-clock on a typical PC) | acceptable wait for the player |
+| Builder step budgets | 5 000 placement, 5 000 000 repair | acceptable wait for the player; Tier 3 success rate |
 | Fill target | 60% | Tier 3 diversity score |
 | `max_perimeter_ratio` (compact) | 1.5 | rendered worlds |
 | Same-region neighbors (compact) | ≥ 2 | rendered worlds |
@@ -261,14 +309,12 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 
 **Open questions:**
 
-- [x] Implementation language and stack: Java 21, Gradle, OR-Tools CP-SAT Java bindings (decided 2026-11-21).
-- [ ] Exact value of `W_max`.
-- [ ] Width encoding: axis-bounded in the solver, or checked after solving with cuts.
+- [x] Implementation language and stack: Java 21, Gradle, pure Java; OR-Tools CP-SAT only for later conflict naming (decided 2026-11-21, revised 2026-11-22).
+- [ ] Builder step budgets for generation time.
+- [ ] Width rule: not checked yet by the builder or the validator.
 
 **Next steps:**
 
-1. Graph file schema, including `border_deep_ocean` and shape profiles.
-2. Tier 1 static checker and `R_lb`.
-3. CP-SAT feasibility model with unsat-core explanation.
-4. Independent validator.
-5. Seeded generator and seed-fuzz harness.
+1. Several regions per biome in the builder and the validator.
+2. CP-SAT conflict naming on relaxations.
+3. Seed-fuzz harness (Tier 3).
