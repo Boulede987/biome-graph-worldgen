@@ -1,6 +1,7 @@
 // Pure Java, no Minecraft: graph model, checks and solver stay testable as plain JUnit.
 plugins {
     id 'java'
+    id 'java-test-fixtures'
 }
 
 java {
