@@ -1,0 +1,38 @@
+// The Tier 2 builder and world generator: pure Java, so the mod ships without native libraries.
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':core')
+    testImplementation testFixtures(project(':core'))
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+    maxParallelForks = 1
+}
+
+tasks.register('buildProbe', JavaExec) {
+    group = 'verification'
+    description = 'Builds several seeds of a graph file at one radius and reports the success rate. Run with: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 23 5"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.builder.BuildCommand'
+    workingDir = rootProject.projectDir
+}
