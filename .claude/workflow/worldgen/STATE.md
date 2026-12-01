@@ -1,3 +1,151 @@
+## 2026-12-01 17:45 — Increment 4 (conflict naming) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md
+
+**Phase & Gate:** Commits validated by the user. NEEDS row "Tier 2 proves a graph impossible and names the conflicting rules" set to met. Gate: the user validates this report; then the closing commit adds STATE.md and NEEDS.md. No push.
+
+**What changed:**
+- `NEEDS.md`: conflict-naming row met. Indicators: six known-impossible test graphs each return their exact minimal rule set (about 3 s for all six, 6 workers, `ConflictSearchTest`); a graph that builds returns "no proof" (FEASIBLE); the current 66-biome graph was run at R = 23 and R = 30 and its result recorded in `doc/design.md`.
+- Code (commits f227a2b, 6205f34, f1b2fdb, 050db4d, 09a2ded): solver module with the relaxation, rule switches, conflict search and shrinking; `Tier2Command` moved there; 269 tests.
+
+**Decisions made:**
+- Q1-Q12 of the Spec entry; review fixes 1-12 of the Review entry. No ADR written: the decisions live in `doc/design.md`, as in earlier increments.
+
+**State of known issues:**
+- Open: the current graph is not proven impossible (relaxation feasible) and builds no world; the builder's unclaimed gaps are placement, which the relaxation does not model.
+- Open: five of the six impossible graphs also fail Tier 1 at their radius; the Euler bound has no impossible graph of its own; fix 2 has no red-first test.
+- Open, likely: `core` and `builder` JavaExec tasks launch PATH java (8); not run, but they share the set-up the solver task had before its fix.
+- Open from increment 3: interrupt handling and the all-tabu fallback in placement; wrapper types for region and biome indices.
+
+**Next steps:**
+1. The user validates this report; closing commit `chore(workflow): close increment 4`. No push.
+2. Next increment chosen by the user: builder work on the unclaimed gaps, a stronger relaxation (positions of a few hexes, or the coarse lattice as a relaxation), or seed fuzzing once a graph builds.
+
+**CLAUDE.md update suggestions:**
+- "PATH java is Java 8: every Gradle JavaExec task sets `javaLauncher = javaToolchains.launcherFor(java.toolchain)`; run probes through Gradle, not plain `java`."
+- "A relaxation constraint must hold in every world LayoutValidator accepts: check it against the validator's exact rule (e.g. a requirement met by a same-biome neighbour), and add the case to `RelaxationSoundnessTest` or `RelaxationEdgeCasesTest`."
+
+## 2026-12-01 17:30 — Increment 4 (conflict naming) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Review fixes validated by the user. Class diagrams regenerated (core, builder and solver; 98 classes), the conflict_naming preview files deleted, five commits made on branch `increment-4-conflict-naming`. Not pushed, not merged. Gate: the user validates the commits before Report.
+
+**What changed:**
+- `refactor(core): expose shape limits and fewest neighbours` (f227a2b): `ShapeLimits`, `BoundaryCapacityCheck`.
+- `test(builder): share builder fixtures as test fixtures` (6205f34): `BuilderFixtures` moved, builder test fixtures enabled.
+- `feat(solver): name conflicting rules on a relaxation` (f1b2fdb): the solver module, its tests, `Tier2Command` moved from builder, `settings.gradle`.
+- `docs(design): describe the Tier 2 conflict search` (050db4d): `doc/design.md`.
+- `docs: regenerate class diagrams with the solver module` (09a2ded): `doc/Modelisation`; the builder `Tier2Command` diagrams deleted, as the generator does not remove them.
+
+**Decisions made:**
+- The builder build file was staged in two steps so the fixtures commit keeps the builder's `tier2` task until the solver commit moves it.
+- Workflow files (`STATE.md`, `NEEDS.md`) go in the closing commit at Report.
+
+**State of known issues:**
+- Current graph: relaxation feasible at R = 23 and R = 30, no proof; builder no world.
+- `core` and `builder` JavaExec tasks still launch PATH java.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report phase: NEEDS row for conflict naming set to met, final STATE entry, closing commit. No push.
+
+## 2026-12-01 16:00 — Increment 4 (conflict naming) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/design.md
+
+**Phase & Gate:** Build validated by the user. Review ran: 24 per-file reviewers (every new or changed source and test file; small records, enums and gradle files checked inline) and one soundness and spec review of every relaxation constraint against LayoutValidator, Q1-Q12 and NEEDS.md. The user accepted fixes 1-12; all applied. 269 tests, 0 failures (core 108, builder 115, solver 46). Current graph re-run. Gate: the user validates the review fixes before Commit.
+
+**What changed:**
+- `ContactFamily`: the biome itself as a requirement alternative counts its inner edges (fix 1, unsound before). `CapacityFamily`: requirements naming the biome itself are left out of the neighbour count (fix 2).
+- `RelaxationModel`: radius < 1 rejected (fix 3); single use enforced. `ImpossibleAtRadius` (new outcome): infeasible with every rule off (fix 4). `EdgeBalanceFamily`: lookup variable domain up to the table maximum, so switching a shape rule off relaxes it (fix 5); split into one method per bound.
+- `RelaxationSolver` and `RuleSetSolver` (new): build and solve per call, time charged includes model building (fix 6); `CoreShrinker` takes a `RuleSetSolver` (fix 8). `ConflictSearch` rewritten around them; `Conflict.unshrunk` names the budget-out case.
+- Guards (fix 10): `SolverSettings` (finite budgets, separate deterministic constant and seed, `remainingAfter` on a spent budget throws), `SolveStats` (finite, non-negative), `RuleSwitches` (duplicates), `RelaxationVariables` (self pair, list copy), `PerimeterBounds` (overflow order), `Tier2Command` (argument checks; `run` returns the exit code), `LayoutFacts` (cell count, every biome present).
+- Tests: `RelaxationEdgeCasesTest` (new; fixes 1, 3, 4, 5, written red first); `CoreShrinkerTest` with a scripted solver (UNKNOWN, mixed, spent budget, unexpected status); `ConflictSearchTest` (no-time case, budget read from `EDITOR_CHECK`, Tier 1 violations in the message); `SolverSettingsTest` (no branching, every guard); `PerimeterBoundsTest` (failure paths, ceiling tightness, one-hex map, hand-pinned values); `RuleCatalogTest` (open graph, several alternatives, ordering); `RelaxationSoundnessTest` (COAST graph: elongated shore, inland biomes in copies, a requirement naming its own biome; every seed must build).
+- Style (fixes 11-12): `ImpossibleGraphs` constants as block widths and corrected reasons; loop bodies extracted, named constants, named CP-SAT variables, no `var` in the families and helpers.
+- `doc/design.md`: own-biome alternatives, the every-rule-off step, budget includes model building, radius >= 1, run-to-run variation near the budget edge, current-graph timings.
+
+**Decisions made:**
+- Left as is, by the user's acceptance of the triage: `RuleSwitch` subject as text; INFEASIBLE versus UNKNOWN near the budget edge (documented in design.md); `System.exit` stays in `main` only; the Euler bound has no impossible graph.
+- Fix 2 has no red-first test: the counting error only rejects a world whose regions need 11 or more distinct neighbours. Fixes 1 and 5 were reverted one at a time; `RelaxationEdgeCasesTest` fails each time.
+
+**State of known issues:**
+- Current graph unchanged: relaxation feasible at R = 23 (6.9 s) and R = 30 (37.5 s), no proof; builder no world (24 and 14 seeds). Output in the session scratchpad (probe4, `-review` files).
+- `core` and `builder` JavaExec tasks still launch PATH java.
+
+**Next steps:**
+1. The user validates the review fixes.
+2. Commit phase: regenerate class diagrams, delete the conflict_naming preview files, commit in logical pieces. No push.
+
+## 2026-12-01 14:00 — Increment 4 (conflict naming) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/design.md
+
+**Phase & Gate:** Class diagram and file list validated; seams 1-7 agreed by the user. Every agreed seam has a passing test: 252 tests, 0 failures (core 108, builder 115, solver 29). Seams 1-5 were written red first (compile failure before the code); seams 6-7 after, then shown able to fail by mutation. Current graph run at R = 23 and R = 30. Gate: the user validates the build before Review.
+
+**What changed:**
+- `settings.gradle`, `solver/build.gradle` (new module: OR-Tools 9.12, core, builder; `tier2` task, run tasks on the Java 21 toolchain since PATH java is 8): editor-time Tier 2 lives here so the generator ships without OR-Tools.
+- `solver/.../Tier2Command.java` (moved from builder): runs the conflict search after the builder finds no world and prints its result.
+- `solver/.../RuleCatalog`, `RuleSwitch`, `SwitchKind`, `RuleSwitches`: one switch per size range, forbidden pair, requirement, shape and border legality.
+- `solver/.../RelaxationModel`, `RelaxationVariables`, `MapGeometry` (not in the diagram: map counts the model needs), `RelaxationFamily` and the six families `CoverFamily`, `DepthFamily`, `BorderRingFamily`, `ContactFamily`, `CapacityFamily`, `EdgeBalanceFamily`, plus `PerimeterBounds`.
+- `solver/.../ConflictSearch`, `CoreShrinker`, `ConflictOutcome`, `Conflict`, `NoProof`, `NoProofReason`, `SolverSettings`, `SolveStats`, `OrTools`.
+- Tests: `RuleCatalogTest` (seam 1), `PerimeterBoundsTest` (2), `ImpossibleGraphs` + `ConflictSearchTest` (3, 5), `LayoutFacts` + `RelaxationSoundnessTest` (4), `CoreShrinkerTest` (6), `SolverSettingsTest` (7).
+- `builder/build.gradle`: test fixtures; `tier2` task removed. `BuilderFixtures` moved to builder test fixtures and made public.
+- `core/.../ShapeLimits.java`: `largestCompactPerimeter` and `smallestElongatedPerimeter` extracted for reuse. `core/.../BoundaryCapacityCheck.java`: `fewestNeighbours(requirements)` made public for the capacity family.
+- `doc/design.md`: conflict search section, current-graph result, next steps.
+
+**Decisions made:**
+- Lower perimeter bound uses the concave 2 * sqrt(12n - 3) instead of the exact smallest outline: the exact one fails the exchange argument for regions of 16+ hexes (found by the soundness test on TRIO). At most 2 per region looser (asserted).
+- `ImpossibleGraphs` at radius 2: cover, depth, border ring, contact and edge balance also fail Tier 1 at that radius; capacity passes Tier 1 (Tier 1 caps a 1-hex outline by the shape ratio, not by its 6 sides). The Euler part of the capacity family has no impossible graph of its own.
+- Mutation checks: perimeter straight line tightened by one per region and depth room shifted one ring both fail `RelaxationSoundnessTest`; a shrinker that never drops a rule fails `CoreShrinkerTest`.
+
+**State of known issues:**
+- Current graph: relaxation feasible at R = 23 (5.3 s) and R = 30 (40.4 s), no proof; builder no world (23 and 16 seeds in 60 s). Output in the session scratchpad (probe4).
+- `core` and `builder` JavaExec tasks still launch PATH java (8); only the solver's are fixed.
+
+**Next steps:**
+1. The user validates the build and the probe result.
+2. Review phase: per-file review, architecture pass, spec review against NEEDS.md and the validated diagram.
+
+## 2026-12-01 12:00 — Increment 4 (conflict naming) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/conflict_naming_preview.svg
+
+**Phase & Gate:** Increment 4 chosen by the user: CP-SAT conflict naming on relaxations. Branch `increment-4-conflict-naming` cut from `increment-3-multi-region`. Three rounds of design questions answered (Q1-Q12, all recommendations accepted). NEEDS row amended and validated (Q9). Class diagram and file list drafted. Gate: the user validates the class diagram and file list.
+
+**What changed:**
+- `NEEDS.md`: the conflict-naming row's indicator now asks for a minimal rule set within 60 s (at most 6 workers), reports a feasible relaxation as "no proof", and runs the current graph at R = 23 and R = 30; status in progress.
+- `doc/Modelisation/conflict_naming.preview.puml` (+ svg, png): proposed design, new classes in orange.
+
+**Decisions made:**
+- Q1: the relaxation has no hex positions (copies, areas, contacts, depths, edge counts); infeasible means impossible, feasible proves nothing.
+- Q2/Q7: one switch per rule: size range, forbidden pair, requirement, shape, border legality; radius fixed.
+- Q3: any number of copies, at least one per biome.
+- Q4: new `solver` module (OR-Tools 9.12, core, builder); `Tier2Command` moves there so the generator stays free of native libraries.
+- Q5: the conflict search runs after the builder finds no world, own 60 s budget, at most 6 workers.
+- Q6: six families: exact cover, depth rings, border ring, contacts and requirements, contact capacity and Euler bound, edge balance.
+- Q8: all rules on (multi-worker), then a core by assumptions (one worker), then deletion shrinking (multi-worker); UNKNOWN during shrinking keeps the rule and marks the set "may not be minimal".
+- Q10: one known-impossible graph per family, Tier 1-passing wherever possible, each asserting its exact minimal rule set.
+- Q11: soundness test: builder worlds fixed into the model must be FEASIBLE.
+- Q12: total perimeter of k copies holding A hexes: lower bound from the concave minorant of the minimum perimeter at the extreme split; upper bound from the concave majorant of the shape limit at the balanced split (corrected from "same split", which could reject a real world).
+
+**State of known issues:**
+- The current graph passes every Tier 1 check alone; the relaxation may well return "no proof" for it.
+
+**Next steps:**
+1. The user validates the class diagram and file list.
+2. Build phase: agree the seams under test, then red-green per seam.
+
 ## 2026-12-01 11:30 — Increment 3 (multi-region) — Phase: Report
 
 **Status:** validated
