@@ -1,5 +1,6 @@
 package biomegraph.layout;
 
+import static biomegraph.graph.TinyGraphs.HILLS;
 import static biomegraph.graph.TinyGraphs.LAND;
 import static biomegraph.graph.TinyGraphs.SEA;
 import static biomegraph.graph.TinyGraphs.SHORE;
@@ -41,8 +42,8 @@ class LayoutValidatorTest {
     }
 
     @Test
-    void anAbsentBiomeBreaksItsSize() {
-        assertRules(ISLAND, island(SEA), Set.of(RuleKind.SIZE));
+    void anAbsentBiomeBreaksPresence() {
+        assertRules(ISLAND, island(SEA), Set.of(RuleKind.PRESENCE));
     }
 
     @Test
@@ -53,13 +54,36 @@ class LayoutValidatorTest {
     }
 
     @Test
-    void aSplitRegionBreaksConnectivity() {
+    void separatePatchesOfOneBiomeAreSeparateRegions() {
+        // At most 1 hex per region: three one-hex patches pass, one three-hex region would not.
         BiomeGraph graph = new TinyGraphs()
-            .biome(SEA, 100, 300).biome(SHORE, 100, 300).biome(LAND, 100, 100)
+            .biome(SEA, 100, 100).biome(SHORE, 100, 100).biome(LAND, 100, 100)
+            .pair(SEA, SHORE).pair(SEA, LAND).pair(SHORE, LAND).border(SEA, SHORE).graph();
+
+        assertEquals(List.of(), violations(graph, layout(LAND, SEA, SHORE, SEA, SHORE, SEA, SHORE)));
+    }
+
+    @Test
+    void everyRegionIsCheckedForItsSize() {
+        BiomeGraph graph = new TinyGraphs()
+            .biome(SEA, 200, 300).biome(SHORE, 100, 300).biome(LAND, 100, 100)
             .pair(SEA, SHORE).pair(SEA, LAND).pair(SHORE, LAND).border(SEA, SHORE).graph();
         List<BiomeId> cells = layout(LAND, SEA, SHORE, SEA, SHORE, SEA, SHORE);
 
-        assertRules(graph, cells, Set.of(RuleKind.CONNECTIVITY));
+        long seaSizeViolations = ruleList(graph, cells, SEA).stream().filter(RuleKind.SIZE::equals).count();
+
+        assertEquals(3, seaSizeViolations, () -> violations(graph, cells).toString());
+    }
+
+    @Test
+    void everyRegionIsCheckedForItsRequirements() {
+        BiomeGraph graph = new TinyGraphs()
+            .biome(SEA, 100, 300, TinyGraphs.LOOSE, new Requirement(List.of(SHORE))).biome(SHORE, 100, 300).biome(HILLS, 100, 300).biome(LAND, 100, 100)
+            .pair(SEA, SHORE).pair(SEA, HILLS).pair(SEA, LAND).pair(SHORE, HILLS).pair(SHORE, LAND).pair(HILLS, LAND)
+            .border(SEA, SHORE, HILLS).graph();
+        List<BiomeId> cells = layout(LAND, SEA, SHORE, SEA, HILLS, SEA, HILLS);
+
+        assertEquals(List.of(RuleKind.REQUIREMENT), ruleList(graph, cells, SEA), () -> violations(graph, cells).toString());
     }
 
     @Test
@@ -142,6 +166,10 @@ class LayoutValidatorTest {
 
     private static List<LayoutViolation> violations(BiomeGraph graph, List<BiomeId> cells) {
         return LayoutValidator.violations(HexGraph.of(graph), new WorldLayout(RADIUS, cells));
+    }
+
+    private static List<RuleKind> ruleList(BiomeGraph graph, List<BiomeId> cells, BiomeId biome) {
+        return violations(graph, cells).stream().filter(violation -> violation.biome().equals(biome)).map(LayoutViolation::rule).toList();
     }
 
     private static Set<RuleKind> rules(BiomeGraph graph, List<BiomeId> cells) {
