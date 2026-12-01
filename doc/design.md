@@ -1,6 +1,6 @@
 # Biome Graph World Generation — Design
 
-As of 2026-11-22. Tier 1 and the Tier 2 builder are implemented; Tier 3 and the Minecraft integration are not.
+As of 2026-11-29. Tier 1 and the Tier 2 builder, with several regions per biome, are implemented; Tier 3 and the Minecraft integration are not.
 
 > **For a Claude instance picking this up:** this is the agreed design for a seeded hex-world generator driven by an editable biome constraint graph. All decisions in "Decisions" and "Shape constraints" were confirmed by the user. Remaining choices are listed under "Open questions". The user wants no coding until they ask for it.
 
@@ -22,9 +22,8 @@ Two separate questions drive the design:
 
 | Topic | Decision |
 | --- | --- |
-| Regions per biome | A biome may appear as several regions. Size and width limits apply per region. Two regions of the same biome must never touch (they would merge). |
-| Region count (start) | Exactly one region per biome for now (decided 2026-11-21): the smallest model, chosen to keep the solver small. The builder probe (2026-11-22) shows it is what leaves holes unfilled, so the next increment allows several regions per biome, each biome present at least once. |
-| Region count (target) | Each biome has one mandatory region; a shared pool of K extra regions, sized by map area rather than by the graph, may take any biome. Map size and graph composition stay independent. Modelled statically, never as sequential placement, which would need retries and lose the Tier 2 proof. |
+| Regions per biome | A biome may appear as several regions; every biome appears at least once. A region is a connected patch of one biome, and size, shape and required-neighbour rules apply per region. Two copies of a biome that touch form one region and are checked as one; the builder never lets copies touch (merging touching copies is deferred until it is easier to implement). |
+| Region count | One region per biome, then copies of uniformly drawn biomes until the region minima reach a copy fill share of the map (0.8 for the editor check), drawn per seed (decided 2026-11-29). The builder probe (2026-11-22) showed one region per biome leaves holes unfilled. No cap on copies. |
 | Required adjacency | "A must touch Y" applies to **every** A region. |
 | Map coverage | Every hex inside the map holds a real biome. No gaps. |
 | Outside the map | `border_deep_ocean`: a built-in, endless filler. Its allowed-neighbor list is editable and defines which biomes may sit on the border. It starts legal next to every ocean and deep ocean type, and nothing else (decided 2026-11-16). |
@@ -170,11 +169,11 @@ The size-dependent checks (border loop, budget, depth reach, depth room) are run
 
 Tier 2 looks for one valid world at the chosen R. The world itself is the proof that the graph works. CP-SAT from scratch could not find one at any measured size (see "Tier 2 scale" below), so the witness comes from a seeded constructive builder, the same code the generator runs.
 
-**Builder (one seed, one attempt).** Three stages work on one mutable partition of the hexes, which keeps per-biome counters current (size, internal edges, thin cells, rim cells, contacts, illegal contacts):
+**Builder (one seed, one attempt).** Three stages work on one mutable partition of the hexes, which keeps per-region counters current (size, internal edges, thin cells, rim cells, contacts with each biome) and the illegal contacts. A region plan comes first: one region per biome, then the copies, each region with a target size.
 
-1. **Seed placement.** One seed hex per biome, placed by min-conflicts search. Each biome is modelled as a disc sized from its target hex count. Two seeds conflict when their discs overlap, when an illegal pair sits closer than its discs plus a one-hex buffer, when a non-border biome's disc reaches the rim, or when a required neighbour is out of reach. Border biomes seed on the rim with a small disc.
-2. **Region growth.** Each biome grows toward its target size, then toward its maximum, largest relative deficit first. A hex is taken only when it is deep enough for the biome, on the rim only for border biomes, and every claimed neighbour is a legal pair. Ties go to the hex with the most same-biome neighbours.
-3. **Local repair.** Simulated annealing over single-hex moves that give a hex to a neighbouring region. A move never empties a region and never cuts one in two, so presence and connectivity hold throughout. The cost weighs unclaimed hexes, illegal contacts, size gaps, perimeter excess, thin hexes and unmet requirements; repair stops at zero cost.
+1. **Seed placement.** One seed hex per region, placed by min-conflicts search. Each region is modelled as a disc sized from its target hex count. Two seeds conflict when their discs overlap, when an illegal pair or two copies of one biome sit closer than their discs plus a one-hex buffer, when a non-border biome's disc reaches the rim, or when a required neighbour is out of reach. Border biomes seed on the rim with a small disc.
+2. **Region growth.** Each region grows toward its target size, then toward its biome's maximum, largest relative deficit first. A hex is taken only when it is deep enough for the biome, on the rim only for border biomes, and every claimed neighbour is a legal pair and not another copy of the same biome. Ties go to the hex with the most same-region neighbours.
+3. **Local repair.** Simulated annealing over single-hex moves that give a hex to a neighbouring region. A move never empties a region and never cuts one in two, so presence and connectivity hold throughout. The cost weighs unclaimed hexes, illegal contacts (copies touching included), and per region size gaps, perimeter excess, thin hexes and unmet requirements; repair stops at zero cost.
 
 Every stage counts steps, not time, and draws from one `SplittableRandom` per seed, so a seed builds the same world in every run and on every machine. The independent validator then checks the finished world. A world the repair scores at zero cost that the validator rejects is a bug and throws.
 
@@ -187,7 +186,9 @@ Every stage counts steps, not time, and draws from one `SplittableRandom` per se
 
 A failed search does not prove the graph impossible. Naming the conflicting rules is a later increment: CP-SAT, run on relaxations of the graph, proves UNSAT and returns the conflicting rule set. The CP-SAT model is kept on the `tier2-cpsat-parked` branch for that work.
 
-**Current graph (2026-11-22):** no seed built at R = 23 or R = 30. After growth, about 300 hexes stay unclaimed, mostly hexes between two regions that may not touch; repair cannot fill them without breaking shape or adjacency. With one region per biome, each such gap needs a buffer biome that may not have a region nearby. The next increment allows several regions per biome.
+**Current graph (2026-11-22):** no seed built at R = 23 or R = 30. After growth, about 300 hexes stay unclaimed, mostly hexes between two regions that may not touch; repair cannot fill them without breaking shape or adjacency. With one region per biome, each such gap needs a buffer biome that may not have a region nearby.
+
+**Current graph with copies (2026-11-29):** still no seed built, 0 of 5 seeds at each setting, editor-check step budgets. At R = 23 the region minima (1 618 hexes) already exceed 0.9 of the 1 657 hexes, so no copy is drawn at copy fill 0.7 to 0.9. At R = 30 (2 791 hexes), copy fill 0.7, 0.8 and 0.9 draw 79–82, 89–93 and 102–104 regions. Every failure ends with hexes still unclaimed and no other violation reported: 45–99 at R = 23; at R = 30, 73–111 at copy fill 0.7, 65–145 at 0.8 and 110–144 at 0.9. The highest copy fill leaves the most hexes unclaimed.
 
 #### Tier 2 scale: first measurement and options (2026-11-21)
 
@@ -299,6 +300,7 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 | Parameter | Starting value | Tuned by |
 | --- | --- | --- |
 | Builder step budgets | 5 000 placement, 5 000 000 repair | acceptable wait for the player; Tier 3 success rate |
+| Copy fill | 0.8 | builder probe on real graphs |
 | Fill target | 60% | Tier 3 diversity score |
 | `max_perimeter_ratio` (compact) | 1.5 | rendered worlds |
 | Same-region neighbors (compact) | ≥ 2 | rendered worlds |
@@ -315,6 +317,5 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 
 **Next steps:**
 
-1. Several regions per biome in the builder and the validator.
-2. CP-SAT conflict naming on relaxations.
-3. Seed-fuzz harness (Tier 3).
+1. CP-SAT conflict naming on relaxations.
+2. Seed-fuzz harness (Tier 3).
