@@ -1,0 +1,5 @@
+namespace biomegraph.solver {
+interface RelaxationFamily <<interface>> {
+  + apply(RelaxationModel, RuleSwitches) : void
+}
+}

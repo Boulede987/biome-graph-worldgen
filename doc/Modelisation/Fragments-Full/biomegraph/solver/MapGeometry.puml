@@ -1,0 +1,13 @@
+namespace biomegraph.solver {
+class MapGeometry <<record>> {
+  + radius : int
+  + cells : int
+  + internalEdges : int
+  + outsideEdges : int
+  + rimCells : int
+  - {static} RIM_DISTANCE : int
+  ~ {static} of(int) : MapGeometry
+}
+}
+
+biomegraph.solver.MapGeometry ..> biomegraph.hex.HexLattice

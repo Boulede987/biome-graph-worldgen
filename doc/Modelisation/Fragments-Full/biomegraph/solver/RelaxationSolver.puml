@@ -1,0 +1,31 @@
+namespace biomegraph.solver {
+class RelaxationSolver {
+  - {static} ASSUMPTION_WORKERS : int
+  - {static} ONE_SOLVE : int
+  - {static} NANOS_PER_SECOND : double
+  - graph : HexGraph
+  - radius : int
+  - catalog : RuleCatalog
+  + solve(SortedSet<RuleSwitch>, SolverSettings) : SolveResult
+  - {static} configured(SolverSettings) : CpSolver
+  - {static} requireValid(CpSolverStatus, RelaxationModel) : CpSolverStatus
+  - {static} stats(CpSolver, long) : SolveStats
+}
+class CoreResult <<record>> {
+  + status : CpSolverStatus
+  + core : RuleSwitch[*]
+  + stats : SolveStats
+}
+}
+
+biomegraph.solver.RelaxationSolver ..|> biomegraph.solver.RuleSetSolver
+biomegraph.solver.CoreResult *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.CoreResult *--> biomegraph.solver.SolveStats
+biomegraph.solver.RelaxationSolver --> biomegraph.tier1.HexGraph
+biomegraph.solver.RelaxationSolver --> biomegraph.solver.RuleCatalog
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.CoreResult
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolveResult
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolveStats
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolverSettings

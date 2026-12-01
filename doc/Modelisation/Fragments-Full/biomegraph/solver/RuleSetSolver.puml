@@ -1,0 +1,11 @@
+namespace biomegraph.solver {
+interface RuleSetSolver <<interface>> {
+  + solve(SortedSet<RuleSwitch>, SolverSettings) : SolveResult
+}
+class SolveResult <<record>> {
+  + status : CpSolverStatus
+  + stats : SolveStats
+}
+}
+
+biomegraph.solver.SolveResult *--> biomegraph.solver.SolveStats

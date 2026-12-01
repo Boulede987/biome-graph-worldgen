@@ -1,0 +1,15 @@
+namespace biomegraph.solver {
+class BorderRingFamily {
+  - {static} SINGLE_RIM_BIOME : int
+  - {static} FEWEST_SPLIT_RIM_BIOMES : int
+  - {static} OFF_RIM : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} onRimLiterals(RelaxationVariables) : BoolVar[]
+  - {static} restrictRim(RelaxationModel, RuleSwitches, int, BoolVar)
+  - {static} requireRimContact(CpModel, RelaxationVariables, BoolVar)
+  - {static} addRimContacts(CpModel, RelaxationVariables, int, List<Literal>)
+  - {static} rimContact(CpModel, RelaxationVariables, int, int) : BoolVar
+}
+}
+
+biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily

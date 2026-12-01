@@ -1,0 +1,9 @@
+namespace biomegraph.solver {
+class ConflictSearch {
+  - {static} NO_RULES : RuleSwitch[*]
+  + search(HexGraph, int, SolverSettings) : ConflictOutcome
+  - {static} explain(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} nameRules(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} requireCore(RelaxationSolver.CoreResult)
+}
+}

@@ -1,0 +1,52 @@
+@startuml BorderRingFamily
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.solver {
+class BorderRingFamily {
+  - {static} SINGLE_RIM_BIOME : int
+  - {static} FEWEST_SPLIT_RIM_BIOMES : int
+  - {static} OFF_RIM : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} onRimLiterals(RelaxationVariables) : BoolVar[]
+  - {static} restrictRim(RelaxationModel, RuleSwitches, int, BoolVar)
+  - {static} requireRimContact(CpModel, RelaxationVariables, BoolVar)
+  - {static} addRimContacts(CpModel, RelaxationVariables, int, List<Literal>)
+  - {static} rimContact(CpModel, RelaxationVariables, int, int) : BoolVar
+}
+}
+
+biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.BorderRingFamily ..> biomegraph.graph.BiomeId
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RuleSwitches
+
+@enduml

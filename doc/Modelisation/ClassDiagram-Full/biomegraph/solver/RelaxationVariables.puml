@@ -1,0 +1,81 @@
+@startuml RelaxationVariables
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.solver {
+class RelaxationVariables {
+  - {static} HEX_SIDES : int
+  - {static} SIDES_PER_INTERNAL_EDGE : int
+  - {static} MOST_OUTSIDE_EDGES_PER_RIM_HEX : int
+  - {static} SIDES_PER_RIM_HEX : int
+  - {static} CORNER_EXTRA_SIDES : int
+  - {static} RIM_DEPTH : int
+  - {static} FIRST_INNER_DEPTH : int
+  - {static} CENTRE_DEPTH_BEYOND_RADIUS : int
+  - biomes : BiomeNode[*]
+  - copies : IntVar[*]
+  - area : IntVar[*]
+  - inner : IntVar[*]
+  - outside : IntVar[*]
+  - rimCells : IntVar[*]
+  - perimeter : IntVar[*]
+  - depth : IntVar[*]
+  - onRim : BoolVar[*]
+  - edges : IntVar[][*]
+  - contact : BoolVar[][*]
+  ~ {static} define(CpModel, List<BiomeNode>, MapGeometry) : RelaxationVariables
+  + biomeCount() : int
+  + biome(int) : BiomeNode
+  + indexOf(BiomeId) : int
+  + copies(int) : IntVar
+  + area(int) : IntVar
+  + inner(int) : IntVar
+  + outside(int) : IntVar
+  + rimCells(int) : IntVar
+  + perimeter(int) : IntVar
+  + depth(int) : IntVar
+  + onRim(int) : BoolVar
+  + edges(int, int) : IntVar
+  + contact(int, int) : BoolVar
+  - {static} requireDistinct(int, int)
+  - defineBiome(CpModel, int, MapGeometry)
+  - linkRim(CpModel, int, MapGeometry)
+  - definePair(CpModel, int, int, MapGeometry)
+  - balanceSides(CpModel, int)
+  - addCrossEdges(int, LinearExprBuilder)
+  - addEdgesFrom(int, LinearExprBuilder)
+  - addTotals(CpModel, MapGeometry)
+}
+}
+
+biomegraph.solver.RelaxationVariables --> "0..*" biomegraph.graph.BiomeNode
+biomegraph.solver.RelaxationVariables ..> biomegraph.graph.BiomeId
+biomegraph.solver.RelaxationVariables ..> biomegraph.solver.MapGeometry
+
+@enduml

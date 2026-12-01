@@ -1,0 +1,19 @@
+namespace biomegraph.solver {
+class RuleSwitch <<record>> {
+  + kind : SwitchKind
+  + subject : String
+  - {static} ORDER : Comparator<RuleSwitch>
+  + {static} sizeRange(BiomeId) : RuleSwitch
+  + {static} forbiddenPair(BiomeId, BiomeId) : RuleSwitch
+  + {static} requirement(BiomeId, Requirement) : RuleSwitch
+  + {static} shape(BiomeId) : RuleSwitch
+  + {static} borderLegality(BiomeId) : RuleSwitch
+  + compareTo(RuleSwitch) : int
+  + toString() : String
+}
+}
+
+biomegraph.solver.RuleSwitch ..|> Comparable
+biomegraph.solver.RuleSwitch *--> biomegraph.solver.SwitchKind
+biomegraph.solver.RuleSwitch ..> biomegraph.graph.BiomeId
+biomegraph.solver.RuleSwitch ..> biomegraph.graph.Requirement

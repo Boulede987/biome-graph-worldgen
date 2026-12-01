@@ -221,13 +221,6 @@ class SeedPlacement {
   - requirementMet(int, int, Requirement) : boolean
   - anyWithinReach(int, int, int) : boolean
 }
-class Tier2Command {
-  - {static} DEFAULT_THREADS : int
-  - {static} DEFAULT_WALL_SECONDS : double
-  - {static} NO_WITNESS_EXIT_CODE : int
-  + {static} main(String[])
-  - {static} fillRadius(BiomeGraph) : int
-}
 interface Tier2Outcome <<interface>> {
 }
 class Tier2Search {
@@ -529,11 +522,320 @@ class ShapeLimits {
   - {static} ROUNDING_TOLERANCE : double
   + {static} perimeter(int, int) : int
   + {static} perimeterExcess(ShapeProfile, int, int) : int
+  + {static} largestCompactPerimeter(CompactShape, int) : int
+  + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
 class WorldLayout <<record>> {
   + radius : int
   + biomeByCell : BiomeId[*]
+}
+}
+namespace biomegraph.solver {
+class BorderRingFamily {
+  - {static} SINGLE_RIM_BIOME : int
+  - {static} FEWEST_SPLIT_RIM_BIOMES : int
+  - {static} OFF_RIM : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} onRimLiterals(RelaxationVariables) : BoolVar[]
+  - {static} restrictRim(RelaxationModel, RuleSwitches, int, BoolVar)
+  - {static} requireRimContact(CpModel, RelaxationVariables, BoolVar)
+  - {static} addRimContacts(CpModel, RelaxationVariables, int, List<Literal>)
+  - {static} rimContact(CpModel, RelaxationVariables, int, int) : BoolVar
+}
+class CapacityFamily {
+  - {static} EULER_EDGES_PER_FACE : int
+  - {static} EULER_ALLOWANCE : int
+  - {static} FEWEST_BIOMES_FOR_EULER_BOUND : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} requireOutlineForNeighbours(CpModel, RelaxationVariables, RuleSwitches, int)
+  - {static} boundContacts(CpModel, RelaxationVariables)
+  - {static} addBiomeContacts(RelaxationVariables, int, LinearExprBuilder, LinearExprBuilder)
+}
+class Conflict <<record>> {
+  + rules : RuleSwitch[*]
+  + minimal : boolean
+  + stats : SolveStats
+  ~ {static} unshrunk(List<RuleSwitch>, SolveStats) : Conflict
+}
+interface ConflictOutcome <<interface>> {
+  + stats() : SolveStats
+}
+class ConflictSearch {
+  - {static} NO_RULES : RuleSwitch[*]
+  + search(HexGraph, int, SolverSettings) : ConflictOutcome
+  - {static} explain(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} nameRules(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} requireCore(RelaxationSolver.CoreResult)
+}
+class ContactFamily {
+  - {static} NO_EDGES : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} applyBiome(RelaxationModel, RuleSwitches, int)
+  - {static} forbidUnlessAllowed(RelaxationModel, RuleSwitches, int, int)
+  - {static} requireTouch(RelaxationModel, RuleSwitches, int, Requirement)
+  - {static} addTouchingEdges(RelaxationVariables, int, BiomeId, LinearExprBuilder)
+}
+class CoreShrinker {
+  - solver : RuleSetSolver
+  - tryDropping(RuleSwitch, Progress, SolverSettings) : Progress
+}
+class Progress <<record>> {
+  + kept : RuleSwitch[*]
+  + used : SolveStats
+  + minimal : boolean
+}
+class CoverFamily {
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} boundArea(RelaxationModel, RuleSwitches, int)
+}
+class DepthFamily {
+  - {static} FIRST_INNER_DEPTH : int
+  - {static} ONE_STEP_NEARER : int
+  - {static} NO_DEEP_AREA : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} deepestDepth(RelaxationModel) : int
+  - {static} nearerContactsOf(CpModel, RelaxationVariables, int) : List<Literal>
+  - {static} nearerContact(CpModel, RelaxationVariables, int, int) : BoolVar
+  - {static} fitDeepBiomes(RelaxationModel, int)
+  - {static} areaIfAtLeast(CpModel, RelaxationVariables, int, int, int) : IntVar
+}
+class EdgeBalanceFamily {
+  - {static} STRAIGHT_LINE_PER_HEX : int
+  - {static} STRAIGHT_LINE_PER_REGION : int
+  - {static} GEOMETRY_SMALLEST_REGION : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} boundPerimeter(RelaxationModel, RuleSwitches, int)
+  - {static} requireAtMostStraightLines(RelaxationModel, int)
+  - {static} requireAtLeastSmallestOutlines(RelaxationModel, int, int[], int, Literal, Literal[])
+  - {static} requireBelowCeiling(RelaxationModel, int, PerimeterBounds.CeilingLine, Literal)
+  - {static} requireAtLeastExtremeSplit(RelaxationModel, int, int[], int, Literal[])
+}
+class ImpossibleAtRadius <<record>> {
+  + stats : SolveStats
+}
+class MapGeometry <<record>> {
+  + radius : int
+  + cells : int
+  + internalEdges : int
+  + outsideEdges : int
+  + rimCells : int
+  - {static} RIM_DISTANCE : int
+  ~ {static} of(int) : MapGeometry
+}
+class NoProof <<record>> {
+  + reason : NoProofReason
+  + stats : SolveStats
+}
+enum NoProofReason <<enum>> {
+  FEASIBLE
+  UNKNOWN
+}
+class OrTools {
+  - {static} loaded : boolean
+  ~ {static} ensureLoaded()
+}
+class PerimeterBounds {
+  - {static} STRAIGHT_LINE_PER_HEX : int
+  - {static} STRAIGHT_LINE_PER_REGION : int
+  - {static} GEOMETRY_SMALLEST_REGION : int
+  - {static} OUTLINE_PER_ROOT : int
+  - {static} PLAIN_OUTLINE_RATIO : double
+  - {static} ROOT_HEX_FACTOR : int
+  - {static} ROOT_OFFSET : int
+  - {static} ROUNDING_TOLERANCE : double
+  - shape : ShapeProfile
+  - cells : int
+  - sizeSmallestRegion : int
+  - minimumByCells : int[*]
+  - stretchedByCells : int[*]
+  - compactCeiling : CeilingLine[*]
+  + {static} of(ShapeProfile, HexCountRange, int) : PerimeterBounds
+  + sizeSmallestRegion() : int
+  + minimumByCells() : int[]
+  + stretchedByCells() : int[]
+  + compactCeiling() : List<CeilingLine>
+  + lowest(int, int, int) : int
+  + lowestStretched(int, int, int) : int
+  + highest(int, int) : int
+  - extremeSplit(int[], int, int, int) : int
+  - requireCheckedSmallest(int)
+  - {static} concaveFloor(double, int) : int
+  - {static} tabulate(int, IntUnaryOperator) : int[]
+  - {static} compactLimits(CompactShape, int) : int[]
+  - {static} ceilingOf(int[]) : List<CeilingLine>
+  - {static} lineThrough(int, int, int, int) : CeilingLine
+  - {static} upperHull(int[]) : List<Integer>
+  - {static} turnsRight(int, int, int, int[]) : boolean
+}
+class CeilingLine <<record>> {
+  + denominator : long
+  + perArea : long
+  + perCopy : long
+}
+interface RelaxationFamily <<interface>> {
+  + apply(RelaxationModel, RuleSwitches) : void
+}
+class RelaxationModel {
+  - {static} SMALLEST_RADIUS : int
+  - {static} FAMILIES : RelaxationFamily[*]
+  - model : CpModel
+  - graph : HexGraph
+  - map : MapGeometry
+  - variables : RelaxationVariables
+  - switches : RuleSwitches
+  - rulesSet : boolean
+  + {static} of(HexGraph, int, RuleCatalog) : RelaxationModel
+  + model() : CpModel
+  + graph() : HexGraph
+  + variables() : RelaxationVariables
+  + fixRules(SortedSet<RuleSwitch>)
+  + assumeAllRules()
+  - markRulesSet()
+}
+class RelaxationSolver {
+  - {static} ASSUMPTION_WORKERS : int
+  - {static} ONE_SOLVE : int
+  - {static} NANOS_PER_SECOND : double
+  - graph : HexGraph
+  - radius : int
+  - catalog : RuleCatalog
+  + solve(SortedSet<RuleSwitch>, SolverSettings) : SolveResult
+  - {static} configured(SolverSettings) : CpSolver
+  - {static} requireValid(CpSolverStatus, RelaxationModel) : CpSolverStatus
+  - {static} stats(CpSolver, long) : SolveStats
+}
+class CoreResult <<record>> {
+  + status : CpSolverStatus
+  + core : RuleSwitch[*]
+  + stats : SolveStats
+}
+class RelaxationVariables {
+  - {static} HEX_SIDES : int
+  - {static} SIDES_PER_INTERNAL_EDGE : int
+  - {static} MOST_OUTSIDE_EDGES_PER_RIM_HEX : int
+  - {static} SIDES_PER_RIM_HEX : int
+  - {static} CORNER_EXTRA_SIDES : int
+  - {static} RIM_DEPTH : int
+  - {static} FIRST_INNER_DEPTH : int
+  - {static} CENTRE_DEPTH_BEYOND_RADIUS : int
+  - biomes : BiomeNode[*]
+  - copies : IntVar[*]
+  - area : IntVar[*]
+  - inner : IntVar[*]
+  - outside : IntVar[*]
+  - rimCells : IntVar[*]
+  - perimeter : IntVar[*]
+  - depth : IntVar[*]
+  - onRim : BoolVar[*]
+  - edges : IntVar[][*]
+  - contact : BoolVar[][*]
+  ~ {static} define(CpModel, List<BiomeNode>, MapGeometry) : RelaxationVariables
+  + biomeCount() : int
+  + biome(int) : BiomeNode
+  + indexOf(BiomeId) : int
+  + copies(int) : IntVar
+  + area(int) : IntVar
+  + inner(int) : IntVar
+  + outside(int) : IntVar
+  + rimCells(int) : IntVar
+  + perimeter(int) : IntVar
+  + depth(int) : IntVar
+  + onRim(int) : BoolVar
+  + edges(int, int) : IntVar
+  + contact(int, int) : BoolVar
+  - {static} requireDistinct(int, int)
+  - defineBiome(CpModel, int, MapGeometry)
+  - linkRim(CpModel, int, MapGeometry)
+  - definePair(CpModel, int, int, MapGeometry)
+  - balanceSides(CpModel, int)
+  - addCrossEdges(int, LinearExprBuilder)
+  - addEdgesFrom(int, LinearExprBuilder)
+  - addTotals(CpModel, MapGeometry)
+}
+class RuleCatalog {
+  - rules : RuleSwitch[*]
+  + {static} of(HexGraph) : RuleCatalog
+  + rules() : SortedSet<RuleSwitch>
+  - {static} addBiomeRules(BiomeGraph, BiomeNode, SortedSet<RuleSwitch>)
+  - {static} addIfForbidden(BiomeId, BiomeId, SortedSet<BiomeId>, SortedSet<RuleSwitch>)
+  - {static} addForbiddenPairs(BiomeGraph, List<BiomeNode>, int, SortedSet<RuleSwitch>)
+}
+interface RuleSetSolver <<interface>> {
+  + solve(SortedSet<RuleSwitch>, SolverSettings) : SolveResult
+}
+class SolveResult <<record>> {
+  + status : CpSolverStatus
+  + stats : SolveStats
+}
+class RuleSwitch <<record>> {
+  + kind : SwitchKind
+  + subject : String
+  - {static} ORDER : Comparator<RuleSwitch>
+  + {static} sizeRange(BiomeId) : RuleSwitch
+  + {static} forbiddenPair(BiomeId, BiomeId) : RuleSwitch
+  + {static} requirement(BiomeId, Requirement) : RuleSwitch
+  + {static} shape(BiomeId) : RuleSwitch
+  + {static} borderLegality(BiomeId) : RuleSwitch
+  + compareTo(RuleSwitch) : int
+  + toString() : String
+}
+class RuleSwitches {
+  - {static} ON : long
+  - {static} OFF : long
+  - literals : SortedMap<RuleSwitch, BoolVar>
+  - rulesByIndex : Map<Integer, RuleSwitch>
+  + literal(RuleSwitch) : Literal
+  - addSwitch(CpModel, RuleSwitch)
+  - requireKnown(SortedSet<RuleSwitch>)
+  - ruleAt(int) : RuleSwitch
+}
+class SolverSettings <<record>> {
+  + workers : int
+  + randomSeed : int
+  + maxDeterministicTime : double
+  + maxWallSeconds : double
+  - {static} EDITOR_WORKERS : int
+  - {static} EDITOR_SEED : int
+  - {static} EDITOR_WALL_SECONDS : double
+  - {static} EDITOR_DETERMINISTIC_TIME : double
+  + {static} EDITOR_CHECK : SolverSettings
+  - {static} requirePositiveFinite(String, double)
+}
+class SolveStats <<record>> {
+  + wallSeconds : double
+  + deterministicTime : double
+  + solves : int
+  ~ {static} NONE : SolveStats
+}
+enum SwitchKind <<enum>> {
+  SIZE_RANGE
+  FORBIDDEN_PAIR
+  REQUIREMENT
+  SHAPE
+  BORDER_LEGALITY
+}
+class Tier2Command {
+  - {static} DEFAULT_THREADS : int
+  - {static} DEFAULT_WALL_SECONDS : double
+  - {static} WITNESS_EXIT_CODE : int
+  - {static} NO_WITNESS_EXIT_CODE : int
+  - {static} CONFLICT_SEED : int
+  - {static} NANOS_PER_SECOND : double
+  - {static} RULE_SEPARATOR : String
+  - {static} USAGE : String
+  - {static} GRAPH_ARGUMENT : int
+  - {static} RADIUS_ARGUMENT : int
+  - {static} THREADS_ARGUMENT : int
+  - {static} SECONDS_ARGUMENT : int
+  + {static} main(String[])
+  ~ {static} run(String[]) : int
+  - {static} searchWorld(BiomeGraph, int, int, double) : Tier2Outcome
+  - {static} positiveInt(String, String) : int
+  - {static} positiveSeconds(String) : double
+  - {static} describe(ConflictOutcome) : String
+  - {static} describeNoProof(NoProof) : String
+  - {static} fillRadius(BiomeGraph) : int
 }
 }
 namespace biomegraph.tier1 {
@@ -552,6 +854,7 @@ class BoundaryCapacityCheck {
   + check(HexGraph) : List<Violation>
   - {static} checkBiome(BiomeNode, HexCountRange, List<Violation>)
   - {static} largestOutline(BiomeNode, int) : int
+  + {static} fewestNeighbours(List<Requirement>) : int
   - {static} fewestNeighbours(List<Requirement>, int, Set<BiomeId>) : int
   - {static} sizeWith(List<Requirement>, int, Set<BiomeId>, BiomeId) : int
 }
@@ -715,16 +1018,6 @@ biomegraph.builder.SeedPlacement --> biomegraph.hex.HexLattice
 biomegraph.builder.SeedPlacement --> biomegraph.builder.Partition
 biomegraph.builder.SeedPlacement ..> biomegraph.graph.BiomeGraph
 biomegraph.builder.SeedPlacement ..> biomegraph.graph.Requirement
-biomegraph.builder.Tier2Command ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.Tier2Command ..> biomegraph.builder.BuildSettings
-biomegraph.builder.Tier2Command ..> biomegraph.io.GraphReader
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.HexGraph
-biomegraph.builder.Tier2Command ..> biomegraph.layout.LayoutHash
-biomegraph.builder.Tier2Command ..> biomegraph.builder.SearchSettings
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.StaticChecker
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.Tier1Report
-biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Outcome
-biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Search
 biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildResult
 biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildSettings
 biomegraph.builder.Tier2Search ..> biomegraph.builder.Built
@@ -828,10 +1121,135 @@ biomegraph.layout.LayoutValidator ..> biomegraph.layout.ShapeLimits
 biomegraph.layout.LayoutValidator ..> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
 biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
+biomegraph.layout.ShapeLimits ..> biomegraph.graph.CompactShape
+biomegraph.layout.ShapeLimits ..> biomegraph.graph.ElongatedShape
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.HexCountRange
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.Perimeter
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.ShapeProfile
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.BorderRingFamily ..> biomegraph.graph.BiomeId
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.CapacityFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.CapacityFamily ..> biomegraph.graph.BiomeNode
+biomegraph.solver.CapacityFamily ..> biomegraph.tier1.BoundaryCapacityCheck
+biomegraph.solver.CapacityFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.CapacityFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.CapacityFamily ..> biomegraph.graph.Requirement
+biomegraph.solver.CapacityFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.CapacityFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.Conflict ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.Conflict *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.Conflict *--> biomegraph.solver.SolveStats
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.Conflict
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.ConflictOutcome
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.CoreResult
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.CoreShrinker
+biomegraph.solver.ConflictSearch ..> biomegraph.tier1.HexGraph
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.ImpossibleAtRadius
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.NoProof
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.NoProofReason
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RelaxationSolver
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RuleCatalog
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RuleSetSolver
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.SolveStats
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.SolverSettings
+biomegraph.solver.ContactFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.ContactFamily ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.ContactFamily ..> biomegraph.graph.BiomeId
+biomegraph.solver.ContactFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.ContactFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.ContactFamily ..> biomegraph.graph.Requirement
+biomegraph.solver.ContactFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.ContactFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.Progress *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.Progress *--> biomegraph.solver.SolveStats
+biomegraph.solver.CoreShrinker --> biomegraph.solver.RuleSetSolver
+biomegraph.solver.CoreShrinker ..> biomegraph.solver.Conflict
+biomegraph.solver.CoreShrinker ..> biomegraph.solver.Progress
+biomegraph.solver.CoreShrinker ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.CoreShrinker ..> biomegraph.solver.SolveStats
+biomegraph.solver.CoreShrinker ..> biomegraph.solver.SolverSettings
+biomegraph.solver.CoverFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.CoverFamily ..> biomegraph.hex.HexCountRange
+biomegraph.solver.CoverFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.CoverFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.CoverFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.CoverFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.DepthFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.DepthFamily ..> biomegraph.hex.HexagonMap
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.EdgeBalanceFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.graph.BiomeNode
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.CeilingLine
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.PerimeterBounds
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.EdgeBalanceFamily ..> biomegraph.solver.RuleSwitches
+biomegraph.solver.ImpossibleAtRadius ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.ImpossibleAtRadius *--> biomegraph.solver.SolveStats
+biomegraph.solver.MapGeometry ..> biomegraph.hex.HexLattice
+biomegraph.solver.NoProof ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.NoProof *--> biomegraph.solver.NoProofReason
+biomegraph.solver.NoProof *--> biomegraph.solver.SolveStats
+biomegraph.solver.PerimeterBounds *--> "0..*" biomegraph.solver.CeilingLine
+biomegraph.solver.PerimeterBounds --> biomegraph.graph.ShapeProfile
+biomegraph.solver.PerimeterBounds ..> biomegraph.graph.CompactShape
+biomegraph.solver.PerimeterBounds ..> biomegraph.hex.HexCountRange
+biomegraph.solver.PerimeterBounds ..> biomegraph.hex.Perimeter
+biomegraph.solver.PerimeterBounds ..> biomegraph.layout.ShapeLimits
+biomegraph.solver.RelaxationModel *--> biomegraph.solver.RuleSwitches
+biomegraph.solver.RelaxationModel --> biomegraph.tier1.HexGraph
+biomegraph.solver.RelaxationModel --> biomegraph.solver.MapGeometry
+biomegraph.solver.RelaxationModel --> biomegraph.solver.RelaxationVariables
+biomegraph.solver.RelaxationModel ..> biomegraph.solver.OrTools
+biomegraph.solver.RelaxationModel ..> biomegraph.solver.RuleCatalog
+biomegraph.solver.RelaxationModel ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.RelaxationSolver ..|> biomegraph.solver.RuleSetSolver
+biomegraph.solver.CoreResult *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.CoreResult *--> biomegraph.solver.SolveStats
+biomegraph.solver.RelaxationSolver --> biomegraph.tier1.HexGraph
+biomegraph.solver.RelaxationSolver --> biomegraph.solver.RuleCatalog
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.CoreResult
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolveResult
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolveStats
+biomegraph.solver.RelaxationSolver ..> biomegraph.solver.SolverSettings
+biomegraph.solver.RelaxationVariables --> "0..*" biomegraph.graph.BiomeNode
+biomegraph.solver.RelaxationVariables ..> biomegraph.graph.BiomeId
+biomegraph.solver.RelaxationVariables ..> biomegraph.solver.MapGeometry
+biomegraph.solver.RuleCatalog --> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeId
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeNode
+biomegraph.solver.RuleCatalog ..> biomegraph.tier1.HexGraph
+biomegraph.solver.SolveResult *--> biomegraph.solver.SolveStats
+biomegraph.solver.RuleSwitch ..|> Comparable
+biomegraph.solver.RuleSwitch *--> biomegraph.solver.SwitchKind
+biomegraph.solver.RuleSwitch ..> biomegraph.graph.BiomeId
+biomegraph.solver.RuleSwitch ..> biomegraph.graph.Requirement
+biomegraph.solver.RuleSwitches ..> biomegraph.solver.RuleSwitch
+biomegraph.solver.Tier2Command ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.Tier2Command ..> biomegraph.builder.BuildSettings
+biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
+biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
+biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
+biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
+biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
+biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
+biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
+biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
+biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker
+biomegraph.solver.Tier2Command ..> biomegraph.tier1.Tier1Report
+biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Outcome
+biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Search
 biomegraph.tier1.BorderCheck ..|> biomegraph.tier1.GraphCheck
 biomegraph.tier1.BorderCheck ..> biomegraph.tier1.HexGraph
 biomegraph.tier1.BorderCheck ..> biomegraph.tier1.Violation

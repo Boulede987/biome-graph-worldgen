@@ -1,0 +1,13 @@
+namespace biomegraph.solver {
+class CapacityFamily {
+  - {static} EULER_EDGES_PER_FACE : int
+  - {static} EULER_ALLOWANCE : int
+  - {static} FEWEST_BIOMES_FOR_EULER_BOUND : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} requireOutlineForNeighbours(CpModel, RelaxationVariables, RuleSwitches, int)
+  - {static} boundContacts(CpModel, RelaxationVariables)
+  - {static} addBiomeContacts(RelaxationVariables, int, LinearExprBuilder, LinearExprBuilder)
+}
+}
+
+biomegraph.solver.CapacityFamily ..|> biomegraph.solver.RelaxationFamily

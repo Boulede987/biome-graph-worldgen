@@ -1,0 +1,6 @@
+namespace biomegraph.solver {
+enum NoProofReason <<enum>> {
+  FEASIBLE
+  UNKNOWN
+}
+}

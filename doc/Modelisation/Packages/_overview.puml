@@ -38,6 +38,8 @@ package "biomegraph.io" as biomegraph_io [[io.svg]] {
 }
 package "biomegraph.layout" as biomegraph_layout [[layout.svg]] {
 }
+package "biomegraph.solver" as biomegraph_solver [[solver.svg]] {
+}
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
 

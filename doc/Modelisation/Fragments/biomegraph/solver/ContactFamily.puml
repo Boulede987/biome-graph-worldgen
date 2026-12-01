@@ -1,0 +1,12 @@
+namespace biomegraph.solver {
+class ContactFamily {
+  - {static} NO_EDGES : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} applyBiome(RelaxationModel, RuleSwitches, int)
+  - {static} forbidUnlessAllowed(RelaxationModel, RuleSwitches, int, int)
+  - {static} requireTouch(RelaxationModel, RuleSwitches, int, Requirement)
+  - {static} addTouchingEdges(RelaxationVariables, int, BiomeId, LinearExprBuilder)
+}
+}
+
+biomegraph.solver.ContactFamily ..|> biomegraph.solver.RelaxationFamily

@@ -1,0 +1,9 @@
+namespace biomegraph.solver {
+enum SwitchKind <<enum>> {
+  SIZE_RANGE
+  FORBIDDEN_PAIR
+  REQUIREMENT
+  SHAPE
+  BORDER_LEGALITY
+}
+}

@@ -1,0 +1,14 @@
+namespace biomegraph.solver {
+class CoreShrinker {
+  - solver : RuleSetSolver
+  - tryDropping(RuleSwitch, Progress, SolverSettings) : Progress
+}
+class Progress <<record>> {
+  + kept : RuleSwitch[*]
+  + used : SolveStats
+  + minimal : boolean
+}
+}
+
+biomegraph.solver.Progress *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.Progress *--> biomegraph.solver.SolveStats

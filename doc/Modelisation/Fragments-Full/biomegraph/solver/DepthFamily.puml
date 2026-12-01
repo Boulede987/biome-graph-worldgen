@@ -1,0 +1,19 @@
+namespace biomegraph.solver {
+class DepthFamily {
+  - {static} FIRST_INNER_DEPTH : int
+  - {static} ONE_STEP_NEARER : int
+  - {static} NO_DEEP_AREA : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} deepestDepth(RelaxationModel) : int
+  - {static} nearerContactsOf(CpModel, RelaxationVariables, int) : List<Literal>
+  - {static} nearerContact(CpModel, RelaxationVariables, int, int) : BoolVar
+  - {static} fitDeepBiomes(RelaxationModel, int)
+  - {static} areaIfAtLeast(CpModel, RelaxationVariables, int, int, int) : IntVar
+}
+}
+
+biomegraph.solver.DepthFamily ..|> biomegraph.solver.RelaxationFamily
+biomegraph.solver.DepthFamily ..> biomegraph.hex.HexagonMap
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RelaxationModel
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RelaxationVariables
+biomegraph.solver.DepthFamily ..> biomegraph.solver.RuleSwitches

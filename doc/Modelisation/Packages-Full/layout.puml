@@ -75,6 +75,8 @@ class ShapeLimits {
   - {static} ROUNDING_TOLERANCE : double
   + {static} perimeter(int, int) : int
   + {static} perimeterExcess(ShapeProfile, int, int) : int
+  + {static} largestCompactPerimeter(CompactShape, int) : int
+  + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
 class WorldLayout <<record>> {
@@ -87,6 +89,10 @@ class biomegraph.graph.BiomeGraph <<external>> [[graph.svg]] {
 class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.BiomeNode <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.CompactShape <<external>> [[graph.svg]] {
+}
+class biomegraph.graph.ElongatedShape <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
 }
@@ -115,6 +121,8 @@ biomegraph.layout.LayoutValidator ..> biomegraph.layout.ShapeLimits
 biomegraph.layout.LayoutValidator ..> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
 biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
+biomegraph.layout.ShapeLimits ..> biomegraph.graph.CompactShape
+biomegraph.layout.ShapeLimits ..> biomegraph.graph.ElongatedShape
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.HexCountRange
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.Perimeter
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.ShapeProfile

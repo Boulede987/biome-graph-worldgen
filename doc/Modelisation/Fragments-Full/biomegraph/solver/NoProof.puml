@@ -1,0 +1,10 @@
+namespace biomegraph.solver {
+class NoProof <<record>> {
+  + reason : NoProofReason
+  + stats : SolveStats
+}
+}
+
+biomegraph.solver.NoProof ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.NoProof *--> biomegraph.solver.NoProofReason
+biomegraph.solver.NoProof *--> biomegraph.solver.SolveStats

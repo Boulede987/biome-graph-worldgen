@@ -226,13 +226,6 @@ class SeedPlacement {
   - requirementMet(int, int, Requirement) : boolean
   - anyWithinReach(int, int, int) : boolean
 }
-class Tier2Command {
-  - {static} DEFAULT_THREADS : int
-  - {static} DEFAULT_WALL_SECONDS : double
-  - {static} NO_WITNESS_EXIT_CODE : int
-  + {static} main(String[])
-  - {static} fillRadius(BiomeGraph) : int
-}
 interface Tier2Outcome <<interface>> {
 }
 class Tier2Search {

@@ -1,0 +1,21 @@
+namespace biomegraph.solver {
+class RelaxationModel {
+  - {static} SMALLEST_RADIUS : int
+  - {static} FAMILIES : RelaxationFamily[*]
+  - model : CpModel
+  - graph : HexGraph
+  - map : MapGeometry
+  - variables : RelaxationVariables
+  - switches : RuleSwitches
+  - rulesSet : boolean
+  + {static} of(HexGraph, int, RuleCatalog) : RelaxationModel
+  + model() : CpModel
+  + graph() : HexGraph
+  + variables() : RelaxationVariables
+  + fixRules(SortedSet<RuleSwitch>)
+  + assumeAllRules()
+  - markRulesSet()
+}
+}
+
+biomegraph.solver.RelaxationModel *--> biomegraph.solver.RuleSwitches

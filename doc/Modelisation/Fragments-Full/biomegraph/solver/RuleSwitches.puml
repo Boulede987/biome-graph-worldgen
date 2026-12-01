@@ -1,0 +1,14 @@
+namespace biomegraph.solver {
+class RuleSwitches {
+  - {static} ON : long
+  - {static} OFF : long
+  - literals : SortedMap<RuleSwitch, BoolVar>
+  - rulesByIndex : Map<Integer, RuleSwitch>
+  + literal(RuleSwitch) : Literal
+  - addSwitch(CpModel, RuleSwitch)
+  - requireKnown(SortedSet<RuleSwitch>)
+  - ruleAt(int) : RuleSwitch
+}
+}
+
+biomegraph.solver.RuleSwitches ..> biomegraph.solver.RuleSwitch

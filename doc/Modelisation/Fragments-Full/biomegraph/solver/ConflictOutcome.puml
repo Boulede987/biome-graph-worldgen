@@ -1,0 +1,5 @@
+namespace biomegraph.solver {
+interface ConflictOutcome <<interface>> {
+  + stats() : SolveStats
+}
+}

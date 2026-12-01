@@ -1,0 +1,6 @@
+namespace biomegraph.solver {
+class OrTools {
+  - {static} loaded : boolean
+  ~ {static} ensureLoaded()
+}
+}

@@ -34,6 +34,7 @@ class BoundaryCapacityCheck {
   + check(HexGraph) : List<Violation>
   - {static} checkBiome(BiomeNode, HexCountRange, List<Violation>)
   - {static} largestOutline(BiomeNode, int) : int
+  + {static} fewestNeighbours(List<Requirement>) : int
   - {static} fewestNeighbours(List<Requirement>, int, Set<BiomeId>) : int
   - {static} sizeWith(List<Requirement>, int, Set<BiomeId>, BiomeId) : int
 }

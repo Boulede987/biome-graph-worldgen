@@ -226,13 +226,6 @@ class SeedPlacement {
   - requirementMet(int, int, Requirement) : boolean
   - anyWithinReach(int, int, int) : boolean
 }
-class Tier2Command {
-  - {static} DEFAULT_THREADS : int
-  - {static} DEFAULT_WALL_SECONDS : double
-  - {static} NO_WITNESS_EXIT_CODE : int
-  + {static} main(String[])
-  - {static} fillRadius(BiomeGraph) : int
-}
 interface Tier2Outcome <<interface>> {
 }
 class Tier2Search {
@@ -278,10 +271,6 @@ class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
 }
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
-class biomegraph.tier1.StaticChecker <<external>> [[tier1.svg]] {
-}
-class biomegraph.tier1.Tier1Report <<external>> [[tier1.svg]] {
-}
 
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildResult
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildSettings
@@ -326,16 +315,6 @@ biomegraph.builder.SeedPlacement --> biomegraph.hex.HexLattice
 biomegraph.builder.SeedPlacement --> biomegraph.builder.Partition
 biomegraph.builder.SeedPlacement ..> biomegraph.graph.BiomeGraph
 biomegraph.builder.SeedPlacement ..> biomegraph.graph.Requirement
-biomegraph.builder.Tier2Command ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.Tier2Command ..> biomegraph.builder.BuildSettings
-biomegraph.builder.Tier2Command ..> biomegraph.io.GraphReader
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.HexGraph
-biomegraph.builder.Tier2Command ..> biomegraph.layout.LayoutHash
-biomegraph.builder.Tier2Command ..> biomegraph.builder.SearchSettings
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.StaticChecker
-biomegraph.builder.Tier2Command ..> biomegraph.tier1.Tier1Report
-biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Outcome
-biomegraph.builder.Tier2Command ..> biomegraph.builder.Tier2Search
 biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildResult
 biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildSettings
 biomegraph.builder.Tier2Search ..> biomegraph.builder.Built

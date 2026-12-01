@@ -1,0 +1,8 @@
+namespace biomegraph.solver {
+class ImpossibleAtRadius <<record>> {
+  + stats : SolveStats
+}
+}
+
+biomegraph.solver.ImpossibleAtRadius ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.ImpossibleAtRadius *--> biomegraph.solver.SolveStats

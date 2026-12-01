@@ -1,0 +1,23 @@
+namespace biomegraph.solver {
+class ConflictSearch {
+  - {static} NO_RULES : RuleSwitch[*]
+  + search(HexGraph, int, SolverSettings) : ConflictOutcome
+  - {static} explain(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} nameRules(RelaxationSolver, RuleCatalog, SolverSettings, SolveStats) : ConflictOutcome
+  - {static} requireCore(RelaxationSolver.CoreResult)
+}
+}
+
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.Conflict
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.ConflictOutcome
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.CoreResult
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.CoreShrinker
+biomegraph.solver.ConflictSearch ..> biomegraph.tier1.HexGraph
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.ImpossibleAtRadius
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.NoProof
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.NoProofReason
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RelaxationSolver
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RuleCatalog
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.RuleSetSolver
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.SolveStats
+biomegraph.solver.ConflictSearch ..> biomegraph.solver.SolverSettings

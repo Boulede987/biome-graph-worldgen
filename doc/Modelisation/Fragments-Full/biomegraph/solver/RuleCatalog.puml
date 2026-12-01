@@ -1,0 +1,16 @@
+namespace biomegraph.solver {
+class RuleCatalog {
+  - rules : RuleSwitch[*]
+  + {static} of(HexGraph) : RuleCatalog
+  + rules() : SortedSet<RuleSwitch>
+  - {static} addBiomeRules(BiomeGraph, BiomeNode, SortedSet<RuleSwitch>)
+  - {static} addIfForbidden(BiomeId, BiomeId, SortedSet<BiomeId>, SortedSet<RuleSwitch>)
+  - {static} addForbiddenPairs(BiomeGraph, List<BiomeNode>, int, SortedSet<RuleSwitch>)
+}
+}
+
+biomegraph.solver.RuleCatalog --> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeId
+biomegraph.solver.RuleCatalog ..> biomegraph.graph.BiomeNode
+biomegraph.solver.RuleCatalog ..> biomegraph.tier1.HexGraph

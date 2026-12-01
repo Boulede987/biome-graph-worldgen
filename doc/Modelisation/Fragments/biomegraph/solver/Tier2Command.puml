@@ -1,0 +1,24 @@
+namespace biomegraph.solver {
+class Tier2Command {
+  - {static} DEFAULT_THREADS : int
+  - {static} DEFAULT_WALL_SECONDS : double
+  - {static} WITNESS_EXIT_CODE : int
+  - {static} NO_WITNESS_EXIT_CODE : int
+  - {static} CONFLICT_SEED : int
+  - {static} NANOS_PER_SECOND : double
+  - {static} RULE_SEPARATOR : String
+  - {static} USAGE : String
+  - {static} GRAPH_ARGUMENT : int
+  - {static} RADIUS_ARGUMENT : int
+  - {static} THREADS_ARGUMENT : int
+  - {static} SECONDS_ARGUMENT : int
+  + {static} main(String[])
+  ~ {static} run(String[]) : int
+  - {static} searchWorld(BiomeGraph, int, int, double) : Tier2Outcome
+  - {static} positiveInt(String, String) : int
+  - {static} positiveSeconds(String) : double
+  - {static} describe(ConflictOutcome) : String
+  - {static} describeNoProof(NoProof) : String
+  - {static} fillRadius(BiomeGraph) : int
+}
+}

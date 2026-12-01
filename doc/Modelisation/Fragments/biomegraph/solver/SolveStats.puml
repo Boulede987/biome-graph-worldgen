@@ -1,0 +1,8 @@
+namespace biomegraph.solver {
+class SolveStats <<record>> {
+  + wallSeconds : double
+  + deterministicTime : double
+  + solves : int
+  ~ {static} NONE : SolveStats
+}
+}

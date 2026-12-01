@@ -7,6 +7,8 @@ class ShapeLimits {
   - {static} ROUNDING_TOLERANCE : double
   + {static} perimeter(int, int) : int
   + {static} perimeterExcess(ShapeProfile, int, int) : int
+  + {static} largestCompactPerimeter(CompactShape, int) : int
+  + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
 }

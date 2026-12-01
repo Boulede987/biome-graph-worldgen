@@ -1,0 +1,12 @@
+namespace biomegraph.solver {
+class Conflict <<record>> {
+  + rules : RuleSwitch[*]
+  + minimal : boolean
+  + stats : SolveStats
+  ~ {static} unshrunk(List<RuleSwitch>, SolveStats) : Conflict
+}
+}
+
+biomegraph.solver.Conflict ..|> biomegraph.solver.ConflictOutcome
+biomegraph.solver.Conflict *--> "0..*" biomegraph.solver.RuleSwitch
+biomegraph.solver.Conflict *--> biomegraph.solver.SolveStats

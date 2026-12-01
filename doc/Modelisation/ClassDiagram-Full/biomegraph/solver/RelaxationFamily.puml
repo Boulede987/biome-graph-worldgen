@@ -1,4 +1,4 @@
-@startuml Tier2Command
+@startuml RelaxationFamily
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,13 +28,9 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.builder {
-class Tier2Command {
-  - {static} DEFAULT_THREADS : int
-  - {static} DEFAULT_WALL_SECONDS : double
-  - {static} NO_WITNESS_EXIT_CODE : int
-  + {static} main(String[])
-  - {static} fillRadius(BiomeGraph) : int
+namespace biomegraph.solver {
+interface RelaxationFamily <<interface>> {
+  + apply(RelaxationModel, RuleSwitches) : void
 }
 }
 

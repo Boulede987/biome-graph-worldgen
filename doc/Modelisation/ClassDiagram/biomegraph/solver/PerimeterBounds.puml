@@ -1,0 +1,74 @@
+@startuml PerimeterBounds
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.solver {
+class PerimeterBounds {
+  - {static} STRAIGHT_LINE_PER_HEX : int
+  - {static} STRAIGHT_LINE_PER_REGION : int
+  - {static} GEOMETRY_SMALLEST_REGION : int
+  - {static} OUTLINE_PER_ROOT : int
+  - {static} PLAIN_OUTLINE_RATIO : double
+  - {static} ROOT_HEX_FACTOR : int
+  - {static} ROOT_OFFSET : int
+  - {static} ROUNDING_TOLERANCE : double
+  - shape : ShapeProfile
+  - cells : int
+  - sizeSmallestRegion : int
+  - minimumByCells : int[*]
+  - stretchedByCells : int[*]
+  - compactCeiling : CeilingLine[*]
+  + {static} of(ShapeProfile, HexCountRange, int) : PerimeterBounds
+  + sizeSmallestRegion() : int
+  + minimumByCells() : int[]
+  + stretchedByCells() : int[]
+  + compactCeiling() : List<CeilingLine>
+  + lowest(int, int, int) : int
+  + lowestStretched(int, int, int) : int
+  + highest(int, int) : int
+  - extremeSplit(int[], int, int, int) : int
+  - requireCheckedSmallest(int)
+  - {static} concaveFloor(double, int) : int
+  - {static} tabulate(int, IntUnaryOperator) : int[]
+  - {static} compactLimits(CompactShape, int) : int[]
+  - {static} ceilingOf(int[]) : List<CeilingLine>
+  - {static} lineThrough(int, int, int, int) : CeilingLine
+  - {static} upperHull(int[]) : List<Integer>
+  - {static} turnsRight(int, int, int, int[]) : boolean
+}
+class CeilingLine <<record>> {
+  + denominator : long
+  + perArea : long
+  + perCopy : long
+}
+}
+
+biomegraph.solver.PerimeterBounds *--> "0..*" biomegraph.solver.CeilingLine
+
+@enduml

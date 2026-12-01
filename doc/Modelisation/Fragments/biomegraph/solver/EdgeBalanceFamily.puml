@@ -1,0 +1,15 @@
+namespace biomegraph.solver {
+class EdgeBalanceFamily {
+  - {static} STRAIGHT_LINE_PER_HEX : int
+  - {static} STRAIGHT_LINE_PER_REGION : int
+  - {static} GEOMETRY_SMALLEST_REGION : int
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} boundPerimeter(RelaxationModel, RuleSwitches, int)
+  - {static} requireAtMostStraightLines(RelaxationModel, int)
+  - {static} requireAtLeastSmallestOutlines(RelaxationModel, int, int[], int, Literal, Literal[])
+  - {static} requireBelowCeiling(RelaxationModel, int, PerimeterBounds.CeilingLine, Literal)
+  - {static} requireAtLeastExtremeSplit(RelaxationModel, int, int[], int, Literal[])
+}
+}
+
+biomegraph.solver.EdgeBalanceFamily ..|> biomegraph.solver.RelaxationFamily

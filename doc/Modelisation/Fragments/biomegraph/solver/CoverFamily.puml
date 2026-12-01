@@ -1,0 +1,8 @@
+namespace biomegraph.solver {
+class CoverFamily {
+  + apply(RelaxationModel, RuleSwitches)
+  - {static} boundArea(RelaxationModel, RuleSwitches, int)
+}
+}
+
+biomegraph.solver.CoverFamily ..|> biomegraph.solver.RelaxationFamily
