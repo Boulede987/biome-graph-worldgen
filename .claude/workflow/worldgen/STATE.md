@@ -1,3 +1,180 @@
+## 2026-12-01 11:30 — Increment 3 (multi-region) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Commits validated by the user. Increment 3 closed; the NEEDS row for several regions per biome is met. Branch `increment-3-multi-region` holds the work; not pushed, not merged.
+
+**What changed:**
+- `NEEDS.md`: several regions per biome set to met. Indicators: the TRIO test graph fails with one region per biome and builds a world the validator accepts with copies (`WorldBuilderTest`); `BuildCommand` prints the region count and the copies per biome; the current 66-biome graph was run at R = 23 and R = 30 and its result recorded in `doc/design.md`.
+
+**Decisions made:**
+- A missing world for the current graph is reported, not a failure of the row, as the row states.
+
+**State of known issues:**
+- Open: the current graph builds no world with copies (0 of 5 seeds at R = 23 and R = 30, copy fill 0.7 to 0.9); every failure is hexes left unclaimed between regions that may not touch.
+- Open, from the review triage: interrupt handling and the all-tabu fallback in placement; missing failure-path tests that predate increment 3; wrapper types for region and biome indices; `BuildCommand` argument hardening; whether any graph has a requirement naming its own biome.
+
+**Next steps:**
+1. The user picks the next increment: CP-SAT conflict naming on relaxations (next in `doc/design.md`), seed fuzzing, or work on the unclaimed gaps of the current graph.
+2. Merge or push only when the user asks.
+
+## 2026-12-01 11:00 — Increment 3 (multi-region) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Review fixes validated by the user. Class diagrams regenerated, preview files deleted, four commits made on branch `increment-3-multi-region`. Not pushed, not merged. Gate: the user validates the commits before Report.
+
+**What changed:**
+- `feat(core): check every rule per region`: `LayoutValidator`, `RuleKind`, `LayoutValidatorTest`.
+- `feat(builder): build several regions per biome`: builder sources and tests (`RegionPlan`, `BuildSettings`, per-region stages, `BuilderFixtures`, `Partitions`).
+- `docs(design): describe several regions per biome`: `doc/design.md`.
+- `docs: regenerate class diagrams for several regions`: `doc/Modelisation`; the diagrams of the removed `BuildBudget` and `SizeTargets` deleted, as the generator does not remove them.
+
+**Decisions made:**
+- Workflow files (`STATE.md`, `NEEDS.md`) go in the closing commit at Report, as in increment 2.
+
+**State of known issues:**
+- Open: current graph builds no world with copies; gaps between regions that may not touch remain the blocker.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report phase: NEEDS row for several regions set to met, final STATE entry, closing commit. No push.
+
+## 2026-12-01 10:00 — Increment 3 (multi-region) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Build and probe result validated by the user. Review ran: 18 per-file reviewers (every changed source and test file; the four rename-only files checked inline) and one spec review against NEEDS.md, D1-D7 and the validated diagram. The user accepted fixes 1-9; all applied, 223 tests, 0 failures. Gate: the user validates the review fixes before Commit.
+
+**What changed:**
+- `RegionPlan`: a copy is drawn only among biomes whose minimum still fits the cells left, so copies never push the minima past the map (the one bug found, spec review); a map smaller than one region per biome is rejected; `requireCopyFill` shared with the `BuildSettings` constructor; `regionsPerBiome` moved here from `WorldBuilder`.
+- `Partition`: rejects a plan with a biome index outside the graph; `hexCount(region)` replaces the region to biome to size-range chain repeated in `RegionGrowth` and `DefectCost`; the double-assign message names both biomes; `other` renamed `otherRegion`.
+- `DefectCost.regionCost` split into size gap, shape and requirement costs; `LocalRepair` candidate loop extracted (`bestMove`, `isCandidate`, `better`); `RegionGrowth` names (`neighboursInRegion`, `fillRatio`); `LayoutValidator` uses `region` for a patch's cells, extracts `regionFrom`, and the perimeter message is reworded; `SearchSettings.settings` renamed `buildSettings`.
+- Tests: `BuilderFixtures` (new) holds CHAIN, TRIO, TRIO_RADIUS, TRIO_COPY_FILL and the shared settings, so no test class reads another; `SMALL_MAP_BUDGET` renamed `ONE_REGION_PER_BIOME`; `RegionPlanTest` gains overflow, too-small map, copy fill -0.1/1.0/NaN (plan and settings), `regionsPerBiome` and mismatched-list cases; `separatePatchesOfOneBiomeAreSeparateRegions` now fails if patches merge; `RegionGrowthTest` gains a check that the touching-copies detector fires; `WorldBuilderTest` keys results by seed and checks every non-built seed is `Failed`; assertion helpers extracted in `SeedPlacementTest` and `RegionGrowthTest`.
+- `doc/design.md`: unclaimed ranges listed per copy fill.
+
+**Decisions made:**
+- Left as is, by the user's acceptance of the triage: interrupt handling and the all-tabu fallback in placement (unchanged, by design); missing tests for failure paths that predate this increment; wrapper types for region and biome indices; `BuildCommand` argument hardening; a requirement naming its own biome (to check whether any graph has one); generated diagrams (regenerated at Commit).
+- Mutation check: letting copies ignore the cells left fails `copiesNeverPushTheMinimaPastTheCells` on all 5 seeds.
+
+**State of known issues:**
+- Open: current graph builds no world with copies; gaps between regions that may not touch remain the blocker. The draw change leaves the current-graph probe unchanged (every biome fits at R = 30 until the goal is reached, so the draws are the same).
+
+**Next steps:**
+1. The user validates the review fixes.
+2. Commit phase: regenerate class diagrams, delete the preview files, commit in logical pieces. No push.
+
+## 2026-11-29 15:10 — Increment 3 (multi-region) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/design.md
+
+**Phase & Gate:** Seams agreed by the user (seven). Every agreed seam has a passing test: 212 tests, 0 failures. Seams 1-3 were written red first; seams 4-7 were written after the stage code changed, then shown able to fail by a mutation (same-biome rule removed from `Partition.compatible`: 19 tests fail across seams 3-7). Probe run on the current graph. Gate: the user validates the build before Review.
+
+**What changed:**
+- `core/.../layout/LayoutValidator.java`, `RuleKind.java`: a region is a connected patch of one biome; size, shape and requirements are checked per region; PRESENCE replaces CONNECTIVITY.
+- `builder/.../RegionPlan.java` (new, replaces `SizeTargets`): one region per biome, then uniformly drawn copies until the region minima reach the copy fill share; targets by the fraction rule.
+- `BuildBudget` renamed `BuildSettings`, gains `copyFill` (0.8 for the editor check).
+- `Partition`: counters per region, contacts per region and biome, two copies of one biome touching count as illegal.
+- `SeedPlacement`, `RegionGrowth`, `LocalRepair`, `DefectCost`: per region; growth refuses a hex next to another copy of its biome.
+- `BuildStats` gains regions per biome; `BuildCommand` takes an optional copy fill and prints region count and copies per biome; `WorldBuilder`, `SearchSettings`, `Tier2Search`, `Tier2Command` take `BuildSettings`.
+- Tests: `RegionPlanTest` (new), `Partitions` test helper (new), copies cases in `PartitionTest`, `SeedPlacementTest`, `RegionGrowthTest`, `LocalRepairTest`, `WorldBuilderTest`; `DeterminismTest` runs the copies test graph; `LayoutValidatorTest` per-region cases.
+- `doc/design.md`: region decisions, builder stages, copy fill parameter, current graph result.
+
+**Decisions made:**
+- Deviations from the validated diagram, for Review: `RegionPlan` holds `List<Integer>` rather than `int[]` (record equality); `SeedPlacement.place` and `RegionGrowth.grow` read the plan from `Partition.plan()` instead of taking it as a parameter; `BuildStats` holds regions per biome, with `regionCount()` derived; new test helper `Partitions`.
+- The design.md row "Region count (target)" (static K-region pool) was replaced by the copy fill rule (D2).
+
+**State of known issues:**
+- Measured: current graph builds no world, 0 of 5 seeds at R = 23 (copy fill 0.8) and at R = 30 (copy fill 0.7, 0.8, 0.9). At R = 23 the minima (1 618) exceed 0.9 of 1 657 hexes, so no copy is drawn. At R = 30: 79-82, 89-93, 102-104 regions; 73-111, 65-145, 110-144 hexes unclaimed at the end. No other violation.
+- Open: more copies leave more hexes unclaimed; the gaps between regions that may not touch remain the blocker.
+
+**Next steps:**
+1. The user validates the build and the probe result.
+2. Review phase: per-file review and spec review of the increment diff.
+
+## 2026-11-29 13:50 — Increment 3 (multi-region) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Class diagram and file list validated by the user. Build gate first step: the user agrees the seams under test, listed below. Not met yet.
+
+**What changed:**
+none
+
+**Decisions made:**
+none
+
+**State of known issues:**
+- Open: copies are expected to help at seed placement, not in thin gaps; unmeasured.
+
+**Next steps:**
+1. The user agrees the seams: (1) LayoutValidator treats each connected patch of a biome as one region, checks size, shape and requirements per region, and reports PRESENCE for a missing biome; (2) RegionPlan.draw gives every biome at least one region, adds copies until the region minima reach the copy fill share, keeps each target within its biome's limits, gives one region per biome at copy fill 0, and is identical for one seed; (3) Partition's per-region counters equal a recount from scratch after random assign and clear sequences, touching copies of one biome counted as illegal; (4) SeedPlacement places one seed per region with no conflict on a map with room; (5) RegionGrowth never lets two copies of one biome touch; (6) LocalRepair never empties or splits a region and keeps the counters exact; (7) acceptance: a test graph with no world under one region per biome builds a world the validator accepts, fails at copy fill 0, and gives the same world in two separate JVM runs.
+2. Measured probe, not a unit test: the current graph at R = 23 and R = 30, copy fill 0.7, 0.8 and 0.9, regions per biome reported.
+3. Red then green per seam, in that order.
+
+## 2026-11-29 13:35 — Increment 3 (multi-region) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/multi_region_preview.svg
+
+**Phase & Gate:** NEEDS change validated by the user. Design decisions D1-D7 answered (D1: the builder forbids copies of one biome from touching; merging touching copies is deferred until easier to implement; D2-D7 as recommended). Gate: the user validates the class diagram and the file list. Not met yet.
+
+**What changed:**
+- `doc/Modelisation/multi_region.preview.puml` (+ `.svg`, `.png`): proposed classes, changes in orange.
+
+**Decisions made:**
+- D1: copies of one biome never touch in the builder (counted as an illegal contact); the validator still treats a touching patch as one region.
+- D2: `RegionPlan` replaces `SizeTargets`: one region per biome, then copies of uniformly drawn biomes until the region minima reach the copy fill share of the cells; the remainder is spread by the current fraction rule.
+- D3: copy fill is a constant, 0.8 for the editor check, overridable in the probe; the probe measures 0.7, 0.8 and 0.9 on the current graph.
+- D4: `RuleKind` drops CONNECTIVITY and gains PRESENCE.
+- D5: one seed per region; two seeds of one biome conflict like an illegal pair.
+- D6: repair moves give a cell to a neighbouring region; costs are scored per region.
+- D7: `BuildStats` gains the region count; `BuildCommand` takes an optional copy fill and prints regions and copies per biome.
+
+**State of known issues:**
+- Open: copies are expected to help at seed placement, not in thin gaps; unmeasured.
+
+**Next steps:**
+1. The user validates the class diagram and the file list.
+2. Build phase: agree the seams under test.
+
+## 2026-11-29 13:23 — Increment 3 (multi-region) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md
+
+**Phase & Gate:** Increment opened by the user. NEEDS.md amended after a question round (Q1-Q6, all answered yes); gate first step: the user validates the NEEDS change before any diagram is drafted. Not met yet.
+
+**What changed:**
+- `NEEDS.md`: new §2 row for several regions per biome (region = connected patch of one biome; every region obeys size, shape and required-neighbour rules; every biome at least once), with its indicator: a test graph that needs copies builds, region counts reported, current graph run at R = 23 and R = 30 and reported.
+
+**Decisions made:**
+- Q1: a region is a connected patch of one biome; touching copies form one region, checked as one.
+- Q2: every rule applies to every region; holes smaller than a biome's minimum are filled by growing existing regions.
+- Q3: no cap on copies in the needs; the builder decides the seed count per biome; the probe reports regions per biome.
+- Q4: indicator (a); a missing world for the current graph is reported, not a failure of the row.
+- Q5: R rule unchanged (60% fill of the minimum sizes, R = 30 for the current graph).
+- Q6: width rule out of scope.
+
+**State of known issues:**
+- Open: smallest region minimum in the current graph is 9 hexes (most are 25), so copies cannot fill the thin gaps between illegal pairs seen in increment 2; copies are expected to help at seed placement instead. Unmeasured.
+
+**Next steps:**
+1. The user validates the NEEDS.md change.
+2. Design: class diagram preview and file list (design-preview), activity diagram for the changed builder stages if warranted.
+
 ## 2026-11-29 11:20 — Increment 2 (Tier 2 builder) — Phase: Report
 
 **Status:** validated
