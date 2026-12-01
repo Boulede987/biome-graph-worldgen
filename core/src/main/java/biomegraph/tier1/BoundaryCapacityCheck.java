@@ -34,7 +34,7 @@ public final class BoundaryCapacityCheck implements GraphCheck {
         if (range.isEmpty() || biome.requirements().isEmpty()) {
             return;
         }
-        int neighboursNeeded = fewestNeighbours(biome.requirements(), 0, new HashSet<>());
+        int neighboursNeeded = fewestNeighbours(biome.requirements());
         int capacity = largestOutline(biome, range.max());
         if (neighboursNeeded > capacity) {
             violations.add(new Violation(NAME, biome.id() + " must touch at least " + neighboursNeeded
@@ -49,7 +49,11 @@ public final class BoundaryCapacityCheck implements GraphCheck {
         };
     }
 
-    /** Smallest set of biomes hitting every requirement; exact search, requirement lists are short. */
+    /** Fewest distinct neighbours (the border included) that meet every requirement; exact search, requirement lists are short. */
+    public static int fewestNeighbours(List<Requirement> requirements) {
+        return fewestNeighbours(requirements, 0, new HashSet<>());
+    }
+
     private static int fewestNeighbours(List<Requirement> requirements, int index, Set<BiomeId> chosen) {
         if (index == requirements.size()) {
             return chosen.size();

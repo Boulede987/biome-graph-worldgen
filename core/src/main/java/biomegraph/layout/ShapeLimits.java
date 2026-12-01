@@ -31,9 +31,17 @@ public final class ShapeLimits {
     /** How far the perimeter lies outside the allowed range; 0 when it fits. */
     public static int perimeterExcess(ShapeProfile shape, int cells, int perimeter) {
         return switch (shape) {
-            case CompactShape compact -> Math.max(0, perimeter - (int) Math.floor(compact.maxPerimeterRatio() * Perimeter.minimum(cells) + ROUNDING_TOLERANCE));
-            case ElongatedShape elongated -> Math.max(0, (int) Math.ceil(elongated.minPerimeterRatio() * Perimeter.minimum(cells) - ROUNDING_TOLERANCE) - perimeter);
+            case CompactShape compact -> Math.max(0, perimeter - largestCompactPerimeter(compact, cells));
+            case ElongatedShape elongated -> Math.max(0, smallestElongatedPerimeter(elongated, cells) - perimeter);
         };
+    }
+
+    public static int largestCompactPerimeter(CompactShape shape, int cells) {
+        return (int) Math.floor(shape.maxPerimeterRatio() * Perimeter.minimum(cells) + ROUNDING_TOLERANCE);
+    }
+
+    public static int smallestElongatedPerimeter(ElongatedShape shape, int cells) {
+        return (int) Math.ceil(shape.minPerimeterRatio() * Perimeter.minimum(cells) - ROUNDING_TOLERANCE);
     }
 
     public static boolean needsNeighbourRule(ShapeProfile shape, HexCountRange hexCount) {
