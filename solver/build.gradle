@@ -1,0 +1,48 @@
+// Editor-time Tier 2: the builder search plus CP-SAT conflict naming. OR-Tools stays out of the generator.
+plugins {
+    id 'java'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':core')
+    implementation project(':builder')
+    implementation 'com.google.ortools:ortools-java:9.12.4544'
+    testImplementation testFixtures(project(':core'))
+    testImplementation testFixtures(project(':builder'))
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.junit.jupiter:junit-jupiter-params'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+test {
+    useJUnitPlatform()
+    maxParallelForks = 1
+    maxHeapSize = '4g'
+}
+
+tasks.register('tier2', JavaExec) {
+    group = 'verification'
+    description = 'Tier 2 editor check: looks for a valid world of a graph file, then names conflicting rules when none is found. Run with: ./gradlew :solver:tier2 --args="graphs/biome-graph.json"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.solver.Tier2Command'
+    workingDir = rootProject.projectDir
+    maxHeapSize = '4g'
+}
+
+// Run tasks use the build toolchain, not whatever java is on PATH.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}

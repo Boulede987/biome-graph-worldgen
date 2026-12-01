@@ -5,3 +5,4 @@ plugins {
 rootProject.name = 'biome-graph-worldgen'
 include 'core'
 include 'builder'
+include 'solver'

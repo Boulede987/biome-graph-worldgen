@@ -39,11 +39,3 @@ tasks.register('buildProbe', JavaExec) {
     mainClass = 'biomegraph.builder.BuildCommand'
     workingDir = rootProject.projectDir
 }
-
-tasks.register('tier2', JavaExec) {
-    group = 'verification'
-    description = 'Tier 2 editor check: looks for a valid world of a graph file. Run with: ./gradlew :builder:tier2 --args="graphs/biome-graph.json"'
-    classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'biomegraph.builder.Tier2Command'
-    workingDir = rootProject.projectDir
-}
