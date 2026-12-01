@@ -34,23 +34,28 @@ skinparam class {
 }
 
 namespace biomegraph.builder {
-class BuildBudget <<record>> {
-  + placementSteps : long
-  + repairSteps : long
-  + {static} EDITOR_CHECK : BuildBudget
-}
 class BuildCommand {
   - {static} MAX_VIOLATIONS_SHOWN : int
+  - {static} USAGE : String
   + {static} main(String[])
-  - {static} buildOne(HexGraph, HexLattice, long, BuildBudget) : boolean
+  - {static} buildOne(HexGraph, HexLattice, long, BuildSettings) : boolean
+  - {static} copies(HexGraph, BuildStats) : List<String>
 }
 interface BuildResult <<interface>> {
   + stats() : BuildStats
+}
+class BuildSettings <<record>> {
+  + placementSteps : long
+  + repairSteps : long
+  + copyFill : double
+  + {static} EDITOR_CHECK : BuildSettings
 }
 class BuildStats <<record>> {
   + placementConflicts : int
   + costAfterGrowth : long
   + finalCost : long
+  + regionsPerBiome : Integer[*]
+  + regionCount() : int
 }
 class Built <<record>> {
   + layout : WorldLayout
@@ -65,12 +70,16 @@ class DefectCost {
   - {static} UNMET_REQUIREMENT_WEIGHT : long
   + {static} total(Partition) : long
   + {static} delta(Partition, int, int) : long
-  - {static} touchedBiomes(Partition, int, int, int) : Set<Integer>
+  - {static} touchedRegions(Partition, int, int, int) : Set<Integer>
   - {static} localCost(Partition, Set<Integer>) : long
-  - {static} setBiome(Partition, int, int)
+  - {static} setRegion(Partition, int, int)
   - {static} globalCost(Partition) : long
-  - {static} biomeCost(Partition, int) : long
+  - {static} regionCost(Partition, int) : long
+  - {static} sizeGapCost(Partition, int) : long
+  - {static} shapeCost(Partition, int, BiomeNode) : long
+  - {static} requirementCost(Partition, int, BiomeNode) : long
   - {static} met(Partition, int, Requirement) : boolean
+  - {static} touches(Partition, int, BiomeId) : boolean
 }
 class Failed <<record>> {
   + unclaimedCells : int
@@ -86,9 +95,16 @@ class LocalRepair {
   + {static} repair(Partition, SplittableRandom, long) : boolean
   - {static} temperature(long, long) : double
   - tryMove(double) : long
+  - bestMove(int, int) : Move
+  - isCandidate(int, int, int) : boolean
+  - better(Move, Move) : Move
   - accepted(long, double) : boolean
   - removable(int, int) : boolean
   - reachableWithout(int, int, int) : int
+}
+class Move <<record>> {
+  + region : int
+  + delta : long
 }
 class NoWitness <<record>> {
   + seedsTried : long
@@ -103,13 +119,15 @@ class Partition {
   - legal : boolean[][*]
   - borderLegal : boolean[*]
   - deepEnough : boolean[][*]
-  - biomeAt : int[*]
+  - plan : RegionPlan
+  - biomeOfRegion : int[*]
+  - regionAt : int[*]
   - sameNeighbours : int[*]
   - sizes : int[*]
   - internalEdges : int[*]
   - thinCells : int[*]
   - rimCells : int[*]
-  - contacts : int[][*]
+  - biomeContacts : int[][*]
   - illegalContacts : int
   - unclaimed : int
   + assign(int, int)
@@ -117,7 +135,13 @@ class Partition {
   - update(int, int, int)
   - thin(int) : int
   - updateContact(int, int, int, int)
+  + regionAt(int) : int
   + biomeAt(int) : int
+  + plan() : RegionPlan
+  + regionCount() : int
+  + biomeOf(int) : int
+  + hexCount(int) : HexCountRange
+  + compatible(int, int) : boolean
   + biomeCount() : int
   + biome(int) : BiomeId
   + indexOf(BiomeId) : int
@@ -130,10 +154,11 @@ class Partition {
   + internalEdges(int) : int
   + thinCells(int) : int
   + rimCells(int) : int
-  + contacts(int, int) : int
+  + biomeContacts(int, int) : int
   + illegalContacts() : int
   + unclaimedCount() : int
   + toLayout() : WorldLayout
+  - {static} requireKnownBiomes(int[], int)
   - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
   - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
 }
@@ -146,16 +171,34 @@ class RegionGrowth {
   - {static} maxima(Partition) : int[]
   - growTo(int[])
   - claimOne(int[]) : boolean
+  - fillRatio(int, int[]) : double
   - bestCandidate(int) : int
   - canTake(int, int) : boolean
   - neighboursHolding(int, int) : int
   - claim(int, int)
   - addNeighboursToFrontier(int, int)
 }
+class RegionPlan <<record>> {
+  + biomeByRegion : Integer[*]
+  + targetByRegion : Integer[*]
+  + {static} DEFAULT_COPY_FILL : double
+  + {static} draw(HexGraph, int, double, SplittableRandom) : RegionPlan
+  + {static} requireCopyFill(double)
+  + regionCount() : int
+  + regionsPerBiome(int) : List<Integer>
+  - {static} minimaOf(HexGraph, List<Integer>) : long
+  - {static} addCopies(HexGraph, List<Integer>, long, int, double, SplittableRandom)
+  - {static} fittingBiomes(HexGraph, long) : List<Integer>
+  - {static} spreadCells(HexGraph, List<Integer>, int) : List<Integer>
+  - {static} fillFraction(int[], int[], int) : double
+  - {static} spreadRemainder(int[], double[], int[], int)
+  - {static} minimum(HexGraph, int) : int
+  - {static} range(HexGraph, int) : HexCountRange
+}
 class SearchSettings <<record>> {
   + threads : int
   + wallSeconds : double
-  + budget : BuildBudget
+  + buildSettings : BuildSettings
 }
 class SeedPlacement {
   - {static} SPACING : double
@@ -181,12 +224,7 @@ class SeedPlacement {
   - pairConflict(int, int, int, int) : boolean
   - ownConflicts(int, int) : int
   - requirementMet(int, int, Requirement) : boolean
-  - withinReach(int, int, int) : boolean
-}
-class SizeTargets {
-  + {static} of(HexGraph, int) : int[]
-  - {static} fillFraction(int[], int[], int) : double
-  - {static} distributeRemainder(int[], double[], int[], int)
+  - anyWithinReach(int, int, int) : boolean
 }
 class Tier2Command {
   - {static} DEFAULT_THREADS : int
@@ -202,7 +240,7 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildBudget, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
 }
@@ -211,7 +249,7 @@ class Witness <<record>> {
   + layout : WorldLayout
 }
 class WorldBuilder {
-  + build(HexGraph, HexLattice, long, BuildBudget) : BuildResult
+  + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
 }
 }
 class biomegraph.layout.LayoutViolation <<external>> [[layout.svg]] {
@@ -226,7 +264,7 @@ biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
 biomegraph.builder.NoWitness ..|> biomegraph.builder.Tier2Outcome
-biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildBudget
+biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
 biomegraph.builder.Witness ..|> biomegraph.builder.Tier2Outcome
 biomegraph.builder.Witness *--> biomegraph.layout.WorldLayout
 

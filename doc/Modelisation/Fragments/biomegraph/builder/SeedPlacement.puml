@@ -23,6 +23,6 @@ class SeedPlacement {
   - pairConflict(int, int, int, int) : boolean
   - ownConflicts(int, int) : int
   - requirementMet(int, int, Requirement) : boolean
-  - withinReach(int, int, int) : boolean
+  - anyWithinReach(int, int, int) : boolean
 }
 }

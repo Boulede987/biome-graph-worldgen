@@ -1,7 +1,9 @@
 namespace biomegraph.builder {
 class BuildCommand {
   - {static} MAX_VIOLATIONS_SHOWN : int
+  - {static} USAGE : String
   + {static} main(String[])
-  - {static} buildOne(HexGraph, HexLattice, long, BuildBudget) : boolean
+  - {static} buildOne(HexGraph, HexLattice, long, BuildSettings) : boolean
+  - {static} copies(HexGraph, BuildStats) : List<String>
 }
 }

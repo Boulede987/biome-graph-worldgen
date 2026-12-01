@@ -32,13 +32,16 @@ namespace biomegraph.layout {
 class LayoutValidator {
   + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
   - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
-  - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
+  - {static} checkBiome(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
+  - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
   - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
   - {static} checkRequirement(HexLattice, WorldLayout, BiomeId, List<Integer>, Requirement, List<LayoutViolation>)
   - {static} touchesAny(HexLattice, WorldLayout, int, List<BiomeId>) : boolean
   - {static} checkContacts(BiomeGraph, HexLattice, WorldLayout, int, List<LayoutViolation>)
   - {static} sameBiomeNeighbours(HexLattice, WorldLayout, BiomeId, int) : int
-  - {static} cellsOf(BiomeId, WorldLayout) : List<Integer>
+  - {static} regionsOf(HexLattice, WorldLayout, BiomeId) : List<List<Integer>>
+  - {static} regionFrom(HexLattice, WorldLayout, BiomeId, int, Set<Integer>) : List<Integer>
+  - {static} regionName(List<Integer>) : String
   - {static} reachable(HexLattice, WorldLayout, BiomeId, int) : Set<Integer>
 }
 }

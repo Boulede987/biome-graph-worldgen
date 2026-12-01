@@ -39,13 +39,15 @@ class Partition {
   - legal : boolean[][*]
   - borderLegal : boolean[*]
   - deepEnough : boolean[][*]
-  - biomeAt : int[*]
+  - plan : RegionPlan
+  - biomeOfRegion : int[*]
+  - regionAt : int[*]
   - sameNeighbours : int[*]
   - sizes : int[*]
   - internalEdges : int[*]
   - thinCells : int[*]
   - rimCells : int[*]
-  - contacts : int[][*]
+  - biomeContacts : int[][*]
   - illegalContacts : int
   - unclaimed : int
   + assign(int, int)
@@ -53,7 +55,13 @@ class Partition {
   - update(int, int, int)
   - thin(int) : int
   - updateContact(int, int, int, int)
+  + regionAt(int) : int
   + biomeAt(int) : int
+  + plan() : RegionPlan
+  + regionCount() : int
+  + biomeOf(int) : int
+  + hexCount(int) : HexCountRange
+  + compatible(int, int) : boolean
   + biomeCount() : int
   + biome(int) : BiomeId
   + indexOf(BiomeId) : int
@@ -66,10 +74,11 @@ class Partition {
   + internalEdges(int) : int
   + thinCells(int) : int
   + rimCells(int) : int
-  + contacts(int, int) : int
+  + biomeContacts(int, int) : int
   + illegalContacts() : int
   + unclaimedCount() : int
   + toLayout() : WorldLayout
+  - {static} requireKnownBiomes(int[], int)
   - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
   - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
 }
@@ -78,7 +87,9 @@ class Partition {
 biomegraph.builder.Partition --> "0..*" biomegraph.graph.BiomeId
 biomegraph.builder.Partition --> biomegraph.tier1.HexGraph
 biomegraph.builder.Partition --> biomegraph.hex.HexLattice
+biomegraph.builder.Partition --> biomegraph.builder.RegionPlan
 biomegraph.builder.Partition ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.Partition ..> biomegraph.hex.HexCountRange
 biomegraph.builder.Partition ..> biomegraph.layout.WorldLayout
 
 @enduml

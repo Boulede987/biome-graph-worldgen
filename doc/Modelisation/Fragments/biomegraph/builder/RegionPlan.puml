@@ -1,0 +1,19 @@
+namespace biomegraph.builder {
+class RegionPlan <<record>> {
+  + biomeByRegion : Integer[*]
+  + targetByRegion : Integer[*]
+  + {static} DEFAULT_COPY_FILL : double
+  + {static} draw(HexGraph, int, double, SplittableRandom) : RegionPlan
+  + {static} requireCopyFill(double)
+  + regionCount() : int
+  + regionsPerBiome(int) : List<Integer>
+  - {static} minimaOf(HexGraph, List<Integer>) : long
+  - {static} addCopies(HexGraph, List<Integer>, long, int, double, SplittableRandom)
+  - {static} fittingBiomes(HexGraph, long) : List<Integer>
+  - {static} spreadCells(HexGraph, List<Integer>, int) : List<Integer>
+  - {static} fillFraction(int[], int[], int) : double
+  - {static} spreadRemainder(int[], double[], int[], int)
+  - {static} minimum(HexGraph, int) : int
+  - {static} range(HexGraph, int) : HexCountRange
+}
+}

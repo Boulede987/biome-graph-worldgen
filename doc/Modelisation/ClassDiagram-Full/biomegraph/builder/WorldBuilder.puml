@@ -30,12 +30,12 @@ skinparam class {
 
 namespace biomegraph.builder {
 class WorldBuilder {
-  + build(HexGraph, HexLattice, long, BuildBudget) : BuildResult
+  + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
 }
 }
 
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildBudget
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildResult
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildSettings
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildStats
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Built
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.DefectCost
@@ -47,6 +47,7 @@ biomegraph.builder.WorldBuilder ..> biomegraph.layout.LayoutViolation
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.LocalRepair
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Partition
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.RegionGrowth
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.RegionPlan
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.SeedPlacement
 biomegraph.builder.WorldBuilder ..> biomegraph.layout.WorldLayout
 

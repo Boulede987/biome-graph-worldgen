@@ -1,4 +1,4 @@
-@startuml SizeTargets
+@startuml BuildSettings
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -29,15 +29,13 @@ skinparam class {
 }
 
 namespace biomegraph.builder {
-class SizeTargets {
-  + {static} of(HexGraph, int) : int[]
-  - {static} fillFraction(int[], int[], int) : double
-  - {static} distributeRemainder(int[], double[], int[], int)
+class BuildSettings <<record>> {
+  + placementSteps : long
+  + repairSteps : long
+  + copyFill : double
+  + {static} EDITOR_CHECK : BuildSettings
 }
 }
 
-biomegraph.builder.SizeTargets ..> biomegraph.graph.BiomeNode
-biomegraph.builder.SizeTargets ..> biomegraph.hex.HexCountRange
-biomegraph.builder.SizeTargets ..> biomegraph.tier1.HexGraph
 
 @enduml

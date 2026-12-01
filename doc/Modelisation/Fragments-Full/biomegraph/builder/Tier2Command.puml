@@ -9,7 +9,7 @@ class Tier2Command {
 }
 
 biomegraph.builder.Tier2Command ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.Tier2Command ..> biomegraph.builder.BuildBudget
+biomegraph.builder.Tier2Command ..> biomegraph.builder.BuildSettings
 biomegraph.builder.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.builder.Tier2Command ..> biomegraph.tier1.HexGraph
 biomegraph.builder.Tier2Command ..> biomegraph.layout.LayoutHash

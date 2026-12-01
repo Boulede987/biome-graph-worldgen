@@ -1,7 +1,0 @@
-namespace biomegraph.builder {
-class SizeTargets {
-  + {static} of(HexGraph, int) : int[]
-  - {static} fillFraction(int[], int[], int) : double
-  - {static} distributeRemainder(int[], double[], int[], int)
-}
-}

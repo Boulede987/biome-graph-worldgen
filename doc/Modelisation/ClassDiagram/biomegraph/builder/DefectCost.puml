@@ -38,12 +38,16 @@ class DefectCost {
   - {static} UNMET_REQUIREMENT_WEIGHT : long
   + {static} total(Partition) : long
   + {static} delta(Partition, int, int) : long
-  - {static} touchedBiomes(Partition, int, int, int) : Set<Integer>
+  - {static} touchedRegions(Partition, int, int, int) : Set<Integer>
   - {static} localCost(Partition, Set<Integer>) : long
-  - {static} setBiome(Partition, int, int)
+  - {static} setRegion(Partition, int, int)
   - {static} globalCost(Partition) : long
-  - {static} biomeCost(Partition, int) : long
+  - {static} regionCost(Partition, int) : long
+  - {static} sizeGapCost(Partition, int) : long
+  - {static} shapeCost(Partition, int, BiomeNode) : long
+  - {static} requirementCost(Partition, int, BiomeNode) : long
   - {static} met(Partition, int, Requirement) : boolean
+  - {static} touches(Partition, int, BiomeId) : boolean
 }
 }
 

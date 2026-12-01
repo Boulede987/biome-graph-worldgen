@@ -30,7 +30,7 @@ skinparam class {
 
 namespace biomegraph.builder {
 class WorldBuilder {
-  + build(HexGraph, HexLattice, long, BuildBudget) : BuildResult
+  + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
 }
 }
 

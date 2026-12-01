@@ -34,7 +34,7 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildBudget, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
 }

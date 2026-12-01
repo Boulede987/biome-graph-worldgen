@@ -3,5 +3,7 @@ class BuildStats <<record>> {
   + placementConflicts : int
   + costAfterGrowth : long
   + finalCost : long
+  + regionsPerBiome : Integer[*]
+  + regionCount() : int
 }
 }

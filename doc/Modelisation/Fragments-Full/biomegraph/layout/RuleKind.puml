@@ -1,7 +1,7 @@
 namespace biomegraph.layout {
 enum RuleKind <<enum>> {
+  PRESENCE
   SIZE
-  CONNECTIVITY
   ADJACENCY
   BORDER
   SHAPE

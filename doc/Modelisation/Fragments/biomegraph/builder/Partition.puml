@@ -9,13 +9,15 @@ class Partition {
   - legal : boolean[][*]
   - borderLegal : boolean[*]
   - deepEnough : boolean[][*]
-  - biomeAt : int[*]
+  - plan : RegionPlan
+  - biomeOfRegion : int[*]
+  - regionAt : int[*]
   - sameNeighbours : int[*]
   - sizes : int[*]
   - internalEdges : int[*]
   - thinCells : int[*]
   - rimCells : int[*]
-  - contacts : int[][*]
+  - biomeContacts : int[][*]
   - illegalContacts : int
   - unclaimed : int
   + assign(int, int)
@@ -23,7 +25,13 @@ class Partition {
   - update(int, int, int)
   - thin(int) : int
   - updateContact(int, int, int, int)
+  + regionAt(int) : int
   + biomeAt(int) : int
+  + plan() : RegionPlan
+  + regionCount() : int
+  + biomeOf(int) : int
+  + hexCount(int) : HexCountRange
+  + compatible(int, int) : boolean
   + biomeCount() : int
   + biome(int) : BiomeId
   + indexOf(BiomeId) : int
@@ -36,10 +44,11 @@ class Partition {
   + internalEdges(int) : int
   + thinCells(int) : int
   + rimCells(int) : int
-  + contacts(int, int) : int
+  + biomeContacts(int, int) : int
   + illegalContacts() : int
   + unclaimedCount() : int
   + toLayout() : WorldLayout
+  - {static} requireKnownBiomes(int[], int)
   - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
   - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
 }

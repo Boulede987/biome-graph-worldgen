@@ -32,10 +32,10 @@ namespace biomegraph.builder {
 class SearchSettings <<record>> {
   + threads : int
   + wallSeconds : double
-  + budget : BuildBudget
+  + buildSettings : BuildSettings
 }
 }
 
-biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildBudget
+biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
 
 @enduml

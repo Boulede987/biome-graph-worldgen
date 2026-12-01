@@ -38,9 +38,16 @@ class LocalRepair {
   + {static} repair(Partition, SplittableRandom, long) : boolean
   - {static} temperature(long, long) : double
   - tryMove(double) : long
+  - bestMove(int, int) : Move
+  - isCandidate(int, int, int) : boolean
+  - better(Move, Move) : Move
   - accepted(long, double) : boolean
   - removable(int, int) : boolean
   - reachableWithout(int, int, int) : int
+}
+class Move <<record>> {
+  + region : int
+  + delta : long
 }
 }
 

@@ -1,0 +1,8 @@
+namespace biomegraph.builder {
+class BuildSettings <<record>> {
+  + placementSteps : long
+  + repairSteps : long
+  + copyFill : double
+  + {static} EDITOR_CHECK : BuildSettings
+}
+}

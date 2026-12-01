@@ -8,6 +8,7 @@ class RegionGrowth {
   - {static} maxima(Partition) : int[]
   - growTo(int[])
   - claimOne(int[]) : boolean
+  - fillRatio(int, int[]) : double
   - bestCandidate(int) : int
   - canTake(int, int) : boolean
   - neighboursHolding(int, int) : int
