@@ -9,17 +9,18 @@ import biomegraph.layout.LayoutViolation;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
-/** One seed, one attempt: seed placement, region growth, local repair, then the independent validator. */
+/** One seed, one attempt: region plan, seed placement, region growth, local repair, then the independent validator. */
 public final class WorldBuilder {
 
-    public BuildResult build(HexGraph graph, HexLattice lattice, long seed, BuildBudget budget) {
+    public BuildResult build(HexGraph graph, HexLattice lattice, long seed, BuildSettings settings) {
         SplittableRandom random = new SplittableRandom(seed);
-        Partition partition = new Partition(graph, lattice);
-        int placementConflicts = SeedPlacement.place(partition, random, budget.placementSteps());
+        RegionPlan plan = RegionPlan.draw(graph, lattice.cellCount(), settings.copyFill(), random);
+        Partition partition = new Partition(graph, lattice, plan);
+        int placementConflicts = SeedPlacement.place(partition, random, settings.placementSteps());
         RegionGrowth.grow(partition, random);
         long costAfterGrowth = DefectCost.total(partition);
-        boolean repaired = LocalRepair.repair(partition, random, budget.repairSteps());
-        BuildStats stats = new BuildStats(placementConflicts, costAfterGrowth, DefectCost.total(partition));
+        boolean repaired = LocalRepair.repair(partition, random, settings.repairSteps());
+        BuildStats stats = new BuildStats(placementConflicts, costAfterGrowth, DefectCost.total(partition), plan.regionsPerBiome(graph.biomes().size()));
         if (partition.unclaimedCount() > 0) {
             return new Failed(partition.unclaimedCount(), List.of(), stats);
         }

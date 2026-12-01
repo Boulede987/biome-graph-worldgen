@@ -11,17 +11,18 @@ import biomegraph.graph.Requirement;
 import biomegraph.hex.HexLattice;
 
 /**
- * Stage 1: one seed cell per biome, by min-conflicts. Each biome is pictured as a disc of its
- * target size around its seed; a conflict is two discs overlapping, two biomes that may not touch
- * with no room for a buffer between their discs, a non-border disc reaching the rim, or a
- * requirement with no alternative disc (or the rim) within reach. Border biomes seed on the rim
- * and grow along it as a band, so their disc counts as one hex wide.
+ * Stage 1: one seed cell per region, by min-conflicts. Each region is pictured as a disc of its
+ * target size around its seed; a conflict is two discs overlapping, two regions that may not touch
+ * (a forbidden biome pair, or two copies of one biome) with no room for a buffer between their
+ * discs, a non-border disc reaching the rim, or a requirement with no disc of an alternative biome
+ * (or the rim) within reach. Border biomes seed on the rim and grow along it as a band, so their
+ * disc counts as one hex wide.
  */
 public final class SeedPlacement {
 
     // Discs may overlap a little: regions are not round and growth sorts out the contact line.
     private static final double SPACING = 0.8;
-    // One hex row of another biome must fit between two biomes that may not touch.
+    // One hex row of another biome must fit between two regions that may not touch.
     private static final double BUFFER = 1.0;
     // A required contact counts when the discs come within one hex of each other.
     private static final double CONTACT_REACH = 1.0;
@@ -39,13 +40,14 @@ public final class SeedPlacement {
         this.partition = partition;
         this.lattice = partition.lattice();
         this.random = random;
-        int[] targets = SizeTargets.of(partition.graph(), lattice.cellCount());
-        this.discRadius = new double[targets.length];
-        for (int biome = 0; biome < targets.length; biome++) {
-            discRadius[biome] = partition.borderLegal(biome) ? Math.min(BORDER_BAND_RADIUS, hexagonRadius(targets[biome])) : hexagonRadius(targets[biome]);
+        List<Integer> targets = partition.plan().targetByRegion();
+        this.discRadius = new double[targets.size()];
+        for (int region = 0; region < targets.size(); region++) {
+            double radius = hexagonRadius(targets.get(region));
+            discRadius[region] = partition.borderLegal(partition.biomeOf(region)) ? Math.min(BORDER_BAND_RADIUS, radius) : radius;
         }
-        this.seedOf = new int[partition.biomeCount()];
-        this.tabuUntil = new long[lattice.cellCount() * partition.biomeCount()];
+        this.seedOf = new int[partition.regionCount()];
+        this.tabuUntil = new long[lattice.cellCount() * partition.regionCount()];
     }
 
     /** Places the seeds in the partition, which must be empty; returns the conflicts left. */
@@ -56,8 +58,8 @@ public final class SeedPlacement {
         SeedPlacement placement = new SeedPlacement(partition, random);
         placement.placeRandomly();
         int conflicts = placement.search(steps);
-        for (int biome = 0; biome < partition.biomeCount(); biome++) {
-            partition.assign(placement.seedOf[biome], biome);
+        for (int region = 0; region < partition.regionCount(); region++) {
+            partition.assign(placement.seedOf[region], region);
         }
         return conflicts;
     }
@@ -69,12 +71,13 @@ public final class SeedPlacement {
 
     private void placeRandomly() {
         Arrays.fill(seedOf, Partition.UNCLAIMED);
-        for (int biome = 0; biome < seedOf.length; biome++) {
-            List<Integer> free = freeCells(biome);
+        for (int region = 0; region < seedOf.length; region++) {
+            List<Integer> free = freeCells(region);
             if (free.isEmpty()) {
-                throw new IllegalStateException("no free cell deep enough for " + partition.biome(biome) + " at radius " + lattice.radius());
+                throw new IllegalStateException("no free cell deep enough for region " + region + " ("
+                    + partition.biome(partition.biomeOf(region)) + ") at radius " + lattice.radius());
             }
-            seedOf[biome] = free.get(random.nextInt(free.size()));
+            seedOf[region] = free.get(random.nextInt(free.size()));
         }
     }
 
@@ -89,27 +92,27 @@ public final class SeedPlacement {
 
     private void moveOneConflictedSeed(long step) {
         List<Integer> conflicted = new ArrayList<>();
-        for (int biome = 0; biome < seedOf.length; biome++) {
-            if (conflictsOf(biome, seedOf[biome]) > 0) {
-                conflicted.add(biome);
+        for (int region = 0; region < seedOf.length; region++) {
+            if (conflictsOf(region, seedOf[region]) > 0) {
+                conflicted.add(region);
             }
         }
-        int biome = conflicted.get(random.nextInt(conflicted.size()));
-        int from = seedOf[biome];
-        seedOf[biome] = bestCell(biome, step);
-        tabuUntil[from * seedOf.length + biome] = step + TABU_STEPS;
+        int region = conflicted.get(random.nextInt(conflicted.size()));
+        int from = seedOf[region];
+        seedOf[region] = bestCell(region, step);
+        tabuUntil[from * seedOf.length + region] = step + TABU_STEPS;
     }
 
-    /** Free, deep-enough, non-tabu cell with the fewest conflicts for the biome; ties broken at random. */
-    private int bestCell(int biome, long step) {
-        int best = seedOf[biome];
+    /** Free, deep-enough, non-tabu cell with the fewest conflicts for the region; ties broken at random. */
+    private int bestCell(int region, long step) {
+        int best = seedOf[region];
         int bestConflicts = Integer.MAX_VALUE;
         int ties = 0;
-        for (int cell : freeCells(biome)) {
-            if (tabuUntil[cell * seedOf.length + biome] > step) {
+        for (int cell : freeCells(region)) {
+            if (tabuUntil[cell * seedOf.length + region] > step) {
                 continue;
             }
-            int conflicts = conflictsOf(biome, cell);
+            int conflicts = conflictsOf(region, cell);
             if (conflicts < bestConflicts) {
                 best = cell;
                 bestConflicts = conflicts;
@@ -121,10 +124,11 @@ public final class SeedPlacement {
         return best;
     }
 
-    private List<Integer> freeCells(int biome) {
+    private List<Integer> freeCells(int region) {
+        int biome = partition.biomeOf(region);
         boolean[] taken = new boolean[lattice.cellCount()];
         for (int other = 0; other < seedOf.length; other++) {
-            if (other != biome && seedOf[other] != Partition.UNCLAIMED) {
+            if (other != region && seedOf[other] != Partition.UNCLAIMED) {
                 taken[seedOf[other]] = true;
             }
         }
@@ -140,49 +144,56 @@ public final class SeedPlacement {
 
     private int totalConflicts() {
         int conflicts = 0;
-        for (int biome = 0; biome < seedOf.length; biome++) {
-            conflicts += ownConflicts(biome, seedOf[biome]);
-            for (int other = biome + 1; other < seedOf.length; other++) {
-                conflicts += pairConflict(biome, seedOf[biome], other, seedOf[other]) ? 1 : 0;
+        for (int region = 0; region < seedOf.length; region++) {
+            conflicts += ownConflicts(region, seedOf[region]);
+            for (int other = region + 1; other < seedOf.length; other++) {
+                conflicts += pairConflict(region, seedOf[region], other, seedOf[other]) ? 1 : 0;
             }
         }
         return conflicts;
     }
 
-    private int conflictsOf(int biome, int cell) {
-        int conflicts = ownConflicts(biome, cell);
+    private int conflictsOf(int region, int cell) {
+        int conflicts = ownConflicts(region, cell);
         for (int other = 0; other < seedOf.length; other++) {
-            conflicts += other != biome && pairConflict(biome, cell, other, seedOf[other]) ? 1 : 0;
+            conflicts += other != region && pairConflict(region, cell, other, seedOf[other]) ? 1 : 0;
         }
         return conflicts;
     }
 
-    private boolean pairConflict(int biome, int cell, int other, int otherCell) {
+    private boolean pairConflict(int region, int cell, int other, int otherCell) {
         int distance = lattice.distance(cell, otherCell);
-        double reach = discRadius[biome] + discRadius[other];
-        return distance < SPACING * reach || (!partition.legal(biome, other) && distance < reach + BUFFER + 1);
+        double reach = discRadius[region] + discRadius[other];
+        return distance < SPACING * reach || (!partition.compatible(region, other) && distance < reach + BUFFER + 1);
     }
 
     /** Rim and requirement conflicts of one seed. */
-    private int ownConflicts(int biome, int cell) {
-        int conflicts = !partition.borderLegal(biome) && lattice.distanceFromOutside(cell) <= discRadius[biome] + 1 ? 1 : 0;
+    private int ownConflicts(int region, int cell) {
+        int biome = partition.biomeOf(region);
+        int conflicts = !partition.borderLegal(biome) && lattice.distanceFromOutside(cell) <= discRadius[region] + 1 ? 1 : 0;
         for (Requirement requirement : partition.graph().graph().node(partition.biome(biome)).requirements()) {
-            conflicts += requirementMet(biome, cell, requirement) ? 0 : 1;
+            conflicts += requirementMet(region, cell, requirement) ? 0 : 1;
         }
         return conflicts;
     }
 
-    private boolean requirementMet(int biome, int cell, Requirement requirement) {
+    private boolean requirementMet(int region, int cell, Requirement requirement) {
         for (BiomeId alternative : requirement.alternatives()) {
-            if (alternative.equals(BiomeGraph.BORDER) ? lattice.distanceFromOutside(cell) <= discRadius[biome] + CONTACT_REACH
-                : withinReach(biome, cell, partition.indexOf(alternative))) {
+            if (alternative.equals(BiomeGraph.BORDER) ? lattice.distanceFromOutside(cell) <= discRadius[region] + CONTACT_REACH
+                : anyWithinReach(region, cell, partition.indexOf(alternative))) {
                 return true;
             }
         }
         return false;
     }
 
-    private boolean withinReach(int biome, int cell, int other) {
-        return lattice.distance(cell, seedOf[other]) <= discRadius[biome] + discRadius[other] + CONTACT_REACH;
+    private boolean anyWithinReach(int region, int cell, int biome) {
+        for (int other = 0; other < seedOf.length; other++) {
+            if (partition.biomeOf(other) == biome
+                && lattice.distance(cell, seedOf[other]) <= discRadius[region] + discRadius[other] + CONTACT_REACH) {
+                return true;
+            }
+        }
+        return false;
     }
 }

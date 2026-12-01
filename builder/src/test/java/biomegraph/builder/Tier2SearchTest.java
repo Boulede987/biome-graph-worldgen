@@ -25,7 +25,7 @@ class Tier2SearchTest {
 
     @Test
     void theWitnessSeedDoesNotDependOnTheThreadCount() {
-        HexGraph graph = HexGraph.of(SeedPlacementTest.CHAIN);
+        HexGraph graph = HexGraph.of(BuilderFixtures.CHAIN);
 
         Witness alone = assertInstanceOf(Witness.class, search(graph, 1, GENEROUS_WALL_SECONDS));
         Witness parallel = assertInstanceOf(Witness.class, search(graph, MOST_THREADS, GENEROUS_WALL_SECONDS));
@@ -40,6 +40,6 @@ class Tier2SearchTest {
     }
 
     private static Tier2Outcome search(HexGraph graph, int threads, double wallSeconds) {
-        return new Tier2Search().search(graph, RADIUS, new SearchSettings(threads, wallSeconds, WorldBuilderTest.SMALL_MAP_BUDGET));
+        return new Tier2Search().search(graph, RADIUS, new SearchSettings(threads, wallSeconds, BuilderFixtures.ONE_REGION_PER_BIOME));
     }
 }

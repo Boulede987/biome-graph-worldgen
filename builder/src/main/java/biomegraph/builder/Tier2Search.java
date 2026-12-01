@@ -36,7 +36,7 @@ public final class Tier2Search {
         ExecutorService pool = Executors.newFixedThreadPool(settings.threads());
         List<Future<?>> workers = new ArrayList<>();
         for (int thread = 0; thread < settings.threads(); thread++) {
-            workers.add(pool.submit(() -> buildSeedsInOrder(graph, lattice, settings.budget(), nextSeed, bestSeed, tried, witnesses)));
+            workers.add(pool.submit(() -> buildSeedsInOrder(graph, lattice, settings.buildSettings(), nextSeed, bestSeed, tried, witnesses)));
         }
         pool.shutdown();
         awaitWithinCap(pool, settings.wallSeconds());
@@ -45,12 +45,12 @@ public final class Tier2Search {
         return best == NO_SEED ? new NoWitness(tried.get()) : new Witness(best, witnesses.get(best));
     }
 
-    private static void buildSeedsInOrder(HexGraph graph, HexLattice lattice, BuildBudget budget, AtomicLong nextSeed,
+    private static void buildSeedsInOrder(HexGraph graph, HexLattice lattice, BuildSettings buildSettings, AtomicLong nextSeed,
                                           AtomicLong bestSeed, AtomicLong tried, Map<Long, WorldLayout> witnesses) {
         WorldBuilder builder = new WorldBuilder();
         long seed = nextSeed.getAndIncrement();
         while (seed < bestSeed.get() && !Thread.currentThread().isInterrupted()) {
-            BuildResult result = builder.build(graph, lattice, seed, budget);
+            BuildResult result = builder.build(graph, lattice, seed, buildSettings);
             if (Thread.currentThread().isInterrupted()) {
                 return;
             }

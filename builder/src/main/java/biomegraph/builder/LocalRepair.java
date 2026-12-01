@@ -44,31 +44,43 @@ public final class LocalRepair {
     /** Picks a random cell and its best move; applies it if annealing accepts; returns the cost change. */
     private long tryMove(double temperature) {
         int cell = random.nextInt(lattice.cellCount());
-        int current = partition.biomeAt(cell);
+        int current = partition.regionAt(cell);
         if (current != Partition.UNCLAIMED && !removable(cell, current)) {
             return 0;
         }
-        int bestBiome = Partition.UNCLAIMED;
-        long bestDelta = Long.MAX_VALUE;
-        for (int neighbour : lattice.neighbours(cell)) {
-            int candidate = partition.biomeAt(neighbour);
-            if (candidate == Partition.UNCLAIMED || candidate == current || !partition.deepEnough(cell, candidate)) {
-                continue;
-            }
-            long delta = DefectCost.delta(partition, cell, candidate);
-            if (delta < bestDelta || (delta == bestDelta && random.nextBoolean())) {
-                bestBiome = candidate;
-                bestDelta = delta;
-            }
-        }
-        if (bestBiome == Partition.UNCLAIMED || !accepted(bestDelta, temperature)) {
+        Move best = bestMove(cell, current);
+        if (best.region() == Partition.UNCLAIMED || !accepted(best.delta(), temperature)) {
             return 0;
         }
         if (current != Partition.UNCLAIMED) {
             partition.clear(cell);
         }
-        partition.assign(cell, bestBiome);
-        return bestDelta;
+        partition.assign(cell, best.region());
+        return best.delta();
+    }
+
+    private record Move(int region, long delta) {
+    }
+
+    /** Cheapest neighbouring region the cell could join; ties at random; region UNCLAIMED when none. */
+    private Move bestMove(int cell, int current) {
+        Move best = new Move(Partition.UNCLAIMED, Long.MAX_VALUE);
+        for (int neighbour : lattice.neighbours(cell)) {
+            int candidate = partition.regionAt(neighbour);
+            if (isCandidate(cell, current, candidate)) {
+                best = better(best, new Move(candidate, DefectCost.delta(partition, cell, candidate)));
+            }
+        }
+        return best;
+    }
+
+    private boolean isCandidate(int cell, int current, int candidate) {
+        return candidate != Partition.UNCLAIMED && candidate != current && partition.deepEnough(cell, partition.biomeOf(candidate));
+    }
+
+    private Move better(Move best, Move challenger) {
+        boolean wins = challenger.delta() < best.delta() || (challenger.delta() == best.delta() && random.nextBoolean());
+        return wins ? challenger : best;
     }
 
     private boolean accepted(long delta, double temperature) {
@@ -76,22 +88,22 @@ public final class LocalRepair {
     }
 
     /** The cell can leave its region: the region keeps another cell and stays in one piece. */
-    private boolean removable(int cell, int biome) {
-        if (partition.size(biome) <= 1) {
+    private boolean removable(int cell, int region) {
+        if (partition.size(region) <= 1) {
             return false;
         }
         int start = Partition.UNCLAIMED;
         int sameNeighbours = 0;
         for (int neighbour : lattice.neighbours(cell)) {
-            if (partition.biomeAt(neighbour) == biome) {
+            if (partition.regionAt(neighbour) == region) {
                 start = neighbour;
                 sameNeighbours++;
             }
         }
-        return sameNeighbours <= 1 || reachableWithout(cell, biome, start) == partition.size(biome) - 1;
+        return sameNeighbours <= 1 || reachableWithout(cell, region, start) == partition.size(region) - 1;
     }
 
-    private int reachableWithout(int removed, int biome, int start) {
+    private int reachableWithout(int removed, int region, int start) {
         boolean[] seen = new boolean[lattice.cellCount()];
         seen[removed] = true;
         seen[start] = true;
@@ -100,7 +112,7 @@ public final class LocalRepair {
         int reached = 1;
         while (!frontier.isEmpty()) {
             for (int neighbour : lattice.neighbours(frontier.removeFirst())) {
-                if (!seen[neighbour] && partition.biomeAt(neighbour) == biome) {
+                if (!seen[neighbour] && partition.regionAt(neighbour) == region) {
                     seen[neighbour] = true;
                     frontier.add(neighbour);
                     reached++;

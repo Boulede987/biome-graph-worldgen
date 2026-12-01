@@ -12,9 +12,9 @@ import biomegraph.layout.ShapeLimits;
 
 /**
  * Weighted count of everything still wrong in a partition: unclaimed cells, illegal contacts,
- * size gaps, shape excess, thin cells and unmet requirements. Zero means the validator's rules
- * hold, given that regions stay connected. Read from Partition's counters, so a move's delta only
- * re-reads the biomes it touches.
+ * and per region its size gap, shape excess, thin cells and unmet requirements. Zero means the
+ * validator's rules hold, given that regions stay connected. Read from Partition's counters, so a
+ * move's delta only re-reads the regions it touches.
  */
 public final class DefectCost {
 
@@ -30,54 +30,54 @@ public final class DefectCost {
 
     public static long total(Partition partition) {
         long cost = globalCost(partition);
-        for (int biome = 0; biome < partition.biomeCount(); biome++) {
-            cost += biomeCost(partition, biome);
+        for (int region = 0; region < partition.regionCount(); region++) {
+            cost += regionCost(partition, region);
         }
         return cost;
     }
 
-    /** Change in {@link #total} if the cell held the biome; the partition is left as it was. */
-    public static long delta(Partition partition, int cell, int biome) {
-        int previous = partition.biomeAt(cell);
-        if (previous == biome) {
+    /** Change in {@link #total} if the cell held the region; the partition is left as it was. */
+    public static long delta(Partition partition, int cell, int region) {
+        int previous = partition.regionAt(cell);
+        if (previous == region) {
             return 0;
         }
-        Set<Integer> touched = touchedBiomes(partition, cell, previous, biome);
+        Set<Integer> touched = touchedRegions(partition, cell, previous, region);
         long before = localCost(partition, touched);
-        setBiome(partition, cell, biome);
+        setRegion(partition, cell, region);
         long after = localCost(partition, touched);
-        setBiome(partition, cell, previous);
+        setRegion(partition, cell, previous);
         return after - before;
     }
 
-    private static Set<Integer> touchedBiomes(Partition partition, int cell, int previous, int biome) {
+    private static Set<Integer> touchedRegions(Partition partition, int cell, int previous, int region) {
         Set<Integer> touched = new TreeSet<>();
-        touched.add(biome);
+        touched.add(region);
         if (previous != Partition.UNCLAIMED) {
             touched.add(previous);
         }
         for (int neighbour : partition.lattice().neighbours(cell)) {
-            if (partition.biomeAt(neighbour) != Partition.UNCLAIMED) {
-                touched.add(partition.biomeAt(neighbour));
+            if (partition.regionAt(neighbour) != Partition.UNCLAIMED) {
+                touched.add(partition.regionAt(neighbour));
             }
         }
         return touched;
     }
 
-    private static long localCost(Partition partition, Set<Integer> biomes) {
+    private static long localCost(Partition partition, Set<Integer> regions) {
         long cost = globalCost(partition);
-        for (int biome : biomes) {
-            cost += biomeCost(partition, biome);
+        for (int region : regions) {
+            cost += regionCost(partition, region);
         }
         return cost;
     }
 
-    private static void setBiome(Partition partition, int cell, int biome) {
-        if (partition.biomeAt(cell) != Partition.UNCLAIMED) {
+    private static void setRegion(Partition partition, int cell, int region) {
+        if (partition.regionAt(cell) != Partition.UNCLAIMED) {
             partition.clear(cell);
         }
-        if (biome != Partition.UNCLAIMED) {
-            partition.assign(cell, biome);
+        if (region != Partition.UNCLAIMED) {
+            partition.assign(cell, region);
         }
     }
 
@@ -85,34 +85,51 @@ public final class DefectCost {
         return UNCLAIMED_WEIGHT * partition.unclaimedCount() + ILLEGAL_CONTACT_WEIGHT * partition.illegalContacts();
     }
 
-    private static long biomeCost(Partition partition, int biome) {
-        BiomeNode node = partition.graph().graph().node(partition.biome(biome));
-        HexCountRange range = partition.graph().hexCount(node.id());
-        int size = partition.size(biome);
-        long cost = SIZE_GAP_WEIGHT * (Math.max(0, Math.max(1, range.min()) - size) + Math.max(0, size - range.max()));
+    private static long regionCost(Partition partition, int region) {
+        BiomeNode node = partition.graph().graph().node(partition.biome(partition.biomeOf(region)));
+        return sizeGapCost(partition, region) + shapeCost(partition, region, node) + requirementCost(partition, region, node);
+    }
+
+    private static long sizeGapCost(Partition partition, int region) {
+        HexCountRange range = partition.hexCount(region);
+        int size = partition.size(region);
+        return SIZE_GAP_WEIGHT * (Math.max(0, Math.max(1, range.min()) - size) + Math.max(0, size - range.max()));
+    }
+
+    /** An empty region has no outline; its absence is already a size gap. */
+    private static long shapeCost(Partition partition, int region, BiomeNode node) {
+        int size = partition.size(region);
         if (size == 0) {
-            return cost + UNMET_REQUIREMENT_WEIGHT * node.requirements().size();
+            return 0;
         }
-        int perimeter = ShapeLimits.perimeter(size, partition.internalEdges(biome));
-        cost += PERIMETER_EXCESS_WEIGHT * ShapeLimits.perimeterExcess(node.shape(), size, perimeter);
-        if (ShapeLimits.needsNeighbourRule(node.shape(), range)) {
-            cost += THIN_CELL_WEIGHT * partition.thinCells(biome);
-        }
-        for (Requirement requirement : node.requirements()) {
-            cost += met(partition, biome, requirement) ? 0 : UNMET_REQUIREMENT_WEIGHT;
+        int perimeter = ShapeLimits.perimeter(size, partition.internalEdges(region));
+        long cost = PERIMETER_EXCESS_WEIGHT * ShapeLimits.perimeterExcess(node.shape(), size, perimeter);
+        if (ShapeLimits.needsNeighbourRule(node.shape(), partition.hexCount(region))) {
+            cost += THIN_CELL_WEIGHT * partition.thinCells(region);
         }
         return cost;
     }
 
-    private static boolean met(Partition partition, int biome, Requirement requirement) {
+    private static long requirementCost(Partition partition, int region, BiomeNode node) {
+        long cost = 0;
+        for (Requirement requirement : node.requirements()) {
+            cost += met(partition, region, requirement) ? 0 : UNMET_REQUIREMENT_WEIGHT;
+        }
+        return cost;
+    }
+
+    private static boolean met(Partition partition, int region, Requirement requirement) {
         for (BiomeId alternative : requirement.alternatives()) {
-            boolean touches = alternative.equals(BiomeGraph.BORDER)
-                ? partition.rimCells(biome) > 0
-                : partition.contacts(biome, partition.indexOf(alternative)) > 0;
-            if (touches) {
+            if (touches(partition, region, alternative)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private static boolean touches(Partition partition, int region, BiomeId alternative) {
+        return alternative.equals(BiomeGraph.BORDER)
+            ? partition.rimCells(region) > 0
+            : partition.biomeContacts(region, partition.indexOf(alternative)) > 0;
     }
 }

@@ -59,6 +59,23 @@ class LocalRepairTest {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void repairWithCopiesNeverEmptiesOrSplitsARegionAndKeepsTheCountersExact(long seed) {
+        HexLattice lattice = HexLattice.of(BuilderFixtures.TRIO_RADIUS);
+        SplittableRandom random = new SplittableRandom(seed);
+        Partition partition = Partitions.withCopies(HexGraph.of(BuilderFixtures.TRIO), lattice, BuilderFixtures.TRIO_COPY_FILL, random);
+        SeedPlacement.place(partition, random, PLACEMENT_STEPS);
+        RegionGrowth.grow(partition, random);
+
+        LocalRepair.repair(partition, random, REPAIR_STEPS);
+
+        for (int region = 0; region < partition.regionCount(); region++) {
+            assertEquals(1, Regions.count(partition, region), "region " + region + " is empty or split");
+        }
+        assertEquals(Recount.of(partition, lattice), Recount.fromCounters(partition));
+    }
+
     @Test
     void repairClaimsAPlantedUnclaimedCell() {
         Partition partition = validIsland();
@@ -88,7 +105,7 @@ class LocalRepairTest {
     }
 
     private static Partition grownChain(long seed) {
-        Partition partition = new Partition(HexGraph.of(SeedPlacementTest.CHAIN), HexLattice.of(CHAIN_RADIUS));
+        Partition partition = Partitions.onePerBiome(HexGraph.of(BuilderFixtures.CHAIN), HexLattice.of(CHAIN_RADIUS));
         SplittableRandom random = new SplittableRandom(seed);
         SeedPlacement.place(partition, random, PLACEMENT_STEPS);
         RegionGrowth.grow(partition, random);
@@ -97,7 +114,7 @@ class LocalRepairTest {
 
     private static Partition validIsland() {
         HexLattice lattice = HexLattice.of(ISLAND_RADIUS);
-        Partition partition = new Partition(HexGraph.of(ISLAND), lattice);
+        Partition partition = Partitions.onePerBiome(HexGraph.of(ISLAND), lattice);
         for (int cell = 0; cell < lattice.cellCount(); cell++) {
             partition.assign(cell, partition.indexOf(lattice.outsideEdgeCount(cell) > 0 ? SEA : LAND));
         }

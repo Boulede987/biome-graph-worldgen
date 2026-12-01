@@ -9,24 +9,24 @@ import biomegraph.layout.ShapeLimits;
 
 /** Every Partition counter, either recounted from scratch over the cells or read from the counters. */
 record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> thinCells, List<Integer> rimCells,
-               List<Integer> contacts, int illegalContacts, int unclaimed) {
+               List<Integer> biomeContacts, int illegalContacts, int unclaimed) {
 
     static Recount fromCounters(Partition partition) {
         List<Integer> sizes = new ArrayList<>();
         List<Integer> internalEdges = new ArrayList<>();
         List<Integer> thinCells = new ArrayList<>();
         List<Integer> rimCells = new ArrayList<>();
-        List<Integer> contacts = new ArrayList<>();
-        for (int biome = 0; biome < partition.biomeCount(); biome++) {
-            sizes.add(partition.size(biome));
-            internalEdges.add(partition.internalEdges(biome));
-            thinCells.add(partition.thinCells(biome));
-            rimCells.add(partition.rimCells(biome));
-            for (int other = 0; other < partition.biomeCount(); other++) {
-                contacts.add(partition.contacts(biome, other));
+        List<Integer> biomeContacts = new ArrayList<>();
+        for (int region = 0; region < partition.regionCount(); region++) {
+            sizes.add(partition.size(region));
+            internalEdges.add(partition.internalEdges(region));
+            thinCells.add(partition.thinCells(region));
+            rimCells.add(partition.rimCells(region));
+            for (int biome = 0; biome < partition.biomeCount(); biome++) {
+                biomeContacts.add(partition.biomeContacts(region, biome));
             }
         }
-        return new Recount(sizes, internalEdges, thinCells, rimCells, contacts, partition.illegalContacts(), partition.unclaimedCount());
+        return new Recount(sizes, internalEdges, thinCells, rimCells, biomeContacts, partition.illegalContacts(), partition.unclaimedCount());
     }
 
     static Recount of(Partition partition, HexLattice lattice) {
@@ -47,7 +47,7 @@ record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> t
         private final int[] internalEdges;
         private final int[] thinCells;
         private final int[] rimCells;
-        private final int[][] contacts;
+        private final int[][] biomeContacts;
         private int illegal;
         private int unclaimed;
 
@@ -55,52 +55,55 @@ record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> t
             this.partition = partition;
             this.lattice = lattice;
             this.graph = partition.graph().graph();
-            int biomes = partition.biomeCount();
-            this.sizes = new int[biomes];
-            this.internalEdges = new int[biomes];
-            this.thinCells = new int[biomes];
-            this.rimCells = new int[biomes];
-            this.contacts = new int[biomes][biomes];
+            int regions = partition.regionCount();
+            this.sizes = new int[regions];
+            this.internalEdges = new int[regions];
+            this.thinCells = new int[regions];
+            this.rimCells = new int[regions];
+            this.biomeContacts = new int[regions][partition.biomeCount()];
         }
 
         void countCell(int cell) {
-            int biome = partition.biomeAt(cell);
-            if (biome == Partition.UNCLAIMED) {
+            int region = partition.regionAt(cell);
+            if (region == Partition.UNCLAIMED) {
                 unclaimed++;
                 return;
             }
-            sizes[biome]++;
+            sizes[region]++;
             boolean onRim = lattice.outsideEdgeCount(cell) > 0;
-            rimCells[biome] += onRim ? 1 : 0;
-            illegal += onRim && !graph.borderNeighbours().contains(partition.biome(biome)) ? 1 : 0;
+            rimCells[region] += onRim ? 1 : 0;
+            illegal += onRim && !graph.borderNeighbours().contains(partition.biome(partition.biomeOf(region))) ? 1 : 0;
             int same = 0;
             for (int neighbour : lattice.neighbours(cell)) {
-                same += countNeighbour(cell, biome, neighbour);
+                same += countNeighbour(cell, region, neighbour);
             }
-            thinCells[biome] += same < ShapeLimits.SAME_REGION_NEIGHBOURS ? 1 : 0;
+            thinCells[region] += same < ShapeLimits.SAME_REGION_NEIGHBOURS ? 1 : 0;
         }
 
-        /** Counts each pair once, from its lower cell; returns 1 when the neighbour is in the same biome. */
-        private int countNeighbour(int cell, int biome, int neighbour) {
-            int other = partition.biomeAt(neighbour);
+        /** Counts each pair once, from its lower cell; returns 1 when the neighbour is in the same region. */
+        private int countNeighbour(int cell, int region, int neighbour) {
+            int other = partition.regionAt(neighbour);
             if (other == Partition.UNCLAIMED) {
                 return 0;
             }
-            if (other == biome) {
-                internalEdges[biome] += cell < neighbour ? 1 : 0;
+            if (other == region) {
+                internalEdges[region] += cell < neighbour ? 1 : 0;
                 return 1;
             }
             if (cell < neighbour) {
-                contacts[biome][other]++;
-                contacts[other][biome]++;
-                illegal += graph.allowedNeighbours(partition.biome(biome)).contains(partition.biome(other)) ? 0 : 1;
+                int biome = partition.biomeOf(region);
+                int otherBiome = partition.biomeOf(other);
+                biomeContacts[region][otherBiome]++;
+                biomeContacts[other][biome]++;
+                boolean allowed = biome != otherBiome && graph.allowedNeighbours(partition.biome(biome)).contains(partition.biome(otherBiome));
+                illegal += allowed ? 0 : 1;
             }
             return 0;
         }
 
         Recount toRecount() {
             List<Integer> flatContacts = new ArrayList<>();
-            for (int[] row : contacts) {
+            for (int[] row : biomeContacts) {
                 flatContacts.addAll(asList(row));
             }
             return new Recount(asList(sizes), asList(internalEdges), asList(thinCells), asList(rimCells), flatContacts, illegal, unclaimed);

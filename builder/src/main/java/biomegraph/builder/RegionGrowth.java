@@ -10,9 +10,10 @@ import biomegraph.hex.HexLattice;
 
 /**
  * Stage 2: regions grow from their seeds, first toward their target size, then toward their
- * maximum while cells stay unclaimed. A region takes only an unclaimed neighbour cell that is deep
- * enough, on the rim only for border biomes, and whose claimed neighbours may all touch it, so
- * growth adds no illegal contact and every region stays in one piece.
+ * biome's maximum while cells stay unclaimed. A region takes only an unclaimed neighbour cell that
+ * is deep enough, on the rim only for border biomes, and whose claimed neighbours may all touch it
+ * (no forbidden biome pair, no other copy of its biome), so growth adds no illegal contact and
+ * every region stays in one piece.
  */
 public final class RegionGrowth {
 
@@ -25,26 +26,26 @@ public final class RegionGrowth {
         this.partition = partition;
         this.lattice = partition.lattice();
         this.random = random;
-        for (int biome = 0; biome < partition.biomeCount(); biome++) {
+        for (int region = 0; region < partition.regionCount(); region++) {
             frontiers.add(new LinkedHashSet<>());
         }
         for (int cell = 0; cell < lattice.cellCount(); cell++) {
-            if (partition.biomeAt(cell) != Partition.UNCLAIMED) {
-                addNeighboursToFrontier(cell, partition.biomeAt(cell));
+            if (partition.regionAt(cell) != Partition.UNCLAIMED) {
+                addNeighboursToFrontier(cell, partition.regionAt(cell));
             }
         }
     }
 
     public static void grow(Partition partition, SplittableRandom random) {
         RegionGrowth growth = new RegionGrowth(partition, random);
-        growth.growTo(SizeTargets.of(partition.graph(), partition.lattice().cellCount()));
+        growth.growTo(partition.plan().targetByRegion().stream().mapToInt(Integer::intValue).toArray());
         growth.growTo(maxima(partition));
     }
 
     private static int[] maxima(Partition partition) {
-        int[] maxima = new int[partition.biomeCount()];
-        for (int biome = 0; biome < maxima.length; biome++) {
-            maxima[biome] = partition.graph().hexCount(partition.biome(biome)).max();
+        int[] maxima = new int[partition.regionCount()];
+        for (int region = 0; region < maxima.length; region++) {
+            maxima[region] = partition.hexCount(region).max();
         }
         return maxima;
     }
@@ -59,74 +60,79 @@ public final class RegionGrowth {
     /** The region furthest below its limit, relative to the limit, that can still take a cell takes one. */
     private boolean claimOne(int[] limits) {
         List<Integer> byDeficit = new ArrayList<>();
-        for (int biome = 0; biome < limits.length; biome++) {
-            if (partition.size(biome) < limits[biome]) {
-                byDeficit.add(biome);
+        for (int region = 0; region < limits.length; region++) {
+            if (partition.size(region) < limits[region]) {
+                byDeficit.add(region);
             }
         }
-        byDeficit.sort(Comparator.comparingDouble((Integer biome) -> (double) partition.size(biome) / limits[biome]).thenComparingInt(biome -> biome));
-        for (int biome : byDeficit) {
-            int cell = bestCandidate(biome);
+        byDeficit.sort(Comparator.comparingDouble((Integer region) -> fillRatio(region, limits)).thenComparingInt(region -> region));
+        for (int region : byDeficit) {
+            int cell = bestCandidate(region);
             if (cell != Partition.UNCLAIMED) {
-                claim(cell, biome);
+                claim(cell, region);
                 return true;
             }
         }
         return false;
     }
 
+    private double fillRatio(int region, int[] limits) {
+        return (double) partition.size(region) / limits[region];
+    }
+
     /** Candidate with the most neighbours already in the region, which keeps regions compact; ties at random. */
-    private int bestCandidate(int biome) {
+    private int bestCandidate(int region) {
         int best = Partition.UNCLAIMED;
-        int bestSame = -1;
+        int bestNeighbours = -1;
         int ties = 0;
-        for (int cell : frontiers.get(biome)) {
-            if (!canTake(cell, biome)) {
+        for (int cell : frontiers.get(region)) {
+            if (!canTake(cell, region)) {
                 continue;
             }
-            int same = neighboursHolding(cell, biome);
-            if (same > bestSame) {
+            int neighboursInRegion = neighboursHolding(cell, region);
+            if (neighboursInRegion > bestNeighbours) {
                 best = cell;
-                bestSame = same;
+                bestNeighbours = neighboursInRegion;
                 ties = 1;
-            } else if (same == bestSame && random.nextInt(++ties) == 0) {
+            } else if (neighboursInRegion == bestNeighbours && random.nextInt(++ties) == 0) {
                 best = cell;
             }
         }
         return best;
     }
 
-    private boolean canTake(int cell, int biome) {
+    private boolean canTake(int cell, int region) {
+        int biome = partition.biomeOf(region);
         if (!partition.deepEnough(cell, biome) || (lattice.outsideEdgeCount(cell) > 0 && !partition.borderLegal(biome))) {
             return false;
         }
         for (int neighbour : lattice.neighbours(cell)) {
-            int other = partition.biomeAt(neighbour);
-            if (other != Partition.UNCLAIMED && !partition.legal(biome, other)) {
+            int other = partition.regionAt(neighbour);
+            if (other != Partition.UNCLAIMED && !partition.compatible(region, other)) {
                 return false;
             }
         }
         return true;
     }
 
-    private int neighboursHolding(int cell, int biome) {
+    private int neighboursHolding(int cell, int region) {
         int count = 0;
         for (int neighbour : lattice.neighbours(cell)) {
-            count += partition.biomeAt(neighbour) == biome ? 1 : 0;
+            count += partition.regionAt(neighbour) == region ? 1 : 0;
         }
         return count;
     }
 
-    private void claim(int cell, int biome) {
-        partition.assign(cell, biome);
+    private void claim(int cell, int region) {
+        partition.assign(cell, region);
         frontiers.forEach(frontier -> frontier.remove(cell));
-        addNeighboursToFrontier(cell, biome);
+        addNeighboursToFrontier(cell, region);
     }
 
-    private void addNeighboursToFrontier(int cell, int biome) {
+    private void addNeighboursToFrontier(int cell, int region) {
         for (int neighbour : lattice.neighbours(cell)) {
-            if (partition.biomeAt(neighbour) == Partition.UNCLAIMED) {
-                frontiers.get(biome).add(neighbour);
+            if (partition.regionAt(neighbour) == Partition.UNCLAIMED) {
+                frontiers.get(region).add(neighbour);
             }
         }
     }

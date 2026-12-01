@@ -8,15 +8,18 @@ import java.util.Map;
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
 import biomegraph.graph.BiomeNode;
+import biomegraph.hex.HexCountRange;
 import biomegraph.hex.HexLattice;
 import biomegraph.layout.ShapeLimits;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
 /**
- * Which biome holds each cell, with the counters every stage reads kept current on each assign or
- * clear: region sizes, internal edges, thin cells, contacts between biomes, rim cells and illegal
- * contacts. Biomes are indexed in graph order.
+ * Which region of a {@link RegionPlan} holds each cell, with the counters every stage reads kept
+ * current on each assign or clear: per region its size, internal edges, thin cells, rim cells and
+ * contacts with each biome, plus the illegal contacts. A contact is illegal between biomes that may
+ * not touch and between two copies of one biome, which would merge into one region. Biomes are
+ * indexed in graph order.
  */
 public final class Partition {
 
@@ -30,17 +33,19 @@ public final class Partition {
     private final boolean[][] legal;
     private final boolean[] borderLegal;
     private final boolean[][] deepEnough;
-    private final int[] biomeAt;
+    private final RegionPlan plan;
+    private final int[] biomeOfRegion;
+    private final int[] regionAt;
     private final int[] sameNeighbours;
     private final int[] sizes;
     private final int[] internalEdges;
     private final int[] thinCells;
     private final int[] rimCells;
-    private final int[][] contacts;
+    private final int[][] biomeContacts;
     private int illegalContacts;
     private int unclaimed;
 
-    public Partition(HexGraph graph, HexLattice lattice) {
+    public Partition(HexGraph graph, HexLattice lattice, RegionPlan plan) {
         this.graph = graph;
         this.lattice = lattice;
         this.biomes = graph.biomes().stream().map(BiomeNode::id).toList();
@@ -53,49 +58,54 @@ public final class Partition {
             borderLegal[biome] = graph.graph().borderNeighbours().contains(biomes.get(biome));
         }
         this.deepEnough = deepEnough(graph, lattice, biomes);
-        this.biomeAt = new int[lattice.cellCount()];
-        Arrays.fill(biomeAt, UNCLAIMED);
+        this.plan = plan;
+        this.biomeOfRegion = plan.biomeByRegion().stream().mapToInt(Integer::intValue).toArray();
+        requireKnownBiomes(biomeOfRegion, biomes.size());
+        int regions = biomeOfRegion.length;
+        this.regionAt = new int[lattice.cellCount()];
+        Arrays.fill(regionAt, UNCLAIMED);
         this.sameNeighbours = new int[lattice.cellCount()];
-        this.sizes = new int[biomes.size()];
-        this.internalEdges = new int[biomes.size()];
-        this.thinCells = new int[biomes.size()];
-        this.rimCells = new int[biomes.size()];
-        this.contacts = new int[biomes.size()][biomes.size()];
+        this.sizes = new int[regions];
+        this.internalEdges = new int[regions];
+        this.thinCells = new int[regions];
+        this.rimCells = new int[regions];
+        this.biomeContacts = new int[regions][biomes.size()];
         this.unclaimed = lattice.cellCount();
     }
 
-    public void assign(int cell, int biome) {
-        if (biomeAt[cell] != UNCLAIMED) {
-            throw new IllegalStateException("cell " + cell + " already holds " + biomes.get(biomeAt[cell]) + "; clear it before assigning " + biomes.get(biome));
+    public void assign(int cell, int region) {
+        if (regionAt[cell] != UNCLAIMED) {
+            throw new IllegalStateException("cell " + cell + " already holds region " + regionAt[cell] + " (" + biomes.get(biomeOfRegion[regionAt[cell]])
+                + "); clear it before assigning region " + region + " (" + biomes.get(biomeOfRegion[region]) + ")");
         }
-        biomeAt[cell] = biome;
-        update(cell, biome, 1);
+        regionAt[cell] = region;
+        update(cell, region, 1);
     }
 
     public void clear(int cell) {
-        int biome = biomeAt[cell];
-        if (biome == UNCLAIMED) {
+        int region = regionAt[cell];
+        if (region == UNCLAIMED) {
             throw new IllegalStateException("cell " + cell + " is already unclaimed");
         }
-        update(cell, biome, -1);
-        biomeAt[cell] = UNCLAIMED;
+        update(cell, region, -1);
+        regionAt[cell] = UNCLAIMED;
     }
 
-    /** Adds (+1) or removes (-1) the cell's share of every counter; the cell holds the biome meanwhile. */
-    private void update(int cell, int biome, int sign) {
-        sizes[biome] += sign;
+    /** Adds (+1) or removes (-1) the cell's share of every counter; the cell holds the region meanwhile. */
+    private void update(int cell, int region, int sign) {
+        sizes[region] += sign;
         unclaimed -= sign;
         boolean onRim = lattice.outsideEdgeCount(cell) > 0;
-        rimCells[biome] += onRim ? sign : 0;
-        illegalContacts += onRim && !borderLegal[biome] ? sign : 0;
+        rimCells[region] += onRim ? sign : 0;
+        illegalContacts += onRim && !borderLegal[biomeOfRegion[region]] ? sign : 0;
         if (sign < 0) {
-            thinCells[biome] -= thin(cell);
+            thinCells[region] -= thin(cell);
         }
         for (int neighbour : lattice.neighbours(cell)) {
-            updateContact(cell, biome, neighbour, sign);
+            updateContact(cell, region, neighbour, sign);
         }
         if (sign > 0) {
-            thinCells[biome] += thin(cell);
+            thinCells[region] += thin(cell);
         }
     }
 
@@ -103,26 +113,59 @@ public final class Partition {
         return sameNeighbours[cell] < THIN_BELOW ? 1 : 0;
     }
 
-    private void updateContact(int cell, int biome, int neighbour, int sign) {
-        int other = biomeAt[neighbour];
-        if (other == UNCLAIMED) {
+    private void updateContact(int cell, int region, int neighbour, int sign) {
+        int otherRegion = regionAt[neighbour];
+        if (otherRegion == UNCLAIMED) {
             return;
         }
-        if (other == biome) {
-            internalEdges[biome] += sign;
-            thinCells[biome] -= thin(neighbour);
+        if (otherRegion == region) {
+            internalEdges[region] += sign;
+            thinCells[region] -= thin(neighbour);
             sameNeighbours[neighbour] += sign;
-            thinCells[biome] += thin(neighbour);
+            thinCells[region] += thin(neighbour);
             sameNeighbours[cell] += sign;
             return;
         }
-        contacts[biome][other] += sign;
-        contacts[other][biome] += sign;
-        illegalContacts += legal[biome][other] ? 0 : sign;
+        biomeContacts[region][biomeOfRegion[otherRegion]] += sign;
+        biomeContacts[otherRegion][biomeOfRegion[region]] += sign;
+        illegalContacts += compatible(region, otherRegion) ? 0 : sign;
     }
 
+    public int regionAt(int cell) {
+        return regionAt[cell];
+    }
+
+    /** Biome of the region holding the cell, or {@link #UNCLAIMED}. */
     public int biomeAt(int cell) {
-        return biomeAt[cell];
+        int region = regionAt[cell];
+        return region == UNCLAIMED ? UNCLAIMED : biomeOfRegion[region];
+    }
+
+    public RegionPlan plan() {
+        return plan;
+    }
+
+    public int regionCount() {
+        return biomeOfRegion.length;
+    }
+
+    public int biomeOf(int region) {
+        return biomeOfRegion[region];
+    }
+
+    /** Size limits of the region's biome. */
+    public HexCountRange hexCount(int region) {
+        return graph.hexCount(biomes.get(biomeOfRegion[region]));
+    }
+
+    /** Whether two regions may share an edge: the same region, or different biomes that may touch. */
+    public boolean compatible(int region, int otherRegion) {
+        if (region == otherRegion) {
+            return true;
+        }
+        int biome = biomeOfRegion[region];
+        int other = biomeOfRegion[otherRegion];
+        return biome != other && legal[biome][other];
     }
 
     public int biomeCount() {
@@ -162,28 +205,29 @@ public final class Partition {
         return deepEnough[cell][biome];
     }
 
-    public int size(int biome) {
-        return sizes[biome];
+    public int size(int region) {
+        return sizes[region];
     }
 
-    public int internalEdges(int biome) {
-        return internalEdges[biome];
+    public int internalEdges(int region) {
+        return internalEdges[region];
     }
 
-    /** Claimed cells of the biome with fewer than two same-biome neighbours. */
-    public int thinCells(int biome) {
-        return thinCells[biome];
+    /** Claimed cells of the region with fewer than two neighbours in the same region. */
+    public int thinCells(int region) {
+        return thinCells[region];
     }
 
-    public int rimCells(int biome) {
-        return rimCells[biome];
+    public int rimCells(int region) {
+        return rimCells[region];
     }
 
-    public int contacts(int biome, int other) {
-        return contacts[biome][other];
+    /** Edges between the region and cells of the biome held by other regions. */
+    public int biomeContacts(int region, int biome) {
+        return biomeContacts[region][biome];
     }
 
-    /** Neighbouring claimed cells whose biomes may not touch, plus rim cells of non-border biomes. */
+    /** Neighbouring claimed cells of regions that may not touch, plus rim cells of non-border biomes. */
     public int illegalContacts() {
         return illegalContacts;
     }
@@ -196,7 +240,15 @@ public final class Partition {
         if (unclaimed > 0) {
             throw new IllegalStateException(unclaimed + " cells are still unclaimed");
         }
-        return new WorldLayout(lattice.radius(), Arrays.stream(biomeAt).mapToObj(biomes::get).toList());
+        return new WorldLayout(lattice.radius(), Arrays.stream(regionAt).mapToObj(region -> biomes.get(biomeOfRegion[region])).toList());
+    }
+
+    private static void requireKnownBiomes(int[] biomeOfRegion, int biomeCount) {
+        for (int region = 0; region < biomeOfRegion.length; region++) {
+            if (biomeOfRegion[region] < 0 || biomeOfRegion[region] >= biomeCount) {
+                throw new IllegalArgumentException("region " + region + " holds biome index " + biomeOfRegion[region] + ", the graph has " + biomeCount + " biomes");
+            }
+        }
     }
 
     private static boolean[][] legalPairs(BiomeGraph graph, List<BiomeId> biomes) {

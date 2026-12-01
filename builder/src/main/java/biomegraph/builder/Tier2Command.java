@@ -33,7 +33,7 @@ public final class Tier2Command {
         int threads = arguments.length > 2 ? Integer.parseInt(arguments[2]) : DEFAULT_THREADS;
         double wallSeconds = arguments.length > 3 ? Double.parseDouble(arguments[3]) : DEFAULT_WALL_SECONDS;
         long start = System.nanoTime();
-        Tier2Outcome outcome = new Tier2Search().search(HexGraph.of(graph), radius, new SearchSettings(threads, wallSeconds, BuildBudget.EDITOR_CHECK));
+        Tier2Outcome outcome = new Tier2Search().search(HexGraph.of(graph), radius, new SearchSettings(threads, wallSeconds, BuildSettings.EDITOR_CHECK));
         double seconds = (System.nanoTime() - start) / 1e9;
         String verdict = switch (outcome) {
             case Witness witness -> "WORLD FOUND, seed " + witness.seed() + ", layout " + LayoutHash.of(witness.layout());

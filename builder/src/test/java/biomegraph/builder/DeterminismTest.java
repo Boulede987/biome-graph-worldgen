@@ -24,8 +24,8 @@ class DeterminismTest {
 
     @Test
     void theSameSeedBuildsTheSameWorldInSeparateJvms(@TempDir Path folder) throws Exception {
-        Path graphFile = folder.resolve("chain.json");
-        GraphWriter.write(SeedPlacementTest.CHAIN, graphFile);
+        Path graphFile = folder.resolve("trio.json");
+        GraphWriter.write(BuilderFixtures.TRIO, graphFile);
 
         List<String> first = builtHashes(runBuildCommand(graphFile));
         List<String> second = builtHashes(runBuildCommand(graphFile));
@@ -38,7 +38,8 @@ class DeterminismTest {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         Process process = new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), BuildCommand.class.getName(),
             graphFile.toString(), RADIUS, SEED_COUNT,
-            Long.toString(WorldBuilderTest.SMALL_MAP_BUDGET.placementSteps()), Long.toString(WorldBuilderTest.SMALL_MAP_BUDGET.repairSteps()))
+            Long.toString(BuilderFixtures.WITH_COPIES.placementSteps()), Long.toString(BuilderFixtures.WITH_COPIES.repairSteps()),
+            Double.toString(BuilderFixtures.WITH_COPIES.copyFill()))
             .redirectErrorStream(true).start();
         String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         assertEquals(0, process.waitFor(), output);

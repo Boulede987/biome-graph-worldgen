@@ -1,7 +1,7 @@
 package biomegraph.builder;
 
-/** Editor check settings: worker threads, the wall-clock cap, and the step budget per seed. */
-public record SearchSettings(int threads, double wallSeconds, BuildBudget budget) {
+/** Editor check settings: worker threads, the wall-clock cap, and the build settings per seed. */
+public record SearchSettings(int threads, double wallSeconds, BuildSettings buildSettings) {
 
     public SearchSettings {
         if (threads < 1) {
