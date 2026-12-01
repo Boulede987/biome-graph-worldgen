@@ -1,6 +1,6 @@
 # Biome Graph World Generation — Design
 
-As of 2026-11-29. Tier 1 and the Tier 2 builder, with several regions per biome, are implemented; Tier 3 and the Minecraft integration are not.
+As of 2026-12-01. Tier 1, the Tier 2 builder (several regions per biome) and the Tier 2 conflict search are implemented; Tier 3 and the Minecraft integration are not.
 
 > **For a Claude instance picking this up:** this is the agreed design for a seeded hex-world generator driven by an editable biome constraint graph. All decisions in "Decisions" and "Shape constraints" were confirmed by the user. Remaining choices are listed under "Open questions". The user wants no coding until they ask for it.
 
@@ -184,7 +184,26 @@ Every stage counts steps, not time, and draws from one `SplittableRandom` per se
 | Witness | a world exists (the world is the proof) | ok, plus R, the witness seed and its world hash |
 | No witness | no seed built within the cap | not shippable. No rule list. Never shown as ok. |
 
-A failed search does not prove the graph impossible. Naming the conflicting rules is a later increment: CP-SAT, run on relaxations of the graph, proves UNSAT and returns the conflicting rule set. The CP-SAT model is kept on the `tier2-cpsat-parked` branch for that work.
+A failed search does not prove the graph impossible. When the builder finds no world, the **conflict search** runs with its own budget (60 s, at most 6 workers; `solver` module, so the generator ships without OR-Tools).
+
+**Relaxation.** CP-SAT solves a model without hex positions. Per biome: number of regions k, total area A, sides inside the biome, sides on the map edge, rim hexes, depth (distance of its closest hex from the outside); per biome pair: lattice edges between them and whether they touch. Identities every world satisfies tie these together (each hex has 6 sides; each lattice edge lies inside one biome, between two, or on the map edge). Six families of necessary conditions follow, each constraint tied to a graph rule guarded by that rule's switch:
+
+| Family | Condition |
+| --- | --- |
+| Cover | k regions hold between k · min and k · max hexes; the areas sum to the map |
+| Depth | a biome off the rim touches a biome nearer the outside; biomes at depth ≥ d fit in the hexes that far inside |
+| Border ring | only border-legal biomes sit on the rim; one rim biome needs a region holding the whole ring, several need two of them touching |
+| Contact | forbidden pairs share no edge; each region of a biome has an edge toward one alternative of each requirement (its own biome as an alternative counts its inner edges, as the validator accepts a same-biome neighbour) |
+| Capacity | each region needs an outline edge per distinct neighbour its requirements force; touching pairs ≤ 3 · (regions + 1) − 6 |
+| Edge balance | a biome's outline lies between a concave lower bound of its regions' smallest outlines (k − 1 regions at the smallest size, one holding the rest) and its shape limit (concave majorant lines, linear in A and k) |
+
+Every constraint holds in any valid world, so an infeasible model proves the graph impossible at that radius. A feasible model proves nothing. A test fixes the counts of builder worlds into the model and requires it feasible.
+
+**Rules** (the words a conflict is named in): each biome's size range, each forbidden pair, each requirement, each biome's shape, each non-border biome's border legality. The radius has no switch. Any number of copies is allowed, so a conflict holds whatever the copy fill or seed.
+
+**Search.** (1) Every rule on, up to 6 workers. (2) If infeasible, every rule off: still infeasible means the map is too small whatever the rules (e.g. more biomes than hexes), reported as such. (3) Otherwise every rule as an assumption, one worker (CP-SAT allows no more with assumptions), giving a core. (4) Deletion: drop each core rule in rule order and keep it out when the rest still conflicts. A test that runs out of budget keeps its rule, and the set is reported as possibly not minimal. The budget counts model building as well as solving. The radius must be at least 1. The output is "impossible: [rules]", "impossible at this radius whatever the rules" or "relaxation feasible: no proof". Near the end of the budget a solve may end INFEASIBLE in one run and UNKNOWN in another, so the reported set and its minimal flag can differ between runs there. The full hex model is kept on the `tier2-cpsat-parked` branch.
+
+**Current graph (2026-12-01):** relaxation feasible at R = 23 (6.9 s) and R = 30 (37.5 s, model building included), so no proof either way; the builder still finds no world (24 and 14 seeds in 60 s). The relaxation counts edges but not where hexes sit, and the gaps between regions that may not touch are a matter of placement.
 
 **Current graph (2026-11-22):** no seed built at R = 23 or R = 30. After growth, about 300 hexes stay unclaimed, mostly hexes between two regions that may not touch; repair cannot fill them without breaking shape or adjacency. With one region per biome, each such gap needs a buffer biome that may not have a region nearby.
 
@@ -317,5 +336,5 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 
 **Next steps:**
 
-1. CP-SAT conflict naming on relaxations.
+1. Choose between work on the unclaimed gaps in the builder and a stronger relaxation (positions of a few hexes, or the coarse lattice as a relaxation rather than a first level).
 2. Seed-fuzz harness (Tier 3).
