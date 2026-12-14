@@ -39,3 +39,8 @@ tasks.register('buildProbe', JavaExec) {
     mainClass = 'biomegraph.builder.BuildCommand'
     workingDir = rootProject.projectDir
 }
+
+// Run tasks use the build toolchain, not whatever java is on PATH.
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
