@@ -1,0 +1,10 @@
+namespace biomegraph.builder {
+class HoleClearing {
+  ~ {static} clear(Partition, int) : int
+  - {static} claimedNearHoles(Partition, int) : List<Integer>
+}
+}
+
+biomegraph.builder.HoleClearing ..> biomegraph.hex.HexLattice
+biomegraph.builder.HoleClearing ..> biomegraph.builder.Partition
+biomegraph.builder.HoleClearing ..> biomegraph.builder.RegionConnectivity

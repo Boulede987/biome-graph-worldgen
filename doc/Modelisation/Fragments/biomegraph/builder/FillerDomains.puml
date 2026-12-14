@@ -1,0 +1,20 @@
+namespace biomegraph.builder {
+class FillerDomains {
+  - {static} WORD_BITS : int
+  - partition : Partition
+  - lattice : HexLattice
+  - allowedBeside : long[][*]
+  - placeable : long[][*]
+  - domains : long[][*]
+  - dead : boolean[*]
+  - deadCells : int
+  - fillAllowedBeside(int)
+  - fillPlaceable(int)
+  - recompute(int)
+  - narrowBy(long[], int)
+  - requireUnclaimed(int)
+  - {static} setBit(long[], int)
+  - {static} isEmpty(long[]) : boolean
+  - {static} disjoint(long[], long[]) : boolean
+}
+}

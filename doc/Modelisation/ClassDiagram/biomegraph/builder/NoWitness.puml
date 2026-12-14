@@ -31,9 +31,11 @@ skinparam class {
 namespace biomegraph.builder {
 class NoWitness <<record>> {
   + seedsTried : long
+  + fewestUnclaimedHoles : Hole[*]
 }
 }
 
 biomegraph.builder.NoWitness ..|> biomegraph.builder.Tier2Outcome
+biomegraph.builder.NoWitness *--> "0..*" biomegraph.builder.Hole
 
 @enduml

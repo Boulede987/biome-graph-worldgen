@@ -1,0 +1,6 @@
+namespace biomegraph.builder {
+class HoleClearing {
+  ~ {static} clear(Partition, int) : int
+  - {static} claimedNearHoles(Partition, int) : List<Integer>
+}
+}

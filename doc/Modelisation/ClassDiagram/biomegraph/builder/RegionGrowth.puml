@@ -35,7 +35,8 @@ class RegionGrowth {
   - random : SplittableRandom
   - frontiers : LinkedHashSet<Integer>[*]
   + {static} grow(Partition, SplittableRandom)
-  - {static} maxima(Partition) : int[]
+  + {static} grow(Partition, SplittableRandom, int)
+  - {static} limits(Partition, int, IntUnaryOperator) : int[]
   - growTo(int[])
   - claimOne(int[]) : boolean
   - fillRatio(int, int[]) : double

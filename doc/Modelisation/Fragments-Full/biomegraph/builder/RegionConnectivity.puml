@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class RegionConnectivity {
+  ~ {static} removable(Partition, int) : boolean
+  - {static} reachableWithout(Partition, int, int) : int
+}
+}
+
+biomegraph.builder.RegionConnectivity ..> biomegraph.hex.HexLattice
+biomegraph.builder.RegionConnectivity ..> biomegraph.builder.Partition

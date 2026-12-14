@@ -1,0 +1,15 @@
+namespace biomegraph.builder {
+class HoleCensus {
+  + {static} of(Partition) : List<Hole>
+  - {static} classify(Partition, List<Integer>) : Hole
+  - {static} legalIn(Partition, int, TreeSet<Integer>, List<Integer>, boolean) : boolean
+  - {static} fits(Partition, int, TreeSet<Integer>, int) : boolean
+}
+}
+
+biomegraph.builder.HoleCensus ..> biomegraph.graph.BiomeId
+biomegraph.builder.HoleCensus ..> biomegraph.hex.HexLattice
+biomegraph.builder.HoleCensus ..> biomegraph.builder.Hole
+biomegraph.builder.HoleCensus ..> biomegraph.builder.HoleVerdict
+biomegraph.builder.HoleCensus ..> biomegraph.builder.Partition
+biomegraph.builder.HoleCensus ..> biomegraph.builder.UnclaimedPatches

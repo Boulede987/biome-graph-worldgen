@@ -59,8 +59,10 @@ biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
 biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
+biomegraph.solver.Tier2Command ..> biomegraph.builder.HoleReport
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
+biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker

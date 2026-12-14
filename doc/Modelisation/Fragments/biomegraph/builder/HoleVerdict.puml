@@ -1,0 +1,7 @@
+namespace biomegraph.builder {
+enum HoleVerdict <<enum>> {
+  NO_FILLER
+  TOO_SMALL
+  FILLABLE
+}
+}

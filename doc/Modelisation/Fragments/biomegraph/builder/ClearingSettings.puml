@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class ClearingSettings <<record>> {
+  + rounds : int
+  + radius : int
+  + repairSteps : long
+  + {static} DEFAULT : ClearingSettings
+  + {static} NONE : ClearingSettings
+}
+}

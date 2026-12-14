@@ -1,0 +1,8 @@
+namespace biomegraph.builder {
+class UnclaimedPatches {
+  ~ {static} of(Partition) : List<List<Integer>>
+  - {static} collect(Partition, int, boolean[]) : List<Integer>
+}
+}
+
+biomegraph.builder.UnclaimedPatches ..> biomegraph.builder.Partition

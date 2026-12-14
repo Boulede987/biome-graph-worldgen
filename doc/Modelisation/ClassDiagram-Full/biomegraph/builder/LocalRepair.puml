@@ -42,8 +42,6 @@ class LocalRepair {
   - isCandidate(int, int, int) : boolean
   - better(Move, Move) : Move
   - accepted(long, double) : boolean
-  - removable(int, int) : boolean
-  - reachableWithout(int, int, int) : int
 }
 class Move <<record>> {
   + region : int
@@ -55,5 +53,6 @@ biomegraph.builder.LocalRepair --> biomegraph.hex.HexLattice
 biomegraph.builder.LocalRepair --> biomegraph.builder.Partition
 biomegraph.builder.LocalRepair ..> biomegraph.builder.DefectCost
 biomegraph.builder.LocalRepair ..> biomegraph.builder.Move
+biomegraph.builder.LocalRepair ..> biomegraph.builder.RegionConnectivity
 
 @enduml

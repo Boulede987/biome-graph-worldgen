@@ -3,6 +3,9 @@ class BuildSettings <<record>> {
   + placementSteps : long
   + repairSteps : long
   + copyFill : double
+  + clearing : ClearingSettings
   + {static} EDITOR_CHECK : BuildSettings
 }
 }
+
+biomegraph.builder.BuildSettings *--> biomegraph.builder.ClearingSettings

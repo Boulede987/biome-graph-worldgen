@@ -4,8 +4,17 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>, AtomicReference<Closest>)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
 }
+class Closest <<record>> {
+  + seed : long
+  + holes : Hole[*]
+  + unclaimed : int
+  ~ {static} NONE : Closest
+  ~ {static} closer(Closest, Closest) : Closest
 }
+}
+
+biomegraph.builder.Closest *--> "0..*" biomegraph.builder.Hole

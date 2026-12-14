@@ -43,10 +43,12 @@ class BuildSettings <<record>> {
   + placementSteps : long
   + repairSteps : long
   + copyFill : double
+  + clearing : ClearingSettings
   + {static} EDITOR_CHECK : BuildSettings
 }
 class BuildStats <<record>> {
   + placementConflicts : int
+  + addedRegions : int
   + costAfterGrowth : long
   + finalCost : long
   + regionsPerBiome : Integer[*]
@@ -56,6 +58,13 @@ class Built <<record>> {
   + layout : WorldLayout
   + stats : BuildStats
 }
+class ClearingSettings <<record>> {
+  + rounds : int
+  + radius : int
+  + repairSteps : long
+  + {static} DEFAULT : ClearingSettings
+  + {static} NONE : ClearingSettings
+}
 class DefectCost {
   - {static} UNCLAIMED_WEIGHT : long
   - {static} ILLEGAL_CONTACT_WEIGHT : long
@@ -63,8 +72,11 @@ class DefectCost {
   - {static} PERIMETER_EXCESS_WEIGHT : long
   - {static} THIN_CELL_WEIGHT : long
   - {static} UNMET_REQUIREMENT_WEIGHT : long
+  ~ {static} DEAD_CELL_WEIGHT : long
+  - {static} NO_CHANGE : Trial
   + {static} total(Partition) : long
   + {static} delta(Partition, int, int) : long
+  + {static} trial(Partition, int, int) : Trial
   - {static} touchedRegions(Partition, int, int, int) : Set<Integer>
   - {static} localCost(Partition, Set<Integer>) : long
   - {static} setRegion(Partition, int, int)
@@ -76,10 +88,88 @@ class DefectCost {
   - {static} met(Partition, int, Requirement) : boolean
   - {static} touches(Partition, int, BiomeId) : boolean
 }
+class Trial <<record>> {
+  + costChange : long
+  + deadCellChange : int
+  + illegalContactChange : int
+}
 class Failed <<record>> {
-  + unclaimedCells : int
+  + holes : Hole[*]
   + violations : LayoutViolation[*]
   + stats : BuildStats
+  + unclaimedCells() : int
+}
+class FillerDomains {
+  - {static} WORD_BITS : int
+  - partition : Partition
+  - lattice : HexLattice
+  - allowedBeside : long[][*]
+  - placeable : long[][*]
+  - domains : long[][*]
+  - dead : boolean[*]
+  - deadCells : int
+  - fillAllowedBeside(int)
+  - fillPlaceable(int)
+  - recompute(int)
+  - narrowBy(long[], int)
+  - requireUnclaimed(int)
+  - {static} setBit(long[], int)
+  - {static} isEmpty(long[]) : boolean
+  - {static} disjoint(long[], long[]) : boolean
+}
+class Hole <<record>> {
+  + size : int
+  + onRim : boolean
+  + around : BiomeId[*]
+  + verdict : HoleVerdict
+  + candidates : BiomeId[*]
+}
+class HoleCensus {
+  + {static} of(Partition) : List<Hole>
+  - {static} classify(Partition, List<Integer>) : Hole
+  - {static} legalIn(Partition, int, TreeSet<Integer>, List<Integer>, boolean) : boolean
+  - {static} fits(Partition, int, TreeSet<Integer>, int) : boolean
+}
+class HoleClearing {
+  ~ {static} clear(Partition, int) : int
+  - {static} claimedNearHoles(Partition, int) : List<Integer>
+}
+class HoleFilling {
+  + {static} fill(Partition, SplittableRandom) : int
+  - {static} pass(Partition, SplittableRandom) : int
+  - {static} seedRegion(Partition, List<Integer>, SplittableRandom) : boolean
+  - {static} seedAt(Partition, int, List<Integer>, SplittableRandom) : boolean
+  - {static} pickBiome(Partition, int, List<Integer>, SplittableRandom) : int
+  - {static} usable(Partition, int, int) : boolean
+  - {static} minimum(Partition, int) : int
+  - {static} minimaOfAllRegions(Partition) : int
+  - {static} legalCells(Partition, int, List<Integer>) : long
+}
+class Choice <<record>> {
+  + biome : int
+  + minimumFits : boolean
+  + minimum : int
+  + legalCells : long
+  ~ {static} PREFERENCE : Comparator<Choice>
+}
+class HoleReport {
+  ~ {static} GROUPS_SHOWN : int
+  - {static} INDENT : String
+  + {static} lines(List<Hole>) : List<String>
+  - {static} header(List<Hole>) : String
+  - {static} groups(List<Hole>) : List<Group>
+}
+class Group <<record>> {
+  + around : BiomeId[*]
+  + verdict : HoleVerdict
+  + candidates : BiomeId[*]
+  + holes : int
+  + hexes : int
+}
+enum HoleVerdict <<enum>> {
+  NO_FILLER
+  TOO_SMALL
+  FILLABLE
 }
 class LocalRepair {
   - {static} START_TEMPERATURE : double
@@ -94,8 +184,6 @@ class LocalRepair {
   - isCandidate(int, int, int) : boolean
   - better(Move, Move) : Move
   - accepted(long, double) : boolean
-  - removable(int, int) : boolean
-  - reachableWithout(int, int, int) : int
 }
 class Move <<record>> {
   + region : int
@@ -103,6 +191,7 @@ class Move <<record>> {
 }
 class NoWitness <<record>> {
   + seedsTried : long
+  + fewestUnclaimedHoles : Hole[*]
 }
 class Partition {
   + {static} UNCLAIMED : int
@@ -116,6 +205,7 @@ class Partition {
   - deepEnough : boolean[][*]
   - plan : RegionPlan
   - biomeOfRegion : int[*]
+  - targets : int[*]
   - regionAt : int[*]
   - sameNeighbours : int[*]
   - sizes : int[*]
@@ -125,11 +215,15 @@ class Partition {
   - biomeContacts : int[][*]
   - illegalContacts : int
   - unclaimed : int
+  - fillers : FillerDomains
   + assign(int, int)
   + clear(int)
   - update(int, int, int)
   - thin(int) : int
   - updateContact(int, int, int, int)
+  + addRegion(int, int) : int
+  + target(int) : int
+  + regionsPerBiome() : List<Integer>
   + regionAt(int) : int
   + biomeAt(int) : int
   + plan() : RegionPlan
@@ -152,10 +246,18 @@ class Partition {
   + biomeContacts(int, int) : int
   + illegalContacts() : int
   + unclaimedCount() : int
+  + deadCells() : int
+  + wouldKillNeighbour(int, int) : boolean
+  + wouldBiomeKillNeighbour(int, int) : boolean
+  + fillers(int) : BitSet
   + toLayout() : WorldLayout
   - {static} requireKnownBiomes(int[], int)
   - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
   - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
+}
+class RegionConnectivity {
+  ~ {static} removable(Partition, int) : boolean
+  - {static} reachableWithout(Partition, int, int) : int
 }
 class RegionGrowth {
   - partition : Partition
@@ -163,7 +265,8 @@ class RegionGrowth {
   - random : SplittableRandom
   - frontiers : LinkedHashSet<Integer>[*]
   + {static} grow(Partition, SplittableRandom)
-  - {static} maxima(Partition) : int[]
+  + {static} grow(Partition, SplittableRandom, int)
+  - {static} limits(Partition, int, IntUnaryOperator) : int[]
   - growTo(int[])
   - claimOne(int[]) : boolean
   - fillRatio(int, int[]) : double
@@ -228,9 +331,20 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>)
+  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>, AtomicReference<Closest>)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
+}
+class Closest <<record>> {
+  + seed : long
+  + holes : Hole[*]
+  + unclaimed : int
+  ~ {static} NONE : Closest
+  ~ {static} closer(Closest, Closest) : Closest
+}
+class UnclaimedPatches {
+  ~ {static} of(Partition) : List<List<Integer>>
+  - {static} collect(Partition, int, boolean[]) : List<Integer>
 }
 class Witness <<record>> {
   + seed : long
@@ -238,6 +352,11 @@ class Witness <<record>> {
 }
 class WorldBuilder {
   + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
+  - {static} settle(Partition, SplittableRandom, long) : Settled
+}
+class Settled <<record>> {
+  + repaired : boolean
+  + addedRegions : int
 }
 }
 namespace biomegraph.graph {
@@ -975,14 +1094,23 @@ class WidthCheck {
 }
 }
 
+biomegraph.builder.BuildSettings *--> biomegraph.builder.ClearingSettings
 biomegraph.builder.Built ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Built *--> biomegraph.builder.BuildStats
 biomegraph.builder.Built *--> biomegraph.layout.WorldLayout
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
+biomegraph.builder.Failed *--> "0..*" biomegraph.builder.Hole
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.builder.Hole *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.builder.Hole *--> biomegraph.builder.HoleVerdict
+biomegraph.builder.Group *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.builder.Group *--> biomegraph.builder.HoleVerdict
 biomegraph.builder.NoWitness ..|> biomegraph.builder.Tier2Outcome
+biomegraph.builder.NoWitness *--> "0..*" biomegraph.builder.Hole
+biomegraph.builder.Partition *--> biomegraph.builder.FillerDomains
 biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
+biomegraph.builder.Closest *--> "0..*" biomegraph.builder.Hole
 biomegraph.builder.Witness ..|> biomegraph.builder.Tier2Outcome
 biomegraph.builder.Witness *--> biomegraph.layout.WorldLayout
 biomegraph.graph.AllowedPair ..|> Comparable

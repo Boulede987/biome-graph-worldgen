@@ -1,0 +1,20 @@
+namespace biomegraph.builder {
+class HoleFilling {
+  + {static} fill(Partition, SplittableRandom) : int
+  - {static} pass(Partition, SplittableRandom) : int
+  - {static} seedRegion(Partition, List<Integer>, SplittableRandom) : boolean
+  - {static} seedAt(Partition, int, List<Integer>, SplittableRandom) : boolean
+  - {static} pickBiome(Partition, int, List<Integer>, SplittableRandom) : int
+  - {static} usable(Partition, int, int) : boolean
+  - {static} minimum(Partition, int) : int
+  - {static} minimaOfAllRegions(Partition) : int
+  - {static} legalCells(Partition, int, List<Integer>) : long
+}
+class Choice <<record>> {
+  + biome : int
+  + minimumFits : boolean
+  + minimum : int
+  + legalCells : long
+  ~ {static} PREFERENCE : Comparator<Choice>
+}
+}

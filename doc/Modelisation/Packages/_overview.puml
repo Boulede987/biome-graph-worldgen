@@ -43,6 +43,7 @@ package "biomegraph.solver" as biomegraph_solver [[solver.svg]] {
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
 
+biomegraph_builder ..> biomegraph_graph
 biomegraph_builder ..> biomegraph_layout
 biomegraph_layout ..> biomegraph_graph
 

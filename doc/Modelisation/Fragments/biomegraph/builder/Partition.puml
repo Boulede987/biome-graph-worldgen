@@ -11,6 +11,7 @@ class Partition {
   - deepEnough : boolean[][*]
   - plan : RegionPlan
   - biomeOfRegion : int[*]
+  - targets : int[*]
   - regionAt : int[*]
   - sameNeighbours : int[*]
   - sizes : int[*]
@@ -20,11 +21,15 @@ class Partition {
   - biomeContacts : int[][*]
   - illegalContacts : int
   - unclaimed : int
+  - fillers : FillerDomains
   + assign(int, int)
   + clear(int)
   - update(int, int, int)
   - thin(int) : int
   - updateContact(int, int, int, int)
+  + addRegion(int, int) : int
+  + target(int) : int
+  + regionsPerBiome() : List<Integer>
   + regionAt(int) : int
   + biomeAt(int) : int
   + plan() : RegionPlan
@@ -47,9 +52,15 @@ class Partition {
   + biomeContacts(int, int) : int
   + illegalContacts() : int
   + unclaimedCount() : int
+  + deadCells() : int
+  + wouldKillNeighbour(int, int) : boolean
+  + wouldBiomeKillNeighbour(int, int) : boolean
+  + fillers(int) : BitSet
   + toLayout() : WorldLayout
   - {static} requireKnownBiomes(int[], int)
   - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
   - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
 }
 }
+
+biomegraph.builder.Partition *--> biomegraph.builder.FillerDomains

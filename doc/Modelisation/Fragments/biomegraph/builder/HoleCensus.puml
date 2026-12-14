@@ -1,0 +1,8 @@
+namespace biomegraph.builder {
+class HoleCensus {
+  + {static} of(Partition) : List<Hole>
+  - {static} classify(Partition, List<Integer>) : Hole
+  - {static} legalIn(Partition, int, TreeSet<Integer>, List<Integer>, boolean) : boolean
+  - {static} fits(Partition, int, TreeSet<Integer>, int) : boolean
+}
+}

@@ -6,8 +6,11 @@ class DefectCost {
   - {static} PERIMETER_EXCESS_WEIGHT : long
   - {static} THIN_CELL_WEIGHT : long
   - {static} UNMET_REQUIREMENT_WEIGHT : long
+  ~ {static} DEAD_CELL_WEIGHT : long
+  - {static} NO_CHANGE : Trial
   + {static} total(Partition) : long
   + {static} delta(Partition, int, int) : long
+  + {static} trial(Partition, int, int) : Trial
   - {static} touchedRegions(Partition, int, int, int) : Set<Integer>
   - {static} localCost(Partition, Set<Integer>) : long
   - {static} setRegion(Partition, int, int)
@@ -19,6 +22,11 @@ class DefectCost {
   - {static} met(Partition, int, Requirement) : boolean
   - {static} touches(Partition, int, BiomeId) : boolean
 }
+class Trial <<record>> {
+  + costChange : long
+  + deadCellChange : int
+  + illegalContactChange : int
+}
 }
 
 biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeGraph
@@ -28,3 +36,4 @@ biomegraph.builder.DefectCost ..> biomegraph.hex.HexCountRange
 biomegraph.builder.DefectCost ..> biomegraph.builder.Partition
 biomegraph.builder.DefectCost ..> biomegraph.graph.Requirement
 biomegraph.builder.DefectCost ..> biomegraph.layout.ShapeLimits
+biomegraph.builder.DefectCost ..> biomegraph.builder.Trial

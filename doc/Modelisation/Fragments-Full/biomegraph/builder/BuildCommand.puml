@@ -14,5 +14,6 @@ biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildStats
 biomegraph.builder.BuildCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BuildCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BuildCommand ..> biomegraph.hex.HexLattice
+biomegraph.builder.BuildCommand ..> biomegraph.builder.HoleReport
 biomegraph.builder.BuildCommand ..> biomegraph.layout.LayoutHash
 biomegraph.builder.BuildCommand ..> biomegraph.builder.WorldBuilder

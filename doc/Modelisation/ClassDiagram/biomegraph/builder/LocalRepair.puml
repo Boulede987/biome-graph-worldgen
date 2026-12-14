@@ -42,8 +42,6 @@ class LocalRepair {
   - isCandidate(int, int, int) : boolean
   - better(Move, Move) : Move
   - accepted(long, double) : boolean
-  - removable(int, int) : boolean
-  - reachableWithout(int, int, int) : int
 }
 class Move <<record>> {
   + region : int

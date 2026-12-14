@@ -30,14 +30,16 @@ skinparam class {
 
 namespace biomegraph.builder {
 class Failed <<record>> {
-  + unclaimedCells : int
+  + holes : Hole[*]
   + violations : LayoutViolation[*]
   + stats : BuildStats
+  + unclaimedCells() : int
 }
 }
 
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
+biomegraph.builder.Failed *--> "0..*" biomegraph.builder.Hole
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
 
 @enduml
