@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 import biomegraph.builder.BuildSettings;
+import biomegraph.builder.HoleReport;
 import biomegraph.builder.NoWitness;
 import biomegraph.builder.SearchSettings;
 import biomegraph.builder.Tier2Outcome;
@@ -72,6 +73,10 @@ public final class Tier2Command {
             case NoWitness none -> "builder: no world in " + none.seedsTried() + " seeds";
         };
         System.out.printf(Locale.ROOT, "Tier 2 at radius %d, %d threads, %.1f s: %s%n", radius, threads, seconds, verdict);
+        if (outcome instanceof NoWitness none) {
+            System.out.println("closest failed seed:");
+            HoleReport.lines(none.fewestUnclaimedHoles()).forEach(System.out::println);
+        }
         return outcome;
     }
 

@@ -6,6 +6,7 @@ import static biomegraph.builder.BuilderFixtures.TRIO;
 import static biomegraph.builder.BuilderFixtures.TRIO_RADIUS;
 import static biomegraph.builder.BuilderFixtures.WITH_COPIES;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -24,7 +25,7 @@ import biomegraph.tier1.HexGraph;
 class WorldBuilderTest {
 
     private static final int RADIUS = 5;
-    private static final BuildSettings NO_REPAIR = new BuildSettings(0, 0, 0);
+    private static final BuildSettings NO_REPAIR = new BuildSettings(0, 0, 0, ClearingSettings.NONE);
     private static final int SEEDS_TRIED = 10;
     private static final long ANY_SEED = 1;
 
@@ -60,7 +61,9 @@ class WorldBuilderTest {
     void noStepsLeavesTheWorldUnfinished() {
         BuildResult result = new WorldBuilder().build(HexGraph.of(CHAIN), HexLattice.of(RADIUS), ANY_SEED, NO_REPAIR);
 
-        assertInstanceOf(Failed.class, result);
+        Failed failed = assertInstanceOf(Failed.class, result);
+        assertFalse(failed.holes().isEmpty());
+        assertEquals(failed.holes().stream().mapToInt(Hole::size).sum(), failed.unclaimedCells());
     }
 
     private static Map<Long, BuildResult> buildSeeds(HexGraph graph, BuildSettings settings) {

@@ -1,7 +1,5 @@
 package biomegraph.builder;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.SplittableRandom;
 
 import biomegraph.hex.HexLattice;
@@ -9,7 +7,8 @@ import biomegraph.hex.HexLattice;
 /**
  * Stage 3: simulated annealing over single-cell moves. A move gives an unclaimed or boundary cell
  * to a neighbouring region; it never empties a region and never cuts one in two, so presence and
- * connectivity hold throughout and the cost only has to drive the other rules to zero.
+ * connectivity hold throughout and the cost only has to drive the other rules to zero. A move that
+ * would add an illegal contact, or leave more cells no biome could fill, is never made.
  */
 public final class LocalRepair {
 
@@ -45,7 +44,7 @@ public final class LocalRepair {
     private long tryMove(double temperature) {
         int cell = random.nextInt(lattice.cellCount());
         int current = partition.regionAt(cell);
-        if (current != Partition.UNCLAIMED && !removable(cell, current)) {
+        if (current != Partition.UNCLAIMED && !RegionConnectivity.removable(partition, cell)) {
             return 0;
         }
         Move best = bestMove(cell, current);
@@ -62,13 +61,19 @@ public final class LocalRepair {
     private record Move(int region, long delta) {
     }
 
-    /** Cheapest neighbouring region the cell could join; ties at random; region UNCLAIMED when none. */
+    /**
+     * Cheapest neighbouring region the cell could join without adding an illegal contact or leaving
+     * more cells no biome could fill; ties at random; region UNCLAIMED when none.
+     */
     private Move bestMove(int cell, int current) {
         Move best = new Move(Partition.UNCLAIMED, Long.MAX_VALUE);
         for (int neighbour : lattice.neighbours(cell)) {
             int candidate = partition.regionAt(neighbour);
             if (isCandidate(cell, current, candidate)) {
-                best = better(best, new Move(candidate, DefectCost.delta(partition, cell, candidate)));
+                DefectCost.Trial trial = DefectCost.trial(partition, cell, candidate);
+                if (trial.deadCellChange() <= 0 && trial.illegalContactChange() <= 0) {
+                    best = better(best, new Move(candidate, trial.costChange()));
+                }
             }
         }
         return best;
@@ -85,40 +90,5 @@ public final class LocalRepair {
 
     private boolean accepted(long delta, double temperature) {
         return delta <= 0 || random.nextDouble() < Math.exp(-delta / temperature);
-    }
-
-    /** The cell can leave its region: the region keeps another cell and stays in one piece. */
-    private boolean removable(int cell, int region) {
-        if (partition.size(region) <= 1) {
-            return false;
-        }
-        int start = Partition.UNCLAIMED;
-        int sameNeighbours = 0;
-        for (int neighbour : lattice.neighbours(cell)) {
-            if (partition.regionAt(neighbour) == region) {
-                start = neighbour;
-                sameNeighbours++;
-            }
-        }
-        return sameNeighbours <= 1 || reachableWithout(cell, region, start) == partition.size(region) - 1;
-    }
-
-    private int reachableWithout(int removed, int region, int start) {
-        boolean[] seen = new boolean[lattice.cellCount()];
-        seen[removed] = true;
-        seen[start] = true;
-        Deque<Integer> frontier = new ArrayDeque<>();
-        frontier.add(start);
-        int reached = 1;
-        while (!frontier.isEmpty()) {
-            for (int neighbour : lattice.neighbours(frontier.removeFirst())) {
-                if (!seen[neighbour] && partition.regionAt(neighbour) == region) {
-                    seen[neighbour] = true;
-                    frontier.add(neighbour);
-                    reached++;
-                }
-            }
-        }
-        return reached;
     }
 }

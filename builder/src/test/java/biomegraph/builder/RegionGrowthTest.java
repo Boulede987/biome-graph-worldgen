@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import biomegraph.graph.TinyGraphs;
 import biomegraph.hex.HexLattice;
 import biomegraph.tier1.HexGraph;
 
@@ -19,6 +20,11 @@ class RegionGrowthTest {
     private static final int RADIUS = 5;
     private static final long PLACEMENT_STEPS = 10_000;
     private static final int SECOND_COPY_OF_BIOME_ZERO = 3;
+    private static final int NO_BUFFER_RADIUS = 6;
+    private static final int SEA_TARGET = 60;
+    private static final int HILLS_TARGET = 9;
+    private static final int SEA_REGION = 0;
+    private static final int HILLS_REGION = 1;
 
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
@@ -76,6 +82,24 @@ class RegionGrowthTest {
         RegionGrowth.grow(partition, random);
 
         assertTrue(partition.unclaimedCount() < unclaimedBefore);
+    }
+
+    /** SEA and HILLS may not touch and share no buffer biome: growing them toward each other must leave room for SHORE and LAND. */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3})
+    void growthLeavesNoHexThatNoBiomeMayFill(long seed) {
+        HexLattice lattice = HexLattice.of(NO_BUFFER_RADIUS);
+        HexGraph graph = HexGraph.of(BuilderFixtures.CHAIN);
+        RegionPlan plan = new RegionPlan(List.of(Partitions.biomeIndex(graph, TinyGraphs.SEA), Partitions.biomeIndex(graph, TinyGraphs.HILLS)),
+            List.of(SEA_TARGET, HILLS_TARGET));
+        Partition partition = new Partition(graph, lattice, plan);
+        partition.assign(lattice.cellAt(0, 0), HILLS_REGION);
+        partition.assign(lattice.cellAt(NO_BUFFER_RADIUS, 0), SEA_REGION);
+
+        RegionGrowth.grow(partition, new SplittableRandom(seed));
+
+        assertEquals(0, partition.deadCells());
+        assertEquals(0, partition.illegalContacts());
     }
 
     private static void assertNoCopiesTouch(Partition partition) {

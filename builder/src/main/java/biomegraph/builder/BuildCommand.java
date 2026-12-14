@@ -13,8 +13,8 @@ import biomegraph.tier1.HexGraph;
 
 /**
  * {@code BuildCommand <graph file> <radius> <seed count> [placement steps] [repair steps] [copy fill]}:
- * builds seeds 0..count-1 at one radius and prints each outcome, its region count and the biomes
- * with copies, then the success rate. Measurement only.
+ * builds seeds 0..count-1 at one radius and prints each outcome, its region count, the biomes
+ * with copies and the holes a failed seed leaves, then the success rate. Measurement only.
  */
 public final class BuildCommand {
 
@@ -54,8 +54,12 @@ public final class BuildCommand {
                 + failed.violations().size() + " violations " + failed.violations().stream().limit(MAX_VIOLATIONS_SHOWN).toList();
         };
         BuildStats stats = result.stats();
-        System.out.printf(Locale.ROOT, "seed %d: %.1f s, conflicts %d, cost %d then %d, %d regions, copies %s, %s%n", seed, seconds,
-            stats.placementConflicts(), stats.costAfterGrowth(), stats.finalCost(), stats.regionCount(), copies(graph, stats), outcome);
+        System.out.printf(Locale.ROOT, "seed %d: %.1f s, conflicts %d, cost %d then %d, %d regions (%d added for holes), copies %s, %s%n", seed,
+            seconds, stats.placementConflicts(), stats.costAfterGrowth(), stats.finalCost(), stats.regionCount(), stats.addedRegions(),
+            copies(graph, stats), outcome);
+        if (result instanceof Failed failed && !failed.holes().isEmpty()) {
+            HoleReport.lines(failed.holes()).forEach(System.out::println);
+        }
         return result instanceof Built;
     }
 

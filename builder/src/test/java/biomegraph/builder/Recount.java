@@ -4,12 +4,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import biomegraph.graph.BiomeGraph;
+import biomegraph.graph.BiomeId;
 import biomegraph.hex.HexLattice;
 import biomegraph.layout.ShapeLimits;
 
 /** Every Partition counter, either recounted from scratch over the cells or read from the counters. */
 record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> thinCells, List<Integer> rimCells,
-               List<Integer> biomeContacts, int illegalContacts, int unclaimed) {
+               List<Integer> biomeContacts, int illegalContacts, int unclaimed, int deadCells) {
 
     static Recount fromCounters(Partition partition) {
         List<Integer> sizes = new ArrayList<>();
@@ -26,7 +27,8 @@ record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> t
                 biomeContacts.add(partition.biomeContacts(region, biome));
             }
         }
-        return new Recount(sizes, internalEdges, thinCells, rimCells, biomeContacts, partition.illegalContacts(), partition.unclaimedCount());
+        return new Recount(sizes, internalEdges, thinCells, rimCells, biomeContacts, partition.illegalContacts(), partition.unclaimedCount(),
+            partition.deadCells());
     }
 
     static Recount of(Partition partition, HexLattice lattice) {
@@ -34,7 +36,7 @@ record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> t
         for (int cell = 0; cell < lattice.cellCount(); cell++) {
             tally.countCell(cell);
         }
-        return tally.toRecount();
+        return tally.toRecount(deadCells(partition, lattice));
     }
 
     /** Counters rebuilt cell by cell, without the Partition's incremental bookkeeping. */
@@ -101,13 +103,46 @@ record Recount(List<Integer> sizes, List<Integer> internalEdges, List<Integer> t
             return 0;
         }
 
-        Recount toRecount() {
+        Recount toRecount(int deadCells) {
             List<Integer> flatContacts = new ArrayList<>();
             for (int[] row : biomeContacts) {
                 flatContacts.addAll(asList(row));
             }
-            return new Recount(asList(sizes), asList(internalEdges), asList(thinCells), asList(rimCells), flatContacts, illegal, unclaimed);
+            return new Recount(asList(sizes), asList(internalEdges), asList(thinCells), asList(rimCells), flatContacts, illegal, unclaimed, deadCells);
         }
+    }
+
+    /** Unclaimed cells where no biome is deep enough, border-legal on the rim, and allowed beside every claimed neighbour. */
+    private static int deadCells(Partition partition, HexLattice lattice) {
+        int dead = 0;
+        for (int cell = 0; cell < lattice.cellCount(); cell++) {
+            dead += partition.regionAt(cell) == Partition.UNCLAIMED && !anyFiller(partition, lattice, cell) ? 1 : 0;
+        }
+        return dead;
+    }
+
+    private static boolean anyFiller(Partition partition, HexLattice lattice, int cell) {
+        for (int biome = 0; biome < partition.biomeCount(); biome++) {
+            if (fits(partition, lattice, cell, biome)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean fits(Partition partition, HexLattice lattice, int cell, int biome) {
+        BiomeGraph graph = partition.graph().graph();
+        BiomeId id = partition.biome(biome);
+        if (!partition.deepEnough(cell, biome) || (lattice.outsideEdgeCount(cell) > 0 && !graph.borderNeighbours().contains(id))) {
+            return false;
+        }
+        for (int neighbour : lattice.neighbours(cell)) {
+            int other = partition.biomeAt(neighbour);
+            if (other != Partition.UNCLAIMED && other != biome && !graph.allowedNeighbours(id).contains(partition.biome(other))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static List<Integer> asList(int[] values) {

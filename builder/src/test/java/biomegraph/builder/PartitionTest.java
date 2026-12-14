@@ -24,6 +24,7 @@ class PartitionTest {
     private static final int OPERATIONS = 2_000;
     private static final long RANDOM_SEED = 11;
     private static final double COPY_FILL = 0.6;
+    private static final int ADDED_TARGET = 4;
 
     private static final BiomeGraph GRAPH = new TinyGraphs()
         .biome(SEA, 100, 500).biome(SHORE, 100, 500).biome(LAND, 100, 500, TinyGraphs.LOOSE, new Requirement(List.of(SHORE)))
@@ -41,6 +42,44 @@ class PartitionTest {
             applyRandomOperation(partition, lattice, random);
             assertEquals(Recount.of(partition, lattice), Recount.fromCounters(partition), "after operation " + operation);
         }
+    }
+
+    @Test
+    void countersMatchAFullRecountAfterRegionsAreAdded() {
+        HexGraph graph = HexGraph.of(GRAPH);
+        HexLattice lattice = HexLattice.of(RADIUS);
+        SplittableRandom random = new SplittableRandom(RANDOM_SEED);
+        Partition partition = Partitions.withCopies(graph, lattice, COPY_FILL, random);
+        for (int operation = 0; operation < OPERATIONS / 2; operation++) {
+            applyRandomOperation(partition, lattice, random);
+        }
+        int regionsBefore = partition.regionCount();
+
+        int added = partition.addRegion(partition.indexOf(HILLS), ADDED_TARGET);
+
+        assertEquals(regionsBefore, added);
+        assertEquals(ADDED_TARGET, partition.target(added));
+        for (int operation = 0; operation < OPERATIONS; operation++) {
+            applyRandomOperation(partition, lattice, random);
+            assertEquals(Recount.of(partition, lattice), Recount.fromCounters(partition), "after operation " + operation);
+        }
+    }
+
+    @Test
+    void regionsPerBiomeCountsAddedRegions() {
+        Partition partition = onePerBiome();
+
+        partition.addRegion(partition.indexOf(LAND), ADDED_TARGET);
+
+        assertEquals(2, partition.regionsPerBiome().get(partition.indexOf(LAND)));
+        assertEquals(partition.regionCount(), partition.regionsPerBiome().stream().mapToInt(Integer::intValue).sum());
+    }
+
+    @Test
+    void addingARegionOfAnUnknownBiomeIsRejected() {
+        Partition partition = onePerBiome();
+
+        assertThrows(IllegalArgumentException.class, () -> partition.addRegion(partition.biomeCount(), ADDED_TARGET));
     }
 
     @Test

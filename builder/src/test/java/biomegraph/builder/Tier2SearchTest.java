@@ -3,7 +3,9 @@ package biomegraph.builder;
 import static biomegraph.graph.TinyGraphs.LAND;
 import static biomegraph.graph.TinyGraphs.SEA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,6 +20,8 @@ class Tier2SearchTest {
     private static final double GENEROUS_WALL_SECONDS = 120;
     private static final double SHORT_WALL_SECONDS = 1;
     private static final int MOST_THREADS = 6;
+    /** No repair: growth stops at each biome's maximum, so holes remain, and many seeds finish within the short cap. */
+    private static final BuildSettings QUICK_BUILD = new BuildSettings(1_000, 0, 0, ClearingSettings.NONE);
 
     /** At most 5 hexes of biome for a 91-hex map: no world exists. */
     private static final BiomeGraph NO_WORLD = new TinyGraphs()
@@ -37,6 +41,16 @@ class Tier2SearchTest {
     @Test
     void aGraphWithNoWorldRunsOutOfTime() {
         assertInstanceOf(NoWitness.class, search(HexGraph.of(NO_WORLD), MOST_THREADS, SHORT_WALL_SECONDS));
+    }
+
+    @Test
+    void aGraphWithNoWorldNamesTheHolesOfItsClosestSeed() {
+        SearchSettings quick = new SearchSettings(MOST_THREADS, SHORT_WALL_SECONDS, QUICK_BUILD);
+
+        NoWitness none = assertInstanceOf(NoWitness.class, new Tier2Search().search(HexGraph.of(NO_WORLD), RADIUS, quick));
+
+        assertTrue(none.seedsTried() > 0, "no seed finished within the cap");
+        assertFalse(none.fewestUnclaimedHoles().isEmpty());
     }
 
     private static Tier2Outcome search(HexGraph graph, int threads, double wallSeconds) {

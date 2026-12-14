@@ -2,9 +2,12 @@ package biomegraph.builder;
 
 import static biomegraph.graph.TinyGraphs.LAND;
 import static biomegraph.graph.TinyGraphs.SEA;
+import static biomegraph.graph.TinyGraphs.SHORE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import biomegraph.graph.BiomeGraph;
+import biomegraph.graph.Requirement;
 import biomegraph.graph.TinyGraphs;
 import biomegraph.hex.HexLattice;
 import biomegraph.tier1.HexGraph;
@@ -23,6 +27,20 @@ class LocalRepairTest {
     private static final long PLACEMENT_STEPS = 10_000;
     private static final long REPAIR_STEPS = 20_000;
     private static final int RANDOM_MOVES = 500;
+    private static final int NO_BUFFER_RADIUS = 6;
+    private static final int SEA_TARGET = 60;
+    private static final int HILLS_TARGET = 9;
+    private static final int SEA_REGION = 0;
+    private static final int HILLS_REGION = 1;
+    private static final long CONTESTED_RIM_STEPS = 60;
+    private static final int CONTESTED_SEA_REGION = 0;
+    private static final int CONTESTED_LAND_REGION = 1;
+
+    /** SEA and LAND may not touch; SHORE, the only buffer, may not reach the rim; LAND needs the rim. */
+    private static final BiomeGraph CONTESTED_RIM = new TinyGraphs()
+        .biome(SEA, 100, 1000).biome(SHORE, 100, 1000)
+        .biome(LAND, 100, 1000, TinyGraphs.LOOSE, new Requirement(List.of(BiomeGraph.BORDER)))
+        .pair(SEA, SHORE).pair(SHORE, LAND).border(SEA, LAND).graph();
 
     /** Radius 2: a SEA ring of 12 around a LAND core of 7 is valid. */
     private static final BiomeGraph ISLAND = new TinyGraphs()
@@ -99,6 +117,70 @@ class LocalRepairTest {
         assertEquals(partition.indexOf(SEA), partition.biomeAt(rimCell));
     }
 
+    /**
+     * LAND needs the rim, and the cheapest way there is a rim cell beside a rim hex only SEA may fill
+     * (SHORE, the buffer, stays inland): taking it pays the requirement but kills that hex. Runs of
+     * every length, since later moves may revive the hex and hide the kill.
+     */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10})
+    void repairNeverLeavesMoreHexesThatNoBiomeMayFill(long seed) {
+        for (long steps = 1; steps <= CONTESTED_RIM_STEPS; steps++) {
+            Partition partition = landBesideAContestedRim();
+            int deadBefore = partition.deadCells();
+
+            LocalRepair.repair(partition, new SplittableRandom(seed), steps);
+
+            assertTrue(partition.deadCells() <= deadBefore, partition.deadCells() + " dead cells after " + steps + " steps, " + deadBefore + " before");
+        }
+    }
+
+    /**
+     * The centre hex, ringed by five SEA cells and one HILLS cell, is dead and its claim kills no other
+     * hex: SEA taking it pays for itself (unclaimed and dead weights outweigh one more contact).
+     */
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void repairNeverAddsAnIllegalContact(long seed) {
+        HexLattice lattice = HexLattice.of(NO_BUFFER_RADIUS);
+        Partition partition = seaAndHills(lattice);
+        int[] ring = lattice.neighbours(lattice.cellAt(0, 0));
+        partition.assign(ring[0], HILLS_REGION);
+        for (int side = 1; side < ring.length; side++) {
+            partition.assign(ring[side], SEA_REGION);
+        }
+        int contactsBefore = partition.illegalContacts();
+
+        LocalRepair.repair(partition, new SplittableRandom(seed), REPAIR_STEPS);
+
+        assertTrue(partition.illegalContacts() <= contactsBefore, partition.illegalContacts() + " illegal contacts after repair, " + contactsBefore + " before");
+    }
+
+    @Test
+    void aMoveThatAddsAnIllegalContactIsCountedInTheTrial() {
+        HexLattice lattice = HexLattice.of(NO_BUFFER_RADIUS);
+        Partition partition = seaAndHills(lattice);
+        partition.assign(lattice.cellAt(1, 0), SEA_REGION);
+        partition.assign(lattice.cellAt(-1, 0), HILLS_REGION);
+
+        DefectCost.Trial trial = DefectCost.trial(partition, lattice.cellAt(0, 0), HILLS_REGION);
+
+        assertEquals(1, trial.illegalContactChange());
+    }
+
+    @Test
+    void aMoveThatKillsAHexIsCountedInTheTrial() {
+        HexLattice lattice = HexLattice.of(NO_BUFFER_RADIUS);
+        Partition partition = seaAndHills(lattice);
+        partition.assign(lattice.cellAt(1, 0), SEA_REGION);
+        partition.assign(lattice.cellAt(-2, 0), HILLS_REGION);
+
+        DefectCost.Trial trial = DefectCost.trial(partition, lattice.cellAt(-1, 0), HILLS_REGION);
+
+        assertEquals(1, trial.deadCellChange());
+        assertEquals(DefectCost.delta(partition, lattice.cellAt(-1, 0), HILLS_REGION), trial.costChange());
+    }
+
     @Test
     void aValidLayoutCostsNothing() {
         assertEquals(0, DefectCost.total(validIsland()));
@@ -110,6 +192,55 @@ class LocalRepairTest {
         SeedPlacement.place(partition, random, PLACEMENT_STEPS);
         RegionGrowth.grow(partition, random);
         return partition;
+    }
+
+    /** A SEA rim cell, the rim hex beside it, the next rim cell, and an inland LAND cell beside that one only. */
+    private static Partition landBesideAContestedRim() {
+        HexLattice lattice = HexLattice.of(ISLAND_RADIUS);
+        HexGraph graph = HexGraph.of(CONTESTED_RIM);
+        Partition partition = new Partition(graph, lattice, new RegionPlan(
+            List.of(Partitions.biomeIndex(graph, SEA), Partitions.biomeIndex(graph, LAND)), List.of(1, 1)));
+        for (int seaCell = 0; seaCell < lattice.cellCount(); seaCell++) {
+            for (int contested : rimNeighbours(lattice, seaCell)) {
+                for (int landTarget : rimNeighbours(lattice, contested)) {
+                    int landCell = inlandNeighbourAwayFrom(lattice, landTarget, seaCell, contested);
+                    if (landTarget != seaCell && !adjacent(lattice, landTarget, seaCell) && landCell >= 0) {
+                        partition.assign(seaCell, CONTESTED_SEA_REGION);
+                        partition.assign(landCell, CONTESTED_LAND_REGION);
+                        return partition;
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("no contested rim layout at radius " + ISLAND_RADIUS);
+    }
+
+    private static List<Integer> rimNeighbours(HexLattice lattice, int cell) {
+        if (lattice.outsideEdgeCount(cell) == 0) {
+            return List.of();
+        }
+        return Arrays.stream(lattice.neighbours(cell)).filter(neighbour -> lattice.outsideEdgeCount(neighbour) > 0).boxed().toList();
+    }
+
+    /** An inland neighbour of the cell adjacent to neither of the two others; -1 when none. */
+    private static int inlandNeighbourAwayFrom(HexLattice lattice, int cell, int seaCell, int contested) {
+        for (int neighbour : lattice.neighbours(cell)) {
+            if (lattice.outsideEdgeCount(neighbour) == 0 && !adjacent(lattice, neighbour, seaCell) && !adjacent(lattice, neighbour, contested)) {
+                return neighbour;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean adjacent(HexLattice lattice, int first, int second) {
+        return Arrays.stream(lattice.neighbours(first)).anyMatch(neighbour -> neighbour == second);
+    }
+
+    private static Partition seaAndHills(HexLattice lattice) {
+        HexGraph graph = HexGraph.of(BuilderFixtures.CHAIN);
+        RegionPlan plan = new RegionPlan(List.of(Partitions.biomeIndex(graph, TinyGraphs.SEA), Partitions.biomeIndex(graph, TinyGraphs.HILLS)),
+            List.of(SEA_TARGET, HILLS_TARGET));
+        return new Partition(graph, lattice, plan);
     }
 
     private static Partition validIsland() {

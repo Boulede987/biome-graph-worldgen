@@ -19,8 +19,8 @@ import biomegraph.tier1.HexGraph;
  */
 public record RegionPlan(List<Integer> biomeByRegion, List<Integer> targetByRegion) {
 
-    /** Leaves a fifth of the map for growth past the minima, so regions can close the gaps between them. */
-    public static final double DEFAULT_COPY_FILL = 0.8;
+    /** Leaves most of the map for growth past the minima; hole filling adds the copies the gaps still need. */
+    public static final double DEFAULT_COPY_FILL = 0.4;
 
     public RegionPlan {
         biomeByRegion = List.copyOf(biomeByRegion);

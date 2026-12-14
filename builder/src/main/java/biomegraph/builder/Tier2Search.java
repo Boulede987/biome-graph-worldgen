@@ -10,6 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import biomegraph.hex.HexLattice;
 import biomegraph.layout.WorldLayout;
@@ -27,26 +28,39 @@ public final class Tier2Search {
     private static final long SHUTDOWN_GRACE_SECONDS = 10;
     private static final double MILLIS_PER_SECOND = 1000.0;
 
+    /** A failed seed and its holes; the closest is the one with the fewest unclaimed cells, then the lowest seed. */
+    private record Closest(long seed, List<Hole> holes, int unclaimed) {
+
+        static final Closest NONE = new Closest(NO_SEED, List.of(), Integer.MAX_VALUE);
+
+        static Closest closer(Closest first, Closest second) {
+            boolean firstWins = first.unclaimed < second.unclaimed || (first.unclaimed == second.unclaimed && first.seed < second.seed);
+            return firstWins ? first : second;
+        }
+    }
+
     public Tier2Outcome search(HexGraph graph, int radius, SearchSettings settings) {
         HexLattice lattice = HexLattice.of(radius);
         AtomicLong nextSeed = new AtomicLong();
         AtomicLong bestSeed = new AtomicLong(NO_SEED);
         AtomicLong tried = new AtomicLong();
         Map<Long, WorldLayout> witnesses = new ConcurrentHashMap<>();
+        AtomicReference<Closest> closest = new AtomicReference<>(Closest.NONE);
         ExecutorService pool = Executors.newFixedThreadPool(settings.threads());
         List<Future<?>> workers = new ArrayList<>();
         for (int thread = 0; thread < settings.threads(); thread++) {
-            workers.add(pool.submit(() -> buildSeedsInOrder(graph, lattice, settings.buildSettings(), nextSeed, bestSeed, tried, witnesses)));
+            workers.add(pool.submit(() -> buildSeedsInOrder(graph, lattice, settings.buildSettings(), nextSeed, bestSeed, tried, witnesses, closest)));
         }
         pool.shutdown();
         awaitWithinCap(pool, settings.wallSeconds());
         rethrowWorkerFailures(workers);
         long best = bestSeed.get();
-        return best == NO_SEED ? new NoWitness(tried.get()) : new Witness(best, witnesses.get(best));
+        return best == NO_SEED ? new NoWitness(tried.get(), closest.get().holes()) : new Witness(best, witnesses.get(best));
     }
 
     private static void buildSeedsInOrder(HexGraph graph, HexLattice lattice, BuildSettings buildSettings, AtomicLong nextSeed,
-                                          AtomicLong bestSeed, AtomicLong tried, Map<Long, WorldLayout> witnesses) {
+                                          AtomicLong bestSeed, AtomicLong tried, Map<Long, WorldLayout> witnesses,
+                                          AtomicReference<Closest> closest) {
         WorldBuilder builder = new WorldBuilder();
         long seed = nextSeed.getAndIncrement();
         while (seed < bestSeed.get() && !Thread.currentThread().isInterrupted()) {
@@ -55,9 +69,12 @@ public final class Tier2Search {
                 return;
             }
             tried.incrementAndGet();
-            if (result instanceof Built built) {
-                witnesses.put(seed, built.layout());
-                bestSeed.accumulateAndGet(seed, Math::min);
+            switch (result) {
+                case Built built -> {
+                    witnesses.put(seed, built.layout());
+                    bestSeed.accumulateAndGet(seed, Math::min);
+                }
+                case Failed failed -> closest.accumulateAndGet(new Closest(seed, failed.holes(), failed.unclaimedCells()), Closest::closer);
             }
             seed = nextSeed.getAndIncrement();
         }

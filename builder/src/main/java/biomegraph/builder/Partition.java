@@ -1,6 +1,7 @@
 package biomegraph.builder;
 
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,7 @@ import biomegraph.tier1.HexGraph;
 /**
  * Which region of a {@link RegionPlan} holds each cell, with the counters every stage reads kept
  * current on each assign or clear: per region its size, internal edges, thin cells, rim cells and
- * contacts with each biome, plus the illegal contacts. A contact is illegal between biomes that may
+ * contacts with each biome, plus the illegal contacts and the unclaimed cells no biome could fill. A contact is illegal between biomes that may
  * not touch and between two copies of one biome, which would merge into one region. Biomes are
  * indexed in graph order.
  */
@@ -34,16 +35,19 @@ public final class Partition {
     private final boolean[] borderLegal;
     private final boolean[][] deepEnough;
     private final RegionPlan plan;
-    private final int[] biomeOfRegion;
+    // Per-region arrays grow when hole filling adds a region.
+    private int[] biomeOfRegion;
+    private int[] targets;
     private final int[] regionAt;
     private final int[] sameNeighbours;
-    private final int[] sizes;
-    private final int[] internalEdges;
-    private final int[] thinCells;
-    private final int[] rimCells;
-    private final int[][] biomeContacts;
+    private int[] sizes;
+    private int[] internalEdges;
+    private int[] thinCells;
+    private int[] rimCells;
+    private int[][] biomeContacts;
     private int illegalContacts;
     private int unclaimed;
+    private final FillerDomains fillers;
 
     public Partition(HexGraph graph, HexLattice lattice, RegionPlan plan) {
         this.graph = graph;
@@ -61,6 +65,7 @@ public final class Partition {
         this.plan = plan;
         this.biomeOfRegion = plan.biomeByRegion().stream().mapToInt(Integer::intValue).toArray();
         requireKnownBiomes(biomeOfRegion, biomes.size());
+        this.targets = plan.targetByRegion().stream().mapToInt(Integer::intValue).toArray();
         int regions = biomeOfRegion.length;
         this.regionAt = new int[lattice.cellCount()];
         Arrays.fill(regionAt, UNCLAIMED);
@@ -71,6 +76,7 @@ public final class Partition {
         this.rimCells = new int[regions];
         this.biomeContacts = new int[regions][biomes.size()];
         this.unclaimed = lattice.cellCount();
+        this.fillers = new FillerDomains(this);
     }
 
     public void assign(int cell, int region) {
@@ -80,6 +86,7 @@ public final class Partition {
         }
         regionAt[cell] = region;
         update(cell, region, 1);
+        fillers.cellChanged(cell);
     }
 
     public void clear(int cell) {
@@ -89,6 +96,7 @@ public final class Partition {
         }
         update(cell, region, -1);
         regionAt[cell] = UNCLAIMED;
+        fillers.cellChanged(cell);
     }
 
     /** Adds (+1) or removes (-1) the cell's share of every counter; the cell holds the region meanwhile. */
@@ -129,6 +137,43 @@ public final class Partition {
         biomeContacts[region][biomeOfRegion[otherRegion]] += sign;
         biomeContacts[otherRegion][biomeOfRegion[region]] += sign;
         illegalContacts += compatible(region, otherRegion) ? 0 : sign;
+    }
+
+    /** Adds an empty region of the biome; returns its index, the next after every existing region. */
+    public int addRegion(int biome, int target) {
+        if (biome < 0 || biome >= biomes.size()) {
+            throw new IllegalArgumentException("biome index " + biome + " outside the graph's " + biomes.size() + " biomes");
+        }
+        if (target < 1) {
+            throw new IllegalArgumentException("target " + target + " for a new region of " + biomes.get(biome) + " must be at least 1");
+        }
+        int region = biomeOfRegion.length;
+        int regions = region + 1;
+        biomeOfRegion = Arrays.copyOf(biomeOfRegion, regions);
+        biomeOfRegion[region] = biome;
+        targets = Arrays.copyOf(targets, regions);
+        targets[region] = target;
+        sizes = Arrays.copyOf(sizes, regions);
+        internalEdges = Arrays.copyOf(internalEdges, regions);
+        thinCells = Arrays.copyOf(thinCells, regions);
+        rimCells = Arrays.copyOf(rimCells, regions);
+        biomeContacts = Arrays.copyOf(biomeContacts, regions);
+        biomeContacts[region] = new int[biomes.size()];
+        return region;
+    }
+
+    /** Size the region grows toward before growing toward its maximum. */
+    public int target(int region) {
+        return targets[region];
+    }
+
+    /** Regions per biome in graph order, added regions included. */
+    public List<Integer> regionsPerBiome() {
+        int[] counts = new int[biomes.size()];
+        for (int biome : biomeOfRegion) {
+            counts[biome]++;
+        }
+        return Arrays.stream(counts).boxed().toList();
     }
 
     public int regionAt(int cell) {
@@ -234,6 +279,26 @@ public final class Partition {
 
     public int unclaimedCount() {
         return unclaimed;
+    }
+
+    /** Unclaimed cells where no biome is deep enough, border-legal on the rim and legal beside every claimed neighbour. */
+    public int deadCells() {
+        return fillers.deadCells();
+    }
+
+    /** Whether the region taking this unclaimed cell would leave an unclaimed neighbour that no biome could fill. */
+    public boolean wouldKillNeighbour(int cell, int region) {
+        return wouldBiomeKillNeighbour(cell, biomeOfRegion[region]);
+    }
+
+    /** As {@link #wouldKillNeighbour}, for a biome with no region there yet. */
+    public boolean wouldBiomeKillNeighbour(int cell, int biome) {
+        return fillers.emptiedBy(cell, biome);
+    }
+
+    /** Biome indices that could still fill this unclaimed cell. */
+    public BitSet fillers(int cell) {
+        return fillers.domain(cell);
     }
 
     public WorldLayout toLayout() {

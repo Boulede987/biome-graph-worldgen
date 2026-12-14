@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.SplittableRandom;
+import java.util.function.IntUnaryOperator;
 
 import biomegraph.hex.HexLattice;
 
@@ -13,7 +14,8 @@ import biomegraph.hex.HexLattice;
  * biome's maximum while cells stay unclaimed. A region takes only an unclaimed neighbour cell that
  * is deep enough, on the rim only for border biomes, and whose claimed neighbours may all touch it
  * (no forbidden biome pair, no other copy of its biome), so growth adds no illegal contact and
- * every region stays in one piece.
+ * every region stays in one piece. It also refuses a cell whose claim would leave an unclaimed
+ * neighbour that no biome could fill: such strips are what failed builds end with.
  */
 public final class RegionGrowth {
 
@@ -37,17 +39,23 @@ public final class RegionGrowth {
     }
 
     public static void grow(Partition partition, SplittableRandom random) {
-        RegionGrowth growth = new RegionGrowth(partition, random);
-        growth.growTo(partition.plan().targetByRegion().stream().mapToInt(Integer::intValue).toArray());
-        growth.growTo(maxima(partition));
+        grow(partition, random, 0);
     }
 
-    private static int[] maxima(Partition partition) {
-        int[] maxima = new int[partition.regionCount()];
-        for (int region = 0; region < maxima.length; region++) {
-            maxima[region] = partition.hexCount(region).max();
+    /** Grows only the regions from firstRegion on; earlier ones keep their cells and take none. */
+    public static void grow(Partition partition, SplittableRandom random, int firstRegion) {
+        RegionGrowth growth = new RegionGrowth(partition, random);
+        growth.growTo(limits(partition, firstRegion, partition::target));
+        growth.growTo(limits(partition, firstRegion, region -> partition.hexCount(region).max()));
+    }
+
+    /** Regions before firstRegion get a limit of 0, so they never count as below it. */
+    private static int[] limits(Partition partition, int firstRegion, IntUnaryOperator limitOf) {
+        int[] limits = new int[partition.regionCount()];
+        for (int region = firstRegion; region < limits.length; region++) {
+            limits[region] = limitOf.applyAsInt(region);
         }
-        return maxima;
+        return limits;
     }
 
     private void growTo(int[] limits) {
@@ -112,7 +120,7 @@ public final class RegionGrowth {
                 return false;
             }
         }
-        return true;
+        return !partition.wouldKillNeighbour(cell, region);
     }
 
     private int neighboursHolding(int cell, int region) {

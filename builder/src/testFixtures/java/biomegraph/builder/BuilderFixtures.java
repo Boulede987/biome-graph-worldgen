@@ -28,7 +28,8 @@ public final class BuilderFixtures {
         .biome(SEA, 400, 500).biome(SHORE, 400, 500).biome(LAND, 400, 500)
         .pair(SEA, SHORE).pair(SEA, LAND).pair(SHORE, LAND).border(SEA, SHORE, LAND).graph();
     public static final int TRIO_RADIUS = 5;
-    public static final double TRIO_COPY_FILL = RegionPlan.DEFAULT_COPY_FILL;
+    /** High enough that the plan itself draws copies at TRIO_RADIUS. */
+    public static final double TRIO_COPY_FILL = 0.8;
 
     /** Step budgets sized for radius-5 maps. */
     public static final BuildSettings ONE_REGION_PER_BIOME = new BuildSettings(10_000, 200_000, 0);
