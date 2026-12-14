@@ -1,3 +1,184 @@
+## 2026-12-14 09:00 — Increment 6 (full-map search) — Phase: Spec
+
+**Status:** awaiting-validation
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md
+
+**Phase & Gate:** Opened by the user after the full-map search found the first valid worlds for the 66-biome graph. The user gives their own view of the need first. Gate: the user validates the NEEDS rows, the class diagram and the file list.
+
+**What changed:**
+- Nothing yet. Starting evidence: doc/design.md, "Full-map search".
+
+**Decisions made:**
+- The user approved opening this increment to replace the builder's search with the full-map search.
+
+**State of known issues:**
+- Open: target success rate, time budget and map radius for the 66-biome graph.
+- Open: 2 of 14 runs valid at R = 40 (12 minutes each), 0 of 8 at R = 35.
+- Open: the scratch search paces itself by the clock, so a seed does not reproduce its world.
+
+**Next steps:**
+1. The user states what the search must achieve; the NEEDS rows follow.
+2. Design preview, test plan and file list.
+
+## 2026-12-14 08:45 — Increment 5 (hard-to-build graphs) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user approved committing increment 5 as a checkpoint on branch increment-5-gap-filling. Not merged, not pushed.
+
+**What changed:**
+- Committed hole filling, hole clearing, hole reports, witness graph fixtures, design findings and regenerated diagrams. 369 tests pass. Preview files deleted; scratch probes not committed.
+
+**Decisions made:**
+- Checkpoint only: increment 6 is expected to replace growth, repair, hole filling and clearing.
+
+**State of known issues:**
+- Open: the NEEDS row of increment 5 is not met (34 holes with no legal filler on the 66-biome graph at R = 30).
+- Open: the clearing loop does not check for interruption and keeps the last state instead of the best one.
+- Open: per-file, architecture and code reviews did not run.
+
+**Next steps:**
+1. Increment 6 spec.
+
+## 2026-12-13 12:00 — Increment 5 (hard-to-build graphs) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/STATE.md
+
+**Phase & Gate:** Build validated by the user ("move on to review"). The user reviews the diff against 69acc74 first and gives their findings; only then do the per-file, architecture and code reviews run. Gate: the user resolves or accepts every finding.
+
+**What changed:**
+- Scratch probe tests moved out of the repo, so the diff holds only what will be committed. No source change yet.
+
+**Decisions made:**
+- The user validated the review on 2026-12-13 ("I validate the increment 5 review"). The per-file, architecture and code reviews did not run, and the known issues below were left open. No commit yet.
+- A full-map search that switches rules on gradually (user's idea, scratch probe outside the repo) found the first valid world for the 66-biome graph: R = 40, 91 regions, 0 validator violations. 1 of 8 runs succeeded.
+- Comparison done 2026-12-13, recorded in doc/design.md ("Full-map search"): loose R 20 33-35 of 36 (builder 22), exact R 12 19-20 of 30 (builder 6), 66-biome graph R 40 2 of 14, R 35 0 of 8. Gradual rules show no advantage over all rules on. The user calls this search "our best chance at making this work".
+- Proposed, not decided: increment 6 replaces growth, repair, hole filling and clearing with this search.
+
+**State of known issues:**
+- Open: the NEEDS row asks for 0 holes with no legal filler on the 66-biome graph at R = 30, seeds 0-4. Not met with tuned clearing (vanilla/real-graph-r30-clearing.txt): 0 of 5 built, 46 holes, 34 of them with no legal filler, 207 unclaimed hexes. Without clearing the same seeds left 120: the rounds keep the last state, not the best one.
+- Open: a failing seed takes 132-159 s there (one took 1477 s, cause unknown), over the 60 s editor-check budget, and the clearing loop does not check for interruption.
+- Open: the default copy fill 0.4 leaves the small TRIO graph unbuilt (its regions' maxima cannot cover the map without copies); its tests pin 0.8.
+- Open: loose witness graphs at R 20 build 22 of 36 seeds, at R 30 6 of 12.
+
+**Next steps:**
+1. Commit phase.
+2. The user decides the NEEDS row and the copy fill default.
+3. The user decides whether increment 6 replaces the builder's search, and whether increment 5 is committed as a checkpoint first.
+
+## 2026-12-05 11:45 — Increment 5 (hard-to-build graphs) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg
+
+**Phase & Gate:** Spec validated by the user (NEEDS row, builder.preview diagram, file list). Building test-first. Gate: the user validates the build and the re-run hole probe.
+
+**What changed:**
+- `FillerDomains` (new): per unclaimed cell, a bitset of the biomes that could fill it; dead-cell count. `Partition` updates it on assign/clear and exposes `deadCells()`, `wouldKillNeighbour`, `fillers`.
+- `RegionGrowth.canTake` refuses a claim that kills a neighbour; `DefectCost` adds `DEAD_CELL_WEIGHT` (= illegal contact weight).
+- `Hole`, `HoleVerdict`, `HoleCensus`, `HoleReport` (new); `Failed` carries `List<Hole>`; `NoWitness` carries the holes of the closest failed seed; `BuildCommand` and `Tier2Command` print the report.
+- `core/build.gradle`, `builder/build.gradle`: JavaExec tasks use the build toolchain (`buildProbe` launched Java 8 from PATH; confirmed).
+- `HoleFilling`, `UnclaimedPatches` (new); `Partition.addRegion/target/regionsPerBiome/wouldBiomeKillNeighbour`; `RegionGrowth.grow(partition, random, firstRegion)` and targets read from the partition; `DefectCost.trial` (cost and dead-cell change); `LocalRepair` skips moves that raise the dead-cell count; `BuildStats.addedRegions`; `WorldBuilder` runs filling and a second repair when holes remain.
+- Tests: `FillerDomainsTest`, `DefectCostTest`, `HoleCensusTest`, `HoleReportTest`, `HoleFillingTest` (new); `Recount` recounts dead cells; growth, partition, repair (red without the rule: 5 of 27 fail), WorldBuilder and Tier2Search cases added. 310 tests pass (core 108, builder 156, solver 46).
+
+**Decisions made:**
+- D (user): repair refuses dead cells, and holes get new regions after growth.
+- Q10: growth, then hole filling (one new region per hole growth could not take), growth of the new regions, repeated until no region is added or 3 passes; then repair.
+- Q11: the new region seeds at the hole's deepest cell; biome from that cell's filler set, preferring the one legal in most hole cells, then one whose minimum fits, ties at random; target = hole size capped at the biome's maximum.
+- Q12: holes smaller than every legal minimum also get a region; repair enlarges it from its neighbours.
+- Q13: `Partition.addRegion(biome, target)` grows the region arrays; `RegionPlan` stays the drawn plan; `BuildStats` counts per-biome regions from the partition.
+- Q14: repair skips a move that raises the dead-cell count; the dead-cell cost stays for cells already dead.
+- Q15: the probe prints regions added by hole filling; the NEEDS row is unchanged.
+- Deviation from Q10, kept by the user ("on the basis we work on a limited world, I believe I should allow repair passes": extra repair time is acceptable): hole filling runs after repair, only if repair leaves unclaimed cells, then repair runs again with the same step budget. Filling before repair broke the soundness builds (TRIO 4/5, COAST 1/5): it seeded regions in holes repair used to close by reshaping, and they stayed below their minimum. With filling after repair, every soundness build passes and TRIO builds 5/5.
+
+**State of known issues:**
+- Re-run, current graph, R = 30, seeds 0-4 (`buildProbe`, output in the session scratchpad, probe5/r30-after.txt): 0 of 5 built. Unclaimed 61/54/148/130/78 (471 hexes, was 503). Holes 167 (was 224): NO_FILLER 54 (was 174), TOO_SMALL 113 (was 50). NEEDS row not met (indicator wants 0 NO_FILLER).
+- Reading: the remaining NO_FILLER holes are mostly large (up to 52 hexes) and ringed by 4-8 biomes. The hole-level verdict asks for one biome legal beside all of them, which the per-cell check does not guarantee; several biomes could share such a hole, but the region plan is fixed after placement, so no new region can take it. Small NO_FILLER holes may also come from repair, which only pays a cost for a dead cell.
+
+- Re-run with hole filling (probe5/r30-filling.txt): 0 of 5 built. Unclaimed 19/40/73/13/18 (163 hexes, was 471 then 503). Holes 27: NO_FILLER 18, TOO_SMALL 9. 27-45 regions added per seed; final cost 792-2446, so even the filled maps are far from valid. NEEDS row still not met.
+- Unknown: why the remaining holes got no region (no live cell, no usable biome, or the 3-pass cap) and which defects make up the final cost.
+
+- Next step chosen by the user: A, a scratch probe (not committed) that breaks the final cost down by defect type and gives the reason each remaining hole got no region.
+
+- Breakdown probe (scratch `CostBreakdownProbeTest`, not to be committed; output probe5/r30-breakdown.txt; its sum matches DefectCost.total on every seed): final cost 9003 over 5 seeds = size below minimum 6066 (67 %; planned regions 2906, added regions 3160), illegal contacts 1730 (173 contacts), unclaimed 652, shape 555, unmet requirements 0, dead cells 0. Remaining 27 holes: 9 got no region only because filling tries the deepest live cell alone, 7 have no usable biome at any live cell, 11 were seedable (3-pass cap hit, or the second repair re-opened them).
+
+- User chose A (fewer, smaller regions). Minima measured: planned regions' minima take 2235-2258 of 2791 cells; hole filling added 593-1525 more, so every seed overfilled the map. `HoleFilling` now adds a region only if its minimum fits the cells the regions' minima leave spare, and prefers a minimum that fits the hole, then the smallest minimum, then the most legal hole cells (replaces Q11's order, per option A). Tests red first (budget, preference over 10 seeds); 321 tests pass.
+- Re-run with the budget, copy fill 0.8 (probe5/r30-budget.txt): cost 9003 to 5938; size below min 6066 to 1340; illegal contacts 1730 to 2210; unclaimed hexes 163 to 355; 0 built.
+- Copy-fill sweep with the budget (probe5/r30-fill0.4.txt, r30-fill0.6.txt), total cost over 5 seeds: 0.8 = 5938, 0.6 = 4170, 0.4 = 4021 (best seed 437). At 0.4 the plan has no copies (66 regions) and hole filling adds 30-36. Still 0 built. At 0.4: illegal contacts 1220, size below min 1236, shape 841, unclaimed 724.
+
+- User chose C (illegal contacts); default copy fill not decided, stays 0.8. Scratch `ContactProbeTest` (probe5/r30-contacts0.8.txt, r30-contacts0.4.txt): placement and growth leave 0 illegal contacts on every seed; the first repair creates 42-80 while 114-228 cells are still unclaimed; hole filling adds none; the second repair removes some (14-50 left). Final contacts are spread over many pairs (top pair 9 of 221 at 0.8; at 0.4, 35 of 122 are two copies touching, mostly ocean). No single biome pair stands out to loosen: the contacts come from repair trading them for other costs.
+
+- User chose A (hard rule): `LocalRepair` skips a move that adds an illegal contact, as it already did for dead cells; `DefectCost.Trial` carries the illegal-contact change. Test `repairNeverAddsAnIllegalContact` (a dead centre hex ringed by SEA and HILLS) is red without the rule (2 of 5 seeds) and green with it; 328 tests pass (core 108, builder 174, solver 46).
+- Re-run (probe5/r30-hardcontact0.8.txt, r30-hardcontact0.4.txt; breakdowns r30-hardcontact-breakdown0.8.txt, r30-hardcontact-breakdown0.4.txt): 0 illegal contacts after every stage on every seed. Total cost over 5 seeds: 0.8 = 5020 (was 5938), 0.4 = 4068 (was 4021). Cost is now mostly unclaimed hexes: 0.8 = 851 hexes (cost 3404), size below min 408, shape 1208; 0.4 = 766 hexes (cost 3064), size below min 0, shape 1004. Still 0 built. Remaining holes at 0.8 / 0.4: 17 / 13 where only a cell other than the deepest has a usable biome, 19 / 16 where every filler would copy a neighbouring region or kill a neighbour, 3 / 13 seedable (pass cap or re-opened).
+
+- User chose A and C. `HoleFilling` tries the hole's cells deepest first and seeds at the first with a usable biome (was: the deepest live cell only); its 3-pass cap is gone, since the minima budget bounds the passes. `WorldBuilder` alternates filling and repair while filling adds regions. Tests `aHoleWhoseDeepestHexHasNoUsableBiomeIsSeededElsewhere` and `fillingStopsOnlyWhenNoHoleCanTakeARegion` are red on the old code; 332 tests pass (core 108, builder 178, solver 46).
+- Re-run (probe5/r30-anycell-Contact0.8.txt, r30-anycell-Contact0.4.txt, r30-anycell-CostBreakdown0.8.txt, r30-anycell-CostBreakdown0.4.txt): 0 illegal contacts throughout; 1-4 filling rounds per seed. Total cost over 5 seeds: 0.8 = 4736 (was 5020), 0.4 = 1218 (was 4068). Unclaimed hexes: 0.8 = 494 (was 851), 0.4 = 120 (was 766; 15-35 per seed). Still 0 built. At 0.4 every one of the 51 remaining holes is one where every filler would copy a neighbouring region or kill a neighbour; at 0.8, 54 such holes plus 22 where a usable biome exists but the minima budget refused it or repair re-opened the hole.
+
+- User chose B and D. Before building B, the breakdown probe was extended to ask, for each live cell of a blocked hole, what stops the same-biome region beside it from taking the cell (probe5/r30-joins0.4.txt): of 120 such cells at 0.4, 84 would kill a neighbouring hex, 35 have no same-biome region beside them (every filler kills), 1 would add a contact; none is blocked by a region at its maximum. B (grow a neighbouring region past its target) would therefore reach none of them; B not built. The blocked holes are local dead ends: no legal assignment of the hole's cells exists with the surrounding regions as they are.
+- D applied: `RegionPlan.DEFAULT_COPY_FILL` 0.4 (was 0.8). Side effect found by the tests: TRIO (3 biomes, maxima 75 hexes, map 91 hexes) builds 0 of 10 seeds at 0.4 and 10 of 10 at 0.6 and 0.8 (scratch `TrioFillProbeTest`, not to be committed). At 0.4 the plan draws no copy, repair overfills the regions past their maxima instead of leaving holes, and hole filling only acts on unclaimed cells, so no copy is ever added. `BuilderFixtures.TRIO_COPY_FILL` pinned to 0.8 so the TRIO tests keep testing plan copies; 332 tests pass.
+- Current graph at 0.6 (probe5/r30-joins0.6.txt): total cost 2838 over 5 seeds, 188 unclaimed hexes, 80 blocked holes (149 cells kill a hex). 0.4 stays the better of the two on this graph (1218, 120 hexes).
+
+- User redirected: stop tuning for the 66-biome graph; establish whether the builder reliably builds a graph known to have a world. Vanilla-only graphs tried first (scratchpad vanilla/): the 48-biome vanilla subset of the current graph builds 0 of 9 seeds (R 20/25/30; best R 30 seed 9-12 hexes unclaimed), a hand-made 14-biome vanilla graph 0 of 30 (R 12/15/20); Tier 2 at R 12 gives "relaxation feasible: no proof", so neither graph is known to have a world.
+- User chose witness graphs. `RandomLayouts` (core test fixture, new): a random world with one connected region per biome, vanilla names. `WitnessGraphs` (core test fixture, new): exact graph (only the contacts, rim biomes, sizes and outlines the world shows; minimum under 3 hexes when a region has a thin hex) and loose graph (plus 25 % random extra pairs and border biomes, widths x1.3, perimeter ratio +0.5). Tests: `WitnessGraphsTest` (the world passes the validator under both graphs; loose contains exact), `WitnessBuildTest` (R 8, 8 biomes, 5 exact and 5 loose graphs: some seed of 5 builds each; 8.6 s). 367 tests pass (core 131, builder 190, solver 46).
+- Witness build rates (scratch `WitnessProbeTest`, not to be committed; vanilla/witness-r12-r20.txt):
+  - R 8, 8 biomes, 200k repair steps: exact 5/5 graphs, 8/25 seeds; loose 5/5 graphs, 19/25 seeds.
+  - R 12, 14 biomes, 1M steps: exact 1/5 graphs, 1/15 seeds; loose 3/5 graphs, 5/15 seeds. Most loose failures leave exactly 2 unclaimed hexes and nothing else (cost 8).
+  - R 20, 25 biomes, 2M steps: exact 0/4 graphs (19-93 hexes unclaimed); loose 1/4 graphs, 3/12 seeds (4-16 hexes unclaimed otherwise).
+  - Reading: the builder is not reliable on graphs known to have a world, and gets worse with size. Its failures are almost all unclaimed hexes with no other violation.
+- User chose E (clear and refill). `HoleClearing` (new): releases the claimed cells within a radius of every hole, nearest first, only where the region keeps a cell and stays connected. `RegionConnectivity` (new): that removability check, moved out of `LocalRepair`. `WorldBuilder`: after the first settle (repair, then fill and repair until filling adds none), up to 8 rounds of clear, grow all regions, settle; radius 2, widening by 1 every 2 rounds. `HoleClearingTest` (3 cases). 372 tests pass (core 131, builder 195, solver 46).
+- Witness build rates with clearing (vanilla/witness-clearing.txt), before → after:
+  - R 8 exact 8/25 → 8/25 seeds (failures are now size and shape violations, 0 unclaimed); loose 19/25 → 20/25.
+  - R 12 exact 1/15 → 1/15; loose 3/5 → 5/5 graphs, 5/15 → 9/15 seeds.
+  - R 20 exact 0/12 (unclaimed 19-93 → 4-40); loose 3/12 → 3/12 (unclaimed 2-15). R 20 probe takes 1200 s: each round repeats the full repair budget.
+  - The 2-hex failures that remain are holes whose two hexes each have a filler, but no biome fits both (census verdict NO_FILLER): filling either hex kills the other, and regrowth after clearing rebuilds the same pattern.
+
+- User asked to tune E. Many short clearing rounds beat few long ones. `ClearingSettings` (new record: rounds, radius, repair steps per round) is part of `BuildSettings`; default 1500 rounds, radius 3, 25k steps. The widening radius is gone (no gain). Once the holes are gone, `WorldBuilder` runs one full repair if defects remain. `WitnessBuildTest` gains a seed that builds only with clearing.
+- Held-out witness graphs (seeds from 101, not used for tuning; vanilla/clearing-holdout.txt), no clearing → tuned clearing, graphs then seeds:
+  - Loose: R 8 16/20, 42/60 → 20/20, 59/60. R 12 15/20, 27/60 → 20/20, 57/60. R 20 1/12, 1/36 → 9/12, 22/36. R 30 with 40 biomes: 4/6, 6/12 (no baseline).
+  - Exact: R 8 17/20, 34/60 → 18/20, 37/60. R 12 3/10, 3/30 → 4/10, 6/30. Failures are now mostly full maps with size or shape defects.
+- The hand-written basic vanilla graph (14 biomes) still builds 0 seeds, because it has no world at any radius: only ocean touches both land and deep ocean, and two ocean regions may not touch, so one ocean region must ring every island. Desert needs 64 hexes; a ring around that needs a perimeter ratio of at least 2.05, the limit is 1.5. (Paper argument plus arithmetic, not checked by Tier 2.)
+- Scratch copy with coasts corrected (the three coast biomes may touch each other and deep ocean; stony shore may touch plains and forest; ocean ratios 1.5 → 3): 7/10 seeds at R 12, 4/10 at R 14, 8/10 at R 16 (vanilla/vanilla-coast3-clearing.txt).
+
+**Next steps:**
+1. The user decides whether the tuned builder is reliable enough to close Build, and whether a check for contacts with no legal end (a pair with no common neighbour) is worth an increment.
+2. The user decides on D given the TRIO regression (keep 0.4 with a floor so the regions' maxima always cover the map, go back to 0.6/0.8, or other), and chooses the lever for the kill-blocked holes (B does not reach them).
+
+## 2026-12-05 10:00 — Increment 5 (hard-to-build graphs) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md, doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg
+
+**Phase & Gate:** Increment 5 chosen by the user: treat the current graph as possible but hard to build, and work on the builder's unclaimed holes. Branch `increment-5-gap-filling` cut from `increment-4-conflict-naming`. First step agreed: a probe that classifies every hole a failed build leaves. Probe done; design questions next. Gate: NEEDS amendment (if any) validated, then the class diagram and file list.
+
+**What changed:**
+- `builder/src/test/java/biomegraph/builder/HoleProbeTest.java`: scratch probe, not to be committed. Replays a failed build (editor-check budgets) and, per connected unclaimed patch, lists its size, the biomes around it, and which biome could fill it: extend a neighbouring region (legal beside all others, room under its max), a new copy (legal beside all, min fits), legal but min too large, or none.
+
+**Decisions made:**
+- Q1: look-ahead check. Each unclaimed hex keeps the set of biomes still legal beside all its claimed neighbours; growth refuses a claim that empties a neighbour's set, repair counts such hexes as a cost.
+- Q2: "legal beside all neighbours" only, no reachability; the probe is re-run afterwards to decide whether the too-small holes need more.
+- Q3: new NEEDS row "the builder never leaves a hex that no biome may fill"; indicator 0 no-filler holes at R = 30, seeds 0-4; a missing world is reported, not a failure.
+- Q4: the hole report becomes a feature: a failed build carries its holes (biomes around, why nothing fits), printed by BuildCommand and Tier2Command.
+- Q5: the look-ahead applies to growth (refusal) and repair (cost) only; seed placement unchanged unless the re-run probe points at it.
+- Q6: a new FillerDomains class, updated by Partition.assign/clear, keeps per hex a bitset of biomes that are deep enough, border-legal on the rim, and equal or legal beside every claimed neighbour, plus a count of unclaimed hexes with an empty set.
+- Q7: DefectCost gains a dead-hex weight of 10, equal to an illegal contact.
+- Q8: Hole record (size, rim, biomes around, verdict NO_FILLER / TOO_SMALL / FILLABLE, candidates), built by HoleCensus; Failed carries List<Hole> in place of its unclaimed count; NoWitness carries the holes of the seed with the fewest unclaimed hexes.
+- Q9: HoleReport prints holes grouped by the biomes around them, holes and hexes per group, largest first, top 10 groups.
+
+**State of known issues:**
+- Probe, current graph, R = 30, seeds 0-4 (65-145 unclaimed hexes each), 224 holes, 503 hexes: 174 holes (418 hexes) have NO biome legal beside every biome around them; 50 holes (85 hexes) have a legal biome only with a minimum far above the hole (e.g. ocean, min 43, for 1-5 hexes). No hole could be filled by extending a neighbour or by a new copy. 88 of the no-filler holes are single hexes; 63 holes touch only two biomes. Output in the session scratchpad (probe5/r30.txt).
+- Reading: the holes are strips too thin for any buffer between regions that may not touch. They are made during placement and growth, and nothing afterwards can fill them; the region plan and repair are not the bottleneck.
+
+**Next steps:**
+1. The user validates the NEEDS row, the class diagram (builder.preview) and the file list.
+2. Build, test-first.
+
 ## 2026-12-01 17:45 — Increment 4 (conflict naming) — Phase: Report
 
 **Status:** validated
