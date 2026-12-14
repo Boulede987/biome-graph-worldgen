@@ -260,6 +260,57 @@ Coarse lattice (option C probe, 2026-11-22): copies of the graph with every widt
 
 Even at 331 hexes the first solve finds no layout, so a coarse first level does not rescue the from-scratch CP-SAT search. It is not known whether these instances are hard or infeasible: UNKNOWN proves neither.
 
+#### Full-map search: first valid worlds for the 66-biome graph (2026-12-13)
+
+**Finding:** the 66-biome graph has valid worlds at R = 40. Three were found, each with 0
+violations from `LayoutValidator`; the first was also checked by a separate script. They came from a
+scratch search, not from the builder described above, which has never built this graph.
+
+**How the search works.** It starts from a full map (one random patch per biome, grown until no hex
+is free) and stays full, so holes cannot exist. Simulated annealing then lowers one cost that counts
+every broken rule.
+
+| | Builder | Full-map search |
+|---|---|---|
+| Unclaimed hexes | possible; growth gets stuck on them | never |
+| Forbidden contact | never added | allowed, cost 4 per hex edge |
+| Moves | one hex changes region | one hex changes region (95 %), two regions swap biomes or a copy takes another biome (4.6 %), split a region (0.2 %), merge a copy into a neighbour (0.2 %) |
+| Number of regions | drawn up front, plus hole filling | changes during the search |
+| End of search | last state | repeated short reheats from the best world, kept when no worse |
+
+Other costs: size gap 2 per hex, perimeter excess 1 per side, thin hex 2, unmet requirement 10.
+Cooling goes from temperature 3.0 to 0.05 over 60 % of the time, then reheats start between 0.5 and
+1.7. These values are first guesses and have not been tuned.
+
+**Measurements.** Same time limit per run for both modes. "Gradual" switches the rules on one biome
+at a time (links, requirement, size, shape), repairing after each; "all rules" has them on from the start.
+
+| Graph | Limit per run | Builder with clearing | Gradual | All rules |
+|---|---|---|---|---|
+| 12 loose witness graphs, R 20 | 44 s | 22/36 | 35/36 | 33/36 |
+| 10 exact witness graphs, R 12 | 18 s | 6/30 | 19/30 | 20/30 |
+| 66 biomes, R 40 | 12 min | not measured | 1/7 | 1/7 |
+| 66 biomes, R 35 | 12 min | not measured | 0/4 | 0/4 |
+
+- Each of the 22 witness graphs was solved at least once by each mode; the builder solved 13 of them.
+- A successful witness run takes 2 to 5 s (median). The builder averages 44 s (loose) and 18 s (exact)
+  per build, failures included.
+- Switching rules on gradually shows no measurable advantage over having them all on.
+- At R 40, 10 of the 12 failed runs end with 1 to 3 violations. Almost all violations left in earlier
+  runs were forbidden contacts or land on the rim, not size or shape.
+- At R 30, 8 earlier runs left 10 or more violations each. The smallest workable radius is unknown.
+
+**Limits of this evidence.** The builder's figures come from its own earlier runs (4 threads, seeds
+0-2), the search's from seeds 1-3 on 6 threads. One success in 7 runs, after about 10 minutes, is far
+from the 60 s editor check. Which difference from the builder brings the gain has not been isolated.
+Cooling is paced by the clock, so a seed does not reproduce its world; a production version must count
+steps instead. Two copies of one biome that touch cost little although they merge into one oversized
+region, so that cost needs raising.
+
+**Proposed direction (not decided).** Replace growth, repair, hole filling and clearing with this
+search, all rules on from the start. Then aim moves at the last broken contacts, which random moves
+rarely hit (a guess, untested), and look for the smallest radius that works.
+
 ### Tier 3: seed fuzzing (background and CI)
 
 The real generator runs on N seeds at the chosen R. Each world goes through an **independent validator**: a pure function `(world, graph) → [violations]`, written separately from the generator.
