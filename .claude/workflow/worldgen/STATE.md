@@ -1,25 +1,126 @@
+## 2026-12-15 22:30 — Increment 6 (full-map search) — Phase: Commit
+
+**Status:** awaiting-validation
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the review fixes. Diagrams regenerated, preview files deleted, changes committed on increment-6-full-map-search (no merge, no push). Gate: the user validates the commits before the Report.
+
+**What changed:**
+- doc/Modelisation regenerated from the source; builder.preview.puml and builder_preview.svg deleted.
+- Commits on increment-6-full-map-search, listed in the Report.
+
+**Decisions made:**
+- The three shipped worlds keep their names (biome-graph-r40-N.txt); the check reads any .txt file in the folder, and newly saved worlds are named world-<hash>.txt.
+
+**State of known issues:**
+- Open: findings 14 and 15 (deferred by the user).
+- Open: the first world of a new graph still takes the slow search.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report.
+
+## 2026-12-15 22:00 — Increment 6 (full-map search) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Build ("review, you can launch your build"). Per-file reviews (one agent per changed file) and one correctness and spec review ran; the user chose which findings to fix. Fixes applied and remeasured. Gate: the user validates the review fixes before Commit.
+
+**What changed:**
+- Saved worlds are now checkable by the product, not only by a test: core SavedWorlds (folder `<dir>/worlds/<name>/` next to `<name>.json`, check and save), SavedWorld, SavedWorldsReport. The three R = 40 worlds moved to graphs/worlds/biome-graph/.
+- Repair from saved worlds moved from the probe into the product: Tier2Search.repair takes every saved world (seed s starts from world s mod count); Tier2Command checks the saved worlds first, repairs them when none is valid (120 s), builds from scratch when there is none (60 s), saves any world found, and only then runs the conflict search.
+- Tier2Search: cut-off seeds still feed the closest broken rules; seeds above the best found are stopped; a worker failure stops the pool; the witness is kept as one lowest seed.
+- RegionMap: map construction moved to InitialRegions; range guards on transfer, setBiome and addRegion; restore checks the snapshot length; neighbouringRegions shared by merge and relocation. RegionParts shared by split and relocation.
+- Determinism: Metropolis acceptance and cooling use StrictMath. Annealer takes a stop condition; budgets count moves only.
+- LayoutFile: errors give file and line; exact hex count; non-numeric radius and blank lines rejected. BuildSettings validates its budgets and temperatures. CommandArguments shared by BuildCommand and RepairCommand.
+- GraphEdits fixture: copied pairs keep their blend width, added ids are unique, ratios kept on a 0.1 grid.
+- Tests: RegionMap operations checked against a full recount of every counter (Counters helper); Annealer stop, spent budget and reheat cases; refused relocations restore the map; repair failure paths; cut-off seeds name rules; startIndex; SavedWorlds and LayoutFile failure paths; CurrentGraphShipsTest; RepairCommand gives the same hashes in two JVMs.
+- doc/design.md: Tier 2 section describes the full-map builder, its cost table and moves, repair, the saved-worlds folder and the tier2 command flow.
+- 298 tests pass.
+
+**Decisions made:**
+- User: a worlds folder checkable within the mod (finding 3), and the repair code from the probe into the product (finding 4); every other proposed fix accepted.
+- Deferred by the user: finding 14 (two regions of one biome touching cost little although they merge into one oversized region) and finding 15 (repair after a biome is removed from the graph).
+- Rejected as false positives after checking the code: hexesOf leaks state (it returns a copy); forbidden contacts unpriced (priced); asymmetric neighbour index (pairs are normalized); empty regions priced (they cost 0).
+
+**State of known issues:**
+- Remeasured after the fixes (NEEDS row 1): loose R20 34 of 36 within 44 s (median 1.7 s), target 33; exact R12 21 of 30 within 18 s (median 0.3 s), target 19.
+- Remeasured (NEEDS row 2): 10 of 10 edits repaired within 120 s, 12 s for all ten, slowest 3.1 s. Two of the ten edits broke no rule of any saved world, so only 8 needed a repair; the edits broke 1 to 21 rules. Repair now starts from all three saved worlds, which explains part of the speed-up over the 21.9 s before; the probe's edits are milder than the worst case.
+- NEEDS row 3: `tier2` on graphs/biome-graph.json reports 3 of 3 saved worlds valid, SHIPPABLE.
+- Open: findings 14 and 15 (deferred).
+- Open: the first world of a new graph still takes the slow search.
+
+**Next steps:**
+1. The user validates the review fixes.
+2. Commit: regenerate the diagrams, delete the preview files, conventional commits on increment-6-full-map-search (no merge, no push).
+3. Report.
+
+## 2026-12-15 17:30 — Increment 6 (full-map search) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the class diagram and the file list. Built and measured. Gate: the user reviews the change before the per-file, architecture and code reviews.
+
+**What changed:**
+- Builder: the growth, repair, filling and clearing stages are removed. The builder now runs a full-map search: RegionMap (always-full map, cost kept up to date move by move), RuleCost, RegionConnectivity, five moves (HexTransfer, BiomeSwap, RegionSplit, RegionMerge, RegionRelocation) picked by MoveMix, Annealer (cooling, reheats from the best map, interrupt checks), BuildSettings (EDITOR_CHECK, EDIT_REPAIR). WorldBuilder.build starts from an open map; WorldBuilder.repair starts from a saved world. Failed and NoWitness name the broken rules.
+- Tier2Search searches seeds either way (build or repair); the closest failed seed is the one with the fewest broken rules.
+- Commands: BuildCommand takes the search budgets and can save built worlds; RepairCommand repairs a saved world under a graph. Tier2Command prints the closest seed's broken rules.
+- Core: LayoutFile (saved world format); test fixture GraphEdits (random edits of four kinds).
+- graphs/worlds/: three valid worlds of the 66-biome graph at R = 40, checked by SavedWorldsTest.
+- Probes (test runtime, gradle tasks witnessRateProbe and editRepairProbe, 6 threads).
+- 255 tests pass.
+
+**Decisions made:**
+- RegionRelocation added during Build: without it a biome stuck in a forbidden contact never moved out, and 8 of 10 seeds failed on a four-biome test graph. A split only creates a biome allowed beside the split region.
+- A region's last hex may leave only when its biome has another region, so no biome disappears during the search.
+- Bug found by the probe and fixed: a relocation whose absorbing region was also the host could leave a detached piece of the host. The cost did not see it; the builder's own validator check stopped the build. RegionRelocationTest reproduces it.
+
+**State of known issues:**
+- Measured (NEEDS row 1): loose R20 35 of 36 built within 44 s each (median 1.3 s), target 33; exact R12 22 of 30 within 18 s (median 0.3 s), target 19. Identical hashes across JVMs (DeterminismTest).
+- Measured (NEEDS row 2): 10 of 10 random edits (1 to 5 changes) repaired within 120 s on 6 threads, slowest 21.9 s, target 9. Several repairs took under 1 s: those edits likely left the saved world almost valid, so the probe is easier than the worst case.
+- Measured (NEEDS row 3): the current graph ships with three saved worlds; SavedWorldsTest fails if one stops being valid.
+- Open: the first world of a new graph still takes the slow search (1 of 7 at R = 40 within 12 minutes before this increment; not remeasured).
+- Open: how many saved worlds to ship, and whether the variety is enough for the user.
+
+**Next steps:**
+1. The user reviews the change.
+2. Per-file, architecture and code reviews.
+3. Commit: regenerate the diagrams, delete the preview files.
+
 ## 2026-12-14 09:00 — Increment 6 (full-map search) — Phase: Spec
 
 **Status:** awaiting-validation
 
-**Pending documents:** .claude/workflow/worldgen/NEEDS.md
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg
 
 **Phase & Gate:** Opened by the user after the full-map search found the first valid worlds for the 66-biome graph. The user gives their own view of the need first. Gate: the user validates the NEEDS rows, the class diagram and the file list.
 
 **What changed:**
-- Nothing yet. Starting evidence: doc/design.md, "Full-map search".
+- NEEDS.md: three increment 6 rows added and validated by the user; the increment 5 row is marked replaced by the full-map builder.
+- Class diagram draft: doc/Modelisation/Packages/builder.preview.puml and builder_preview.svg (the user left the structure to the draft and will validate it).
 
 **Decisions made:**
 - The user approved opening this increment to replace the builder's search with the full-map search.
+- User's need: a player's seed deterministically gives a world that follows the whole graph, at world creation, in 60 s (2 minutes at most). Every Minecraft seed must work. No upper limit on map size. Creating and validating a graph takes minutes at worst; a one-off run of up to four hours for variety is acceptable. A graph that cannot be built must come with a hint on what to change.
+- Accepted by the user: worlds may start from saved valid worlds, varied by the seed (doc/design.md, "Varying a saved world per seed").
+- User: rotation and mirroring alone would be noticed by players; they are only used combined with the seed's shuffle, never as the variation itself.
+- User (2026-12-15): the work is split into increments. 6 = full-map search in the builder and a fast first world; 7 = saved worlds kept with the graph and repaired after edits; 8 = player world from a saved one at world creation. The 5-minute first-world target was dropped: 1 of 36 runs found a world within 5 minutes (aimed moves and R = 45 or 50 did not help; scratch probe out7).
+- User (2026-12-15): increment 6 = the full-map search becomes the builder, and an edited graph is repaired from its previous valid world within 2 minutes. A graph with no saved valid world is not shippable. Three NEEDS rows drafted, awaiting validation.
 
 **State of known issues:**
-- Open: target success rate, time budget and map radius for the 66-biome graph.
+- Open: the first world of a new graph takes the slow search; the target is minutes at worst.
+- Open: how many saved worlds to ship, and whether the variety is enough for the user.
 - Open: 2 of 14 runs valid at R = 40 (12 minutes each), 0 of 8 at R = 35.
 - Open: the scratch search paces itself by the clock, so a seed does not reproduce its world.
 
 **Next steps:**
-1. The user states what the search must achieve; the NEEDS rows follow.
-2. Design preview, test plan and file list.
+1. The user validates the class diagram and the file list.
+2. Test plan, then Build.
 
 ## 2026-12-14 08:45 — Increment 5 (hard-to-build graphs) — Phase: Commit
 
