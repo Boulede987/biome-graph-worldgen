@@ -169,20 +169,56 @@ The size-dependent checks (border loop, budget, depth reach, depth room) are run
 
 Tier 2 looks for one valid world at the chosen R. The world itself is the proof that the graph works. CP-SAT from scratch could not find one at any measured size (see "Tier 2 scale" below), so the witness comes from a seeded constructive builder, the same code the generator runs.
 
-**Builder (one seed, one attempt).** Three stages work on one mutable partition of the hexes, which keeps per-region counters current (size, internal edges, thin cells, rim cells, contacts with each biome) and the illegal contacts. A region plan comes first: one region per biome, then the copies, each region with a target size.
+**Builder (one seed, one attempt).** A full-map search, adopted from the 2026-12-13 finding below.
+The map starts full (one random patch per biome, grown until no hex is free) and stays full. Regions
+stay connected after every move; the cost never measures connectivity. Simulated annealing lowers one
+cost that counts every broken rule:
 
-1. **Seed placement.** One seed hex per region, placed by min-conflicts search. Each region is modelled as a disc sized from its target hex count. Two seeds conflict when their discs overlap, when an illegal pair or two copies of one biome sit closer than their discs plus a one-hex buffer, when a non-border biome's disc reaches the rim, or when a required neighbour is out of reach. Border biomes seed on the rim with a small disc.
-2. **Region growth.** Each region grows toward its target size, then toward its biome's maximum, largest relative deficit first. A hex is taken only when it is deep enough for the biome, on the rim only for border biomes, and every claimed neighbour is a legal pair and not another copy of the same biome. Ties go to the hex with the most same-region neighbours.
-3. **Local repair.** Simulated annealing over single-hex moves that give a hex to a neighbouring region. A move never empties a region and never cuts one in two, so presence and connectivity hold throughout. The cost weighs unclaimed hexes, illegal contacts (copies touching included), and per region size gaps, perimeter excess, thin hexes and unmet requirements; repair stops at zero cost.
+| Broken rule | Cost |
+| --- | --- |
+| forbidden contact, or two regions of one biome touching | 4 per hex edge |
+| non-border biome on the rim | 4 per hex |
+| region size outside its biome's range | 2 per hex of gap |
+| perimeter above the shape limit | 1 per side |
+| thin hex | 2 |
+| unmet requirement | 10 |
+| biome with no region | 50 |
 
-Every stage counts steps, not time, and draws from one `SplittableRandom` per seed, so a seed builds the same world in every run and on every machine. The independent validator then checks the finished world. A world the repair scores at zero cost that the validator rejects is a bug and throws.
+| Move | Share |
+| --- | --- |
+| one hex changes region | 95 % |
+| two regions swap biomes, or a region takes another biome | 4.4 % |
+| split a region in two | 0.2 % |
+| merge a region into a neighbour | 0.2 % |
+| relocate a region: a neighbour absorbs it, it reappears cut from another region anywhere | 0.2 % |
 
-**Editor check.** Up to 6 threads take seeds 0, 1, 2… in order, under a 60 s wall-clock cap. The witness is the lowest seed that builds, so it does not depend on the thread count unless the cap cuts the search short.
+Cooling runs from temperature 3.0 to 0.05, then short reheats (0.5 to 1.7) restart from the best map
+and keep the result only when no worse. Every budget counts moves per hex, never time, and one seed
+draws from one `SplittableRandom` (acceptance uses `StrictMath`), so a seed builds the same world in
+every run and on every machine. The search stops at zero cost; the independent validator then checks
+the world, and a zero-cost world it rejects is a bug and throws.
+
+**Repair.** The same search started from a saved world instead of a random patch map, with no
+cooling, only reheats. Repair seed s starts from saved world s mod (number of saved worlds).
+
+**Saved worlds.** A graph file `<dir>/<name>.json` keeps its valid worlds in `<dir>/worlds/<name>/`,
+one `world-<hash>.txt` per world (radius line, then one biome id per hex). A graph with no saved valid
+world is not shippable. The editor check (`tier2` command) reads the graph and its saved worlds:
+
+1. One saved world still valid: shippable, done.
+2. Saved worlds exist but none is valid: repair from them (6 threads, 120 s cap); a repaired world is saved.
+3. No saved world: build from scratch at the chosen radius (6 threads, 60 s cap); a built world is saved.
+4. Neither repair nor build finds a world: the conflict search below runs.
+
+**Editor check.** Up to 6 threads take seeds 0, 1, 2… in order under the wall-clock cap. The witness
+is the lowest seed that builds, so it does not depend on the thread count unless the cap cuts the
+search short. Seeds above the best found are stopped early. When no seed builds, the broken rules of
+the closest seed are shown, cut-off seeds included.
 
 | Result | Meaning | Editor shows |
 | --- | --- | --- |
 | Witness | a world exists (the world is the proof) | ok, plus R, the witness seed and its world hash |
-| No witness | no seed built within the cap | not shippable. No rule list. Never shown as ok. |
+| No witness | no seed built within the cap | not shippable, with the rules the closest seed broke. Never shown as ok. |
 
 A failed search does not prove the graph impossible. When the builder finds no world, the **conflict search** runs with its own budget (60 s, at most 6 workers; `solver` module, so the generator ships without OR-Tools).
 
@@ -262,6 +298,9 @@ Even at 331 hexes the first solve finds no layout, so a coarse first level does 
 
 #### Full-map search: first valid worlds for the 66-biome graph (2026-12-13)
 
+Record of the scratch search before it became the builder (increment 6); the builder above is the
+current form.
+
 **Finding:** the 66-biome graph has valid worlds at R = 40. Three were found, each with 0
 violations from `LayoutValidator`; the first was also checked by a separate script. They came from a
 scratch search, not from the builder described above, which has never built this graph.
@@ -310,6 +349,33 @@ region, so that cost needs raising.
 **Proposed direction (not decided).** Replace growth, repair, hole filling and clearing with this
 search, all rules on from the start. Then aim moves at the last broken contacts, which random moves
 rarely hit (a guess, untested), and look for the smallest radius that works.
+
+#### Varying a saved world per seed (2026-12-14)
+
+**Direction accepted by the user:** worlds may start from saved valid worlds, as long as every seed
+gives a different valid one. The slow search runs in the editor; world creation varies a saved world.
+Measured with the scratch search on the three valid 66-biome worlds at R = 40.
+
+- **Enough worlds for every seed.** Disjoint pairs of neighbouring regions trading border hexes that
+  touch no third region combine freely, so their valid variants multiply: at least 2^347, 2^328 and
+  2^294 valid worlds around the three. Minecraft has 2^64 seeds.
+- **Always valid.** A walk that refuses every rule-breaking move changes the biome of 55-60 % of the
+  hexes in about 2.5 s and cannot fail.
+- **Shaking** (a hot phase that may break rules, then cooling) ends valid in 125 of 201 tries at heat
+  2.5 and 49 of 149 at heat 4.0; an invalid try falls back to the last valid world.
+
+| Compared worlds | Same biome in the same place, best of 12 orientations | Shared neighbour pairs |
+|---|---|---|
+| Found separately (3 comparisons) | 13-21 % | 42-48 % |
+| Start against itself shaken for 1 to 5 minutes | 19-36 % | 47-58 % |
+
+**Editing a graph.** Pairs a world uses were forbidden at random and the world repaired, at most 3
+minutes on one thread: 9 of 9 valid with 1 pair forbidden (21 s at most), 7 of 9 with 5 (44 s at
+most), 0 of 18 with 20 or 40. The failures may be graphs that became impossible. Allowing a pair keeps
+every saved world valid. Edits to sizes, shapes, requirements or the biome list are not measured.
+
+**Open:** the first world of a new graph still takes the slow search (2 of 14 runs at 12 minutes),
+against a target of minutes at worst.
 
 ### Tier 3: seed fuzzing (background and CI)
 
