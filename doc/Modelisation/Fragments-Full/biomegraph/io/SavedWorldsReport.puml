@@ -1,0 +1,12 @@
+namespace biomegraph.io {
+class SavedWorldsReport <<record>> {
+  + folder : Path
+  + worlds : SavedWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validCount() : long
+}
+}
+
+biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
+biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout

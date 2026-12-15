@@ -1,0 +1,100 @@
+@startuml RegionMap
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class RegionMap {
+  - {static} THIN_WHEN_SAME_NEIGHBOURS_BELOW : int
+  - {static} INITIAL_SLOTS : int
+  - {static} SLOT_GROWTH_FACTOR : int
+  - {static} MOVE_ENDPOINTS : int
+  - graph : HexGraph
+  - lattice : HexLattice
+  - biomes : BiomeId[*]
+  - rules : RuleCost
+  - neighbours : int[][*]
+  - onRim : boolean[*]
+  - regionAt : int[*]
+  - sameNeighbours : int[*]
+  - liveRegionsOfBiome : int[*]
+  - missingBiomes : int
+  - slots : int
+  - biomeOf : int[*]
+  - sizes : int[*]
+  - thinHexes : int[*]
+  - rimHexes : int[*]
+  - edges : int[][*]
+  - biomeContacts : int[][*]
+  - cost : long
+  + {static} open(HexGraph, HexLattice, SplittableRandom) : RegionMap
+  + {static} of(HexGraph, WorldLayout) : RegionMap
+  + transfer(int, int)
+  + setBiome(int, int)
+  + addRegion(int) : int
+  + cost() : long
+  + toLayout() : WorldLayout
+  + regionsPerBiome() : List<Integer>
+  + regionAt(int) : int
+  + biomeOf(int) : int
+  + size(int) : int
+  - moveHex(int, int, int) : long
+  - crossEdge(int, int, int, int, int) : long
+  - neighboursIn(int, int) : int
+  - moveContacts(int, int, int, int)
+  - requireRegion(int)
+  - requireBiome(int)
+  - leaveNeighbour(int, int, int, int) : long
+  - joinNeighbour(int, int, int, int) : long
+  - thin(int) : int
+  - localCost(int[]) : long
+  - ownCost(int) : long
+  - presenceCost() : long
+  - changeLive(int, int)
+  - linkCost(int) : long
+  - touchedRegions(int, int, int) : int[]
+  - regionAndNeighbours(int) : int[]
+  - {static} addOnce(int[], int, int) : int
+  - load(int[], int[])
+  - countHex(int)
+  - countEdge(int, int)
+  - totalCost() : long
+  - regionTotal(int) : long
+  - contactsWithLowerRegions(int) : long
+  - ensureCapacity(int)
+  - copyRegionRows(int, int, int[][], int[][])
+}
+class Snapshot <<record>> {
+  + regionAt : int[*]
+  + biomeOf : int[*]
+}
+}
+
+biomegraph.builder.RegionMap *--> biomegraph.builder.RuleCost
+
+@enduml

@@ -34,19 +34,41 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>, AtomicReference<Closest>)
+  + repair(HexGraph, List<WorldLayout>, SearchSettings) : Tier2Outcome
+  + {static} startIndex(int, long) : int
+  - {static} startFor(List<WorldLayout>, long) : WorldLayout
+  - searchSeeds(SearchSettings, SeedAttempt) : Tier2Outcome
+  - {static} buildSeedsOrStopAll(SeedAttempt, SearchState, ExecutorService)
+  - {static} buildSeedsInOrder(SeedAttempt, SearchState)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
 }
+interface SeedAttempt <<interface>> {
+  + run(long, BooleanSupplier) : BuildResult
+}
 class Closest <<record>> {
   + seed : long
-  + holes : Hole[*]
-  + unclaimed : int
+  + violations : LayoutViolation[*]
   ~ {static} NONE : Closest
   ~ {static} closer(Closest, Closest) : Closest
 }
+class Found <<record>> {
+  + seed : long
+  + layout : WorldLayout
+  ~ {static} NONE : Found
+  ~ {static} lower(Found, Found) : Found
+}
+class SearchState <<record>> {
+  + nextSeed : AtomicLong
+  + tried : AtomicLong
+  + best : AtomicReference<Found>
+  + closest : AtomicReference<Closest>
+}
 }
 
-biomegraph.builder.Closest *--> "0..*" biomegraph.builder.Hole
+biomegraph.builder.Closest *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.builder.Found *--> biomegraph.layout.WorldLayout
+biomegraph.builder.SearchState *--> biomegraph.builder.Closest
+biomegraph.builder.SearchState *--> biomegraph.builder.Found
 
 @enduml

@@ -1,0 +1,6 @@
+namespace biomegraph.builder {
+interface Move <<interface>> {
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  + accepts(long, double, SplittableRandom) : boolean
+}
+}

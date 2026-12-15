@@ -1,0 +1,10 @@
+namespace biomegraph.builder {
+class RegionSplit {
+  - {static} SMALLEST_SPLITTABLE : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} allowedInside(RegionMap, int, SplittableRandom) : OptionalInt
+  - {static} addIfAllowed(RegionMap, int, int, int[], int) : int
+}
+}
+
+biomegraph.builder.RegionSplit ..|> biomegraph.builder.Move

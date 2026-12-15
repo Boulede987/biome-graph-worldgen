@@ -319,11 +319,14 @@ enum SwitchKind <<enum>> {
 }
 class Tier2Command {
   - {static} DEFAULT_THREADS : int
+  - {static} MAX_VIOLATIONS_SHOWN : int
   - {static} DEFAULT_WALL_SECONDS : double
+  - {static} REPAIR_WALL_SECONDS : double
   - {static} WITNESS_EXIT_CODE : int
   - {static} NO_WITNESS_EXIT_CODE : int
   - {static} CONFLICT_SEED : int
   - {static} NANOS_PER_SECOND : double
+  - {static} RULE_INDENT : String
   - {static} RULE_SEPARATOR : String
   - {static} USAGE : String
   - {static} GRAPH_ARGUMENT : int
@@ -332,7 +335,11 @@ class Tier2Command {
   - {static} SECONDS_ARGUMENT : int
   + {static} main(String[])
   ~ {static} run(String[]) : int
-  - {static} searchWorld(BiomeGraph, int, int, double) : Tier2Outcome
+  - {static} printSaved(SavedWorldsReport)
+  - {static} repairSaved(HexGraph, Path, SavedWorldsReport, int) : boolean
+  - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
+  - {static} keepOrReport(Tier2Outcome, Path) : boolean
+  - {static} printClosestViolations(NoWitness)
   - {static} positiveInt(String, String) : int
   - {static} positiveSeconds(String) : double
   - {static} describe(ConflictOutcome) : String
@@ -341,8 +348,6 @@ class Tier2Command {
 }
 }
 class biomegraph.builder.BuildSettings <<external>> [[builder.svg]] {
-}
-class biomegraph.builder.HoleReport <<external>> [[builder.svg]] {
 }
 class biomegraph.builder.NoWitness <<external>> [[builder.svg]] {
 }
@@ -373,6 +378,10 @@ class biomegraph.hex.HexagonMap <<external>> [[hex.svg]] {
 class biomegraph.hex.Perimeter <<external>> [[hex.svg]] {
 }
 class biomegraph.io.GraphReader <<external>> [[io.svg]] {
+}
+class biomegraph.io.SavedWorlds <<external>> [[io.svg]] {
+}
+class biomegraph.io.SavedWorldsReport <<external>> [[io.svg]] {
 }
 class biomegraph.layout.LayoutHash <<external>> [[layout.svg]] {
 }
@@ -502,10 +511,11 @@ biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
 biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
-biomegraph.solver.Tier2Command ..> biomegraph.builder.HoleReport
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker

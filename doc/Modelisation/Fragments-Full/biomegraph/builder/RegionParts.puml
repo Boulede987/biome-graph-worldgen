@@ -1,0 +1,13 @@
+namespace biomegraph.builder {
+class RegionParts {
+  - {static} HEXES_LEFT_BEHIND : int
+  - {static} SMALLEST_PART : int
+  ~ {static} partSize(HexCountRange, int, SplittableRandom) : int
+  ~ {static} partFrom(RegionMap, int, int, int) : List<Integer>
+  ~ {static} restStaysConnected(RegionMap, int, List<Integer>) : boolean
+  - {static} takeNeighbours(RegionMap, int, int, int, List<Integer>, boolean[])
+}
+}
+
+biomegraph.builder.RegionParts ..> biomegraph.hex.HexCountRange
+biomegraph.builder.RegionParts ..> biomegraph.builder.RegionMap

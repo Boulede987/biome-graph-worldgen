@@ -1,0 +1,56 @@
+@startuml InitialRegions
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class InitialRegions {
+  - {static} UNOWNED : int
+  ~ {static} open(HexGraph, HexLattice, SplittableRandom) : Assignment
+  ~ {static} of(HexGraph, WorldLayout) : Assignment
+  - {static} seedPatch(int[], int, SplittableRandom) : int
+  - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
+  - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
+  - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
+  - {static} claimPatch(HexLattice, int[], int[], int, List<Integer>)
+  - {static} floodRegion(HexLattice, int[], int[], int, int)
+  - {static} claimSameBiomeNeighbours(HexLattice, int[], int[], Deque<Integer>, int, int, int)
+}
+class Assignment <<record>> {
+  + regionAt : int[*]
+  + biomeOf : int[*]
+}
+}
+
+biomegraph.builder.InitialRegions ..> biomegraph.builder.Assignment
+biomegraph.builder.InitialRegions ..> biomegraph.graph.BiomeId
+biomegraph.builder.InitialRegions ..> biomegraph.tier1.HexGraph
+biomegraph.builder.InitialRegions ..> biomegraph.hex.HexLattice
+biomegraph.builder.InitialRegions ..> biomegraph.layout.WorldLayout
+
+@enduml

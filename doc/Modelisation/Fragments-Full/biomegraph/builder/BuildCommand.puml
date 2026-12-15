@@ -1,19 +1,28 @@
 namespace biomegraph.builder {
 class BuildCommand {
-  - {static} MAX_VIOLATIONS_SHOWN : int
   - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} RADIUS : int
+  - {static} SEED_COUNT : int
+  - {static} COOLING : int
+  - {static} REHEAT_MOVES : int
+  - {static} REHEATS : int
+  - {static} WORLD_FOLDER : int
+  - {static} REQUIRED : int
   + {static} main(String[])
-  - {static} buildOne(HexGraph, HexLattice, long, BuildSettings) : boolean
-  - {static} copies(HexGraph, BuildStats) : List<String>
+  - {static} settings(CommandArguments) : BuildSettings
+  - {static} buildSeed(HexGraph, HexLattice, long, BuildSettings, Optional<Path>) : boolean
+  - {static} worldFileName(HexLattice, long) : String
 }
 }
 
+biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildReport
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildResult
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildSettings
-biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildStats
+biomegraph.builder.BuildCommand ..> biomegraph.builder.Built
+biomegraph.builder.BuildCommand ..> biomegraph.builder.CommandArguments
 biomegraph.builder.BuildCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BuildCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BuildCommand ..> biomegraph.hex.HexLattice
-biomegraph.builder.BuildCommand ..> biomegraph.builder.HoleReport
-biomegraph.builder.BuildCommand ..> biomegraph.layout.LayoutHash
+biomegraph.builder.BuildCommand ..> biomegraph.io.LayoutFile
 biomegraph.builder.BuildCommand ..> biomegraph.builder.WorldBuilder

@@ -102,6 +102,15 @@ class JsonFields {
   - failure(String, String) : GraphRuleException
   - rejectUnknownKeys(Set<String>)
 }
+class LayoutFile {
+  - {static} RADIUS_PREFIX : String
+  - {static} HEADER_LINES : int
+  + {static} write(WorldLayout, Path)
+  + {static} read(Path) : WorldLayout
+  - {static} readLines(Path) : List<String>
+  - {static} radius(Path, List<String>) : int
+  - {static} biome(Path, String, int) : BiomeId
+}
 class LegacyGraphImporter {
   - {static} GRAPH_SUBJECT : String
   - {static} ROOT_KEYS : String[*]
@@ -148,7 +157,38 @@ class MinimalJsonParser {
   - json : String
   - position : int
 }
+class SavedWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
+}
+class SavedWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+class SavedWorldsReport <<record>> {
+  + folder : Path
+  + worlds : SavedWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validCount() : long
+}
+}
+class biomegraph.layout.LayoutViolation <<external>> [[layout.svg]] {
+}
+class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
 }
 
+biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
 
 @enduml

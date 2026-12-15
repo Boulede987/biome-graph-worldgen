@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class RegionMerge {
+  - {static} SMALLEST_MERGEABLE_REGION_COUNT : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+}
+}
+
+biomegraph.builder.RegionMerge ..|> biomegraph.builder.Move
+biomegraph.builder.RegionMerge ..> biomegraph.builder.RegionMap

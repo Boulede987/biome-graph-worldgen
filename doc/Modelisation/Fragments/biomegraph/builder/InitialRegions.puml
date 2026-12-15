@@ -1,0 +1,18 @@
+namespace biomegraph.builder {
+class InitialRegions {
+  - {static} UNOWNED : int
+  ~ {static} open(HexGraph, HexLattice, SplittableRandom) : Assignment
+  ~ {static} of(HexGraph, WorldLayout) : Assignment
+  - {static} seedPatch(int[], int, SplittableRandom) : int
+  - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
+  - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
+  - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
+  - {static} claimPatch(HexLattice, int[], int[], int, List<Integer>)
+  - {static} floodRegion(HexLattice, int[], int[], int, int)
+  - {static} claimSameBiomeNeighbours(HexLattice, int[], int[], Deque<Integer>, int, int, int)
+}
+class Assignment <<record>> {
+  + regionAt : int[*]
+  + biomeOf : int[*]
+}
+}

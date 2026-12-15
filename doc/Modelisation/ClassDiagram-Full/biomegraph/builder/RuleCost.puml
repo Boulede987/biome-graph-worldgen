@@ -1,0 +1,66 @@
+@startuml RuleCost
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class RuleCost {
+  ~ {static} CONTACT_WEIGHT : int
+  ~ {static} RIM_WEIGHT : int
+  - {static} SIZE_GAP_WEIGHT : int
+  - {static} PERIMETER_WEIGHT : int
+  - {static} THIN_HEX_WEIGHT : int
+  - {static} UNMET_REQUIREMENT_WEIGHT : int
+  - {static} MISSING_BIOME_WEIGHT : int
+  - {static} OUTSIDE : int
+  - pairCosts : int[][*]
+  - rimCosts : int[*]
+  - hexCounts : HexCountRange[*]
+  - compact : boolean[*]
+  - thinRule : boolean[*]
+  - perimeterBounds : int[][*]
+  - requirements : int[][][*]
+  - {static} contactRow(BiomeGraph, List<BiomeId>, int) : int[]
+  - readBiome(HexGraph, List<BiomeId>, int, int)
+  - {static} met(RegionMap, int, int, int[]) : boolean
+  - {static} alternatives(Requirement, BiomeId, List<BiomeId>) : int[]
+  - {static} indexOf(List<BiomeId>, BiomeId, BiomeId) : int
+  - {static} perimeterBounds(BiomeNode, int) : int[]
+}
+}
+
+biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeId
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeNode
+biomegraph.builder.RuleCost ..> biomegraph.tier1.HexGraph
+biomegraph.builder.RuleCost ..> biomegraph.builder.RegionMap
+biomegraph.builder.RuleCost ..> biomegraph.graph.Requirement
+biomegraph.builder.RuleCost ..> biomegraph.layout.ShapeLimits
+
+@enduml

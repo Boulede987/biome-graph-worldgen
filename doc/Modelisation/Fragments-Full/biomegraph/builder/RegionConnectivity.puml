@@ -1,9 +1,14 @@
 namespace biomegraph.builder {
 class RegionConnectivity {
-  ~ {static} removable(Partition, int) : boolean
-  - {static} reachableWithout(Partition, int, int) : int
+  - {static} NO_HEX : int
+  - visitedStamp : int[*]
+  - queue : int[*]
+  - stamp : int
+  - reachesAll(RegionMap, int, int, int, int) : boolean
+  - enqueueUnvisited(RegionMap, int, int, int) : int
+  - nextStamp()
+  - {static} isNeighbour(RegionMap, int, int) : boolean
 }
 }
 
-biomegraph.builder.RegionConnectivity ..> biomegraph.hex.HexLattice
-biomegraph.builder.RegionConnectivity ..> biomegraph.builder.Partition
+biomegraph.builder.RegionConnectivity ..> biomegraph.builder.RegionMap

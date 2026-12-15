@@ -1,0 +1,21 @@
+namespace biomegraph.builder {
+class RepairCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} WORLD : int
+  - {static} SEED_COUNT : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} repairSeed(HexGraph, WorldLayout, long) : boolean
+}
+}
+
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildReport
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildResult
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildSettings
+biomegraph.builder.RepairCommand ..> biomegraph.builder.CommandArguments
+biomegraph.builder.RepairCommand ..> biomegraph.io.GraphReader
+biomegraph.builder.RepairCommand ..> biomegraph.tier1.HexGraph
+biomegraph.builder.RepairCommand ..> biomegraph.io.LayoutFile
+biomegraph.builder.RepairCommand ..> biomegraph.builder.WorldBuilder
+biomegraph.builder.RepairCommand ..> biomegraph.layout.WorldLayout

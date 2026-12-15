@@ -1,0 +1,15 @@
+namespace biomegraph.io {
+class LayoutFile {
+  - {static} RADIUS_PREFIX : String
+  - {static} HEADER_LINES : int
+  + {static} write(WorldLayout, Path)
+  + {static} read(Path) : WorldLayout
+  - {static} readLines(Path) : List<String>
+  - {static} radius(Path, List<String>) : int
+  - {static} biome(Path, String, int) : BiomeId
+}
+}
+
+biomegraph.io.LayoutFile ..> biomegraph.graph.BiomeId
+biomegraph.io.LayoutFile ..> biomegraph.hex.HexLattice
+biomegraph.io.LayoutFile ..> biomegraph.layout.WorldLayout

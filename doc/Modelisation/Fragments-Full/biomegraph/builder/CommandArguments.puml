@@ -1,0 +1,6 @@
+namespace biomegraph.builder {
+class CommandArguments {
+  - arguments : String[*]
+  - usage : String
+}
+}

@@ -1,0 +1,12 @@
+namespace biomegraph.builder {
+class RegionRelocation {
+  - {static} SMALLEST_HOST : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} canHost(RegionMap, int, int, int, int) : boolean
+  - {static} randomNeighbourRegion(RegionMap, int, SplittableRandom) : OptionalInt
+}
+}
+
+biomegraph.builder.RegionRelocation ..|> biomegraph.builder.Move
+biomegraph.builder.RegionRelocation ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionRelocation ..> biomegraph.builder.RegionParts

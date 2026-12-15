@@ -1,0 +1,14 @@
+namespace biomegraph.builder {
+class Annealer {
+  - {static} CHECK_EVERY : int
+  - hexCount : int
+  - moves : MoveMix
+  - {static} reheatTemperature(BuildSettings, int) : double
+  - cool(RegionMap, SplittableRandom, long, double, BooleanSupplier) : long
+  - {static} temperatureAt(double, long, long) : double
+}
+}
+
+biomegraph.builder.Annealer *--> biomegraph.builder.MoveMix
+biomegraph.builder.Annealer ..> biomegraph.builder.BuildSettings
+biomegraph.builder.Annealer ..> biomegraph.builder.RegionMap

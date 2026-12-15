@@ -30,14 +30,20 @@ skinparam class {
 
 namespace biomegraph.builder {
 class BuildSettings <<record>> {
-  + placementSteps : long
-  + repairSteps : long
-  + copyFill : double
-  + clearing : ClearingSettings
+  + coolingMovesPerHex : long
+  + startTemperature : double
+  + reheatMovesPerHex : long
+  + reheatTemperatures : Double[*]
+  + reheats : int
+  + {static} END_TEMPERATURE : double
+  - {static} REHEAT_TEMPERATURES : Double[*]
+  - {static} MOST_MOVES_PER_HEX : long
   + {static} EDITOR_CHECK : BuildSettings
+  + {static} EDIT_REPAIR : BuildSettings
+  - {static} requireMoves(long, String)
+  - {static} requireTemperature(double, String)
 }
 }
 
-biomegraph.builder.BuildSettings *--> biomegraph.builder.ClearingSettings
 
 @enduml

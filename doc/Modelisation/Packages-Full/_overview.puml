@@ -50,6 +50,9 @@ biomegraph_builder ..> biomegraph_layout
 biomegraph_builder ..> biomegraph_tier1
 biomegraph_hex ..> biomegraph_graph
 biomegraph_io ..> biomegraph_graph
+biomegraph_io ..> biomegraph_hex
+biomegraph_io ..> biomegraph_layout
+biomegraph_io ..> biomegraph_tier1
 biomegraph_layout ..> biomegraph_graph
 biomegraph_layout ..> biomegraph_hex
 biomegraph_layout ..> biomegraph_tier1

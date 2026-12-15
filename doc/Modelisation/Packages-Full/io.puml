@@ -102,6 +102,15 @@ class JsonFields {
   - failure(String, String) : GraphRuleException
   - rejectUnknownKeys(Set<String>)
 }
+class LayoutFile {
+  - {static} RADIUS_PREFIX : String
+  - {static} HEADER_LINES : int
+  + {static} write(WorldLayout, Path)
+  + {static} read(Path) : WorldLayout
+  - {static} readLines(Path) : List<String>
+  - {static} radius(Path, List<String>) : int
+  - {static} biome(Path, String, int) : BiomeId
+}
 class LegacyGraphImporter {
   - {static} GRAPH_SUBJECT : String
   - {static} ROOT_KEYS : String[*]
@@ -148,6 +157,30 @@ class MinimalJsonParser {
   - json : String
   - position : int
 }
+class SavedWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
+}
+class SavedWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+class SavedWorldsReport <<record>> {
+  + folder : Path
+  + worlds : SavedWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validCount() : long
+}
 }
 class biomegraph.graph.AllowedPair <<external>> [[graph.svg]] {
 }
@@ -168,6 +201,18 @@ class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
 class biomegraph.graph.ShapeProfile <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.WidthRange <<external>> [[graph.svg]] {
+}
+class biomegraph.hex.HexLattice <<external>> [[hex.svg]] {
+}
+class biomegraph.layout.LayoutHash <<external>> [[layout.svg]] {
+}
+class biomegraph.layout.LayoutValidator <<external>> [[layout.svg]] {
+}
+class biomegraph.layout.LayoutViolation <<external>> [[layout.svg]] {
+}
+class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
+}
+class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
 
 biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
@@ -192,6 +237,9 @@ biomegraph.io.ImportCommand ..> biomegraph.graph.BiomeGraph
 biomegraph.io.ImportCommand ..> biomegraph.io.GraphWriter
 biomegraph.io.ImportCommand ..> biomegraph.io.LegacyGraphImporter
 biomegraph.io.JsonFields ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LayoutFile ..> biomegraph.graph.BiomeId
+biomegraph.io.LayoutFile ..> biomegraph.hex.HexLattice
+biomegraph.io.LayoutFile ..> biomegraph.layout.WorldLayout
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.AllowedPair
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeGraph
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeId
@@ -208,5 +256,16 @@ biomegraph.io.LegacyRequirementText ..> biomegraph.graph.BiomeId
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.GraphRuleException
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.Requirement
 biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser
+biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
+biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout
+biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
+biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout
 
 @enduml

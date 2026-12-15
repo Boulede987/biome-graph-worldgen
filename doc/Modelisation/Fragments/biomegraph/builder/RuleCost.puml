@@ -1,0 +1,27 @@
+namespace biomegraph.builder {
+class RuleCost {
+  ~ {static} CONTACT_WEIGHT : int
+  ~ {static} RIM_WEIGHT : int
+  - {static} SIZE_GAP_WEIGHT : int
+  - {static} PERIMETER_WEIGHT : int
+  - {static} THIN_HEX_WEIGHT : int
+  - {static} UNMET_REQUIREMENT_WEIGHT : int
+  - {static} MISSING_BIOME_WEIGHT : int
+  - {static} OUTSIDE : int
+  - pairCosts : int[][*]
+  - rimCosts : int[*]
+  - hexCounts : HexCountRange[*]
+  - compact : boolean[*]
+  - thinRule : boolean[*]
+  - perimeterBounds : int[][*]
+  - requirements : int[][][*]
+  - {static} contactRow(BiomeGraph, List<BiomeId>, int) : int[]
+  - readBiome(HexGraph, List<BiomeId>, int, int)
+  - {static} met(RegionMap, int, int, int[]) : boolean
+  - {static} alternatives(Requirement, BiomeId, List<BiomeId>) : int[]
+  - {static} indexOf(List<BiomeId>, BiomeId, BiomeId) : int
+  - {static} perimeterBounds(BiomeNode, int) : int[]
+}
+}
+
+biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange

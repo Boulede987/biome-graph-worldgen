@@ -1,0 +1,22 @@
+namespace biomegraph.builder {
+class MoveMix {
+  - {static} TRANSFER_SHARE : double
+  - {static} SWAP_SHARE : double
+  - {static} SPLIT_SHARE : double
+  - {static} MERGE_SHARE : double
+  - {static} RELOCATION_SHARE : double
+  - {static} SHARE_TOLERANCE : double
+  - {static} SWAP_CUTOFF : double
+  - {static} SPLIT_CUTOFF : double
+  - {static} MERGE_CUTOFF : double
+  - transfer : Move
+  - swap : Move
+  - split : Move
+  - merge : Move
+  - relocation : Move
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - pick(double) : Move
+}
+}
+
+biomegraph.builder.MoveMix ..|> biomegraph.builder.Move

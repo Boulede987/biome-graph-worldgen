@@ -30,12 +30,10 @@ skinparam class {
 
 namespace biomegraph.builder {
 class WorldBuilder {
+  - {static} ON_INTERRUPT : BooleanSupplier
   + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
-  - {static} settle(Partition, SplittableRandom, long) : Settled
-}
-class Settled <<record>> {
-  + repaired : boolean
-  + addedRegions : int
+  + repair(HexGraph, WorldLayout, long, BuildSettings) : BuildResult
+  - {static} search(HexGraph, RegionMap, SplittableRandom, BuildSettings, BooleanSupplier, String) : BuildResult
 }
 }
 

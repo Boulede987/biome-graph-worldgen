@@ -1,0 +1,9 @@
+namespace biomegraph.builder {
+class BiomeSwap {
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} otherBiome(RegionMap, int, SplittableRandom) : int
+  - {static} keepOrUndo(RegionMap, long, double, SplittableRandom, Runnable) : boolean
+}
+}
+
+biomegraph.builder.BiomeSwap ..|> biomegraph.builder.Move

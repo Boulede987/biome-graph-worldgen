@@ -30,10 +30,8 @@ skinparam class {
 
 namespace biomegraph.builder {
 class BuildStats <<record>> {
-  + placementConflicts : int
-  + addedRegions : int
-  + costAfterGrowth : long
   + finalCost : long
+  + movesMade : long
   + regionsPerBiome : Integer[*]
   + regionCount() : int
 }

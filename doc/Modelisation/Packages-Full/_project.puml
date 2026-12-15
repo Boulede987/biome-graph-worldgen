@@ -29,28 +29,61 @@ skinparam class {
 }
 
 namespace biomegraph.builder {
+class Annealer {
+  - {static} CHECK_EVERY : int
+  - hexCount : int
+  - moves : MoveMix
+  - {static} reheatTemperature(BuildSettings, int) : double
+  - cool(RegionMap, SplittableRandom, long, double, BooleanSupplier) : long
+  - {static} temperatureAt(double, long, long) : double
+}
+class BiomeSwap {
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} otherBiome(RegionMap, int, SplittableRandom) : int
+  - {static} keepOrUndo(RegionMap, long, double, SplittableRandom, Runnable) : boolean
+}
 class BuildCommand {
-  - {static} MAX_VIOLATIONS_SHOWN : int
   - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} RADIUS : int
+  - {static} SEED_COUNT : int
+  - {static} COOLING : int
+  - {static} REHEAT_MOVES : int
+  - {static} REHEATS : int
+  - {static} WORLD_FOLDER : int
+  - {static} REQUIRED : int
   + {static} main(String[])
-  - {static} buildOne(HexGraph, HexLattice, long, BuildSettings) : boolean
-  - {static} copies(HexGraph, BuildStats) : List<String>
+  - {static} settings(CommandArguments) : BuildSettings
+  - {static} buildSeed(HexGraph, HexLattice, long, BuildSettings, Optional<Path>) : boolean
+  - {static} worldFileName(HexLattice, long) : String
+}
+class BuildReport {
+  - {static} MAX_VIOLATIONS_SHOWN : int
+  - {static} NANOS_PER_SECOND : double
+  ~ {static} secondsSince(long) : double
+  ~ {static} print(long, double, BuildResult)
+  - {static} outcome(BuildResult) : String
 }
 interface BuildResult <<interface>> {
   + stats() : BuildStats
 }
 class BuildSettings <<record>> {
-  + placementSteps : long
-  + repairSteps : long
-  + copyFill : double
-  + clearing : ClearingSettings
+  + coolingMovesPerHex : long
+  + startTemperature : double
+  + reheatMovesPerHex : long
+  + reheatTemperatures : Double[*]
+  + reheats : int
+  + {static} END_TEMPERATURE : double
+  - {static} REHEAT_TEMPERATURES : Double[*]
+  - {static} MOST_MOVES_PER_HEX : long
   + {static} EDITOR_CHECK : BuildSettings
+  + {static} EDIT_REPAIR : BuildSettings
+  - {static} requireMoves(long, String)
+  - {static} requireTemperature(double, String)
 }
 class BuildStats <<record>> {
-  + placementConflicts : int
-  + addedRegions : int
-  + costAfterGrowth : long
   + finalCost : long
+  + movesMade : long
   + regionsPerBiome : Integer[*]
   + regionCount() : int
 }
@@ -58,271 +91,194 @@ class Built <<record>> {
   + layout : WorldLayout
   + stats : BuildStats
 }
-class ClearingSettings <<record>> {
-  + rounds : int
-  + radius : int
-  + repairSteps : long
-  + {static} DEFAULT : ClearingSettings
-  + {static} NONE : ClearingSettings
-}
-class DefectCost {
-  - {static} UNCLAIMED_WEIGHT : long
-  - {static} ILLEGAL_CONTACT_WEIGHT : long
-  - {static} SIZE_GAP_WEIGHT : long
-  - {static} PERIMETER_EXCESS_WEIGHT : long
-  - {static} THIN_CELL_WEIGHT : long
-  - {static} UNMET_REQUIREMENT_WEIGHT : long
-  ~ {static} DEAD_CELL_WEIGHT : long
-  - {static} NO_CHANGE : Trial
-  + {static} total(Partition) : long
-  + {static} delta(Partition, int, int) : long
-  + {static} trial(Partition, int, int) : Trial
-  - {static} touchedRegions(Partition, int, int, int) : Set<Integer>
-  - {static} localCost(Partition, Set<Integer>) : long
-  - {static} setRegion(Partition, int, int)
-  - {static} globalCost(Partition) : long
-  - {static} regionCost(Partition, int) : long
-  - {static} sizeGapCost(Partition, int) : long
-  - {static} shapeCost(Partition, int, BiomeNode) : long
-  - {static} requirementCost(Partition, int, BiomeNode) : long
-  - {static} met(Partition, int, Requirement) : boolean
-  - {static} touches(Partition, int, BiomeId) : boolean
-}
-class Trial <<record>> {
-  + costChange : long
-  + deadCellChange : int
-  + illegalContactChange : int
+class CommandArguments {
+  - arguments : String[*]
+  - usage : String
 }
 class Failed <<record>> {
-  + holes : Hole[*]
   + violations : LayoutViolation[*]
   + stats : BuildStats
-  + unclaimedCells() : int
 }
-class FillerDomains {
-  - {static} WORD_BITS : int
-  - partition : Partition
-  - lattice : HexLattice
-  - allowedBeside : long[][*]
-  - placeable : long[][*]
-  - domains : long[][*]
-  - dead : boolean[*]
-  - deadCells : int
-  - fillAllowedBeside(int)
-  - fillPlaceable(int)
-  - recompute(int)
-  - narrowBy(long[], int)
-  - requireUnclaimed(int)
-  - {static} setBit(long[], int)
-  - {static} isEmpty(long[]) : boolean
-  - {static} disjoint(long[], long[]) : boolean
+class HexTransfer {
+  - connectivity : RegionConnectivity
+  + attempt(RegionMap, SplittableRandom, double) : boolean
 }
-class Hole <<record>> {
-  + size : int
-  + onRim : boolean
-  + around : BiomeId[*]
-  + verdict : HoleVerdict
-  + candidates : BiomeId[*]
+class InitialRegions {
+  - {static} UNOWNED : int
+  ~ {static} open(HexGraph, HexLattice, SplittableRandom) : Assignment
+  ~ {static} of(HexGraph, WorldLayout) : Assignment
+  - {static} seedPatch(int[], int, SplittableRandom) : int
+  - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
+  - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
+  - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
+  - {static} claimPatch(HexLattice, int[], int[], int, List<Integer>)
+  - {static} floodRegion(HexLattice, int[], int[], int, int)
+  - {static} claimSameBiomeNeighbours(HexLattice, int[], int[], Deque<Integer>, int, int, int)
 }
-class HoleCensus {
-  + {static} of(Partition) : List<Hole>
-  - {static} classify(Partition, List<Integer>) : Hole
-  - {static} legalIn(Partition, int, TreeSet<Integer>, List<Integer>, boolean) : boolean
-  - {static} fits(Partition, int, TreeSet<Integer>, int) : boolean
+class Assignment <<record>> {
+  + regionAt : int[*]
+  + biomeOf : int[*]
 }
-class HoleClearing {
-  ~ {static} clear(Partition, int) : int
-  - {static} claimedNearHoles(Partition, int) : List<Integer>
+interface Move <<interface>> {
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  + accepts(long, double, SplittableRandom) : boolean
 }
-class HoleFilling {
-  + {static} fill(Partition, SplittableRandom) : int
-  - {static} pass(Partition, SplittableRandom) : int
-  - {static} seedRegion(Partition, List<Integer>, SplittableRandom) : boolean
-  - {static} seedAt(Partition, int, List<Integer>, SplittableRandom) : boolean
-  - {static} pickBiome(Partition, int, List<Integer>, SplittableRandom) : int
-  - {static} usable(Partition, int, int) : boolean
-  - {static} minimum(Partition, int) : int
-  - {static} minimaOfAllRegions(Partition) : int
-  - {static} legalCells(Partition, int, List<Integer>) : long
-}
-class Choice <<record>> {
-  + biome : int
-  + minimumFits : boolean
-  + minimum : int
-  + legalCells : long
-  ~ {static} PREFERENCE : Comparator<Choice>
-}
-class HoleReport {
-  ~ {static} GROUPS_SHOWN : int
-  - {static} INDENT : String
-  + {static} lines(List<Hole>) : List<String>
-  - {static} header(List<Hole>) : String
-  - {static} groups(List<Hole>) : List<Group>
-}
-class Group <<record>> {
-  + around : BiomeId[*]
-  + verdict : HoleVerdict
-  + candidates : BiomeId[*]
-  + holes : int
-  + hexes : int
-}
-enum HoleVerdict <<enum>> {
-  NO_FILLER
-  TOO_SMALL
-  FILLABLE
-}
-class LocalRepair {
-  - {static} START_TEMPERATURE : double
-  - {static} END_TEMPERATURE : double
-  - partition : Partition
-  - lattice : HexLattice
-  - random : SplittableRandom
-  + {static} repair(Partition, SplittableRandom, long) : boolean
-  - {static} temperature(long, long) : double
-  - tryMove(double) : long
-  - bestMove(int, int) : Move
-  - isCandidate(int, int, int) : boolean
-  - better(Move, Move) : Move
-  - accepted(long, double) : boolean
-}
-class Move <<record>> {
-  + region : int
-  + delta : long
+class MoveMix {
+  - {static} TRANSFER_SHARE : double
+  - {static} SWAP_SHARE : double
+  - {static} SPLIT_SHARE : double
+  - {static} MERGE_SHARE : double
+  - {static} RELOCATION_SHARE : double
+  - {static} SHARE_TOLERANCE : double
+  - {static} SWAP_CUTOFF : double
+  - {static} SPLIT_CUTOFF : double
+  - {static} MERGE_CUTOFF : double
+  - transfer : Move
+  - swap : Move
+  - split : Move
+  - merge : Move
+  - relocation : Move
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - pick(double) : Move
 }
 class NoWitness <<record>> {
   + seedsTried : long
-  + fewestUnclaimedHoles : Hole[*]
+  + closestViolations : LayoutViolation[*]
 }
-class Partition {
-  + {static} UNCLAIMED : int
-  - {static} THIN_BELOW : int
+class RegionConnectivity {
+  - {static} NO_HEX : int
+  - visitedStamp : int[*]
+  - queue : int[*]
+  - stamp : int
+  - reachesAll(RegionMap, int, int, int, int) : boolean
+  - enqueueUnvisited(RegionMap, int, int, int) : int
+  - nextStamp()
+  - {static} isNeighbour(RegionMap, int, int) : boolean
+}
+class RegionMap {
+  - {static} THIN_WHEN_SAME_NEIGHBOURS_BELOW : int
+  - {static} INITIAL_SLOTS : int
+  - {static} SLOT_GROWTH_FACTOR : int
+  - {static} MOVE_ENDPOINTS : int
   - graph : HexGraph
   - lattice : HexLattice
   - biomes : BiomeId[*]
-  - indexById : Map<BiomeId, Integer>
-  - legal : boolean[][*]
-  - borderLegal : boolean[*]
-  - deepEnough : boolean[][*]
-  - plan : RegionPlan
-  - biomeOfRegion : int[*]
-  - targets : int[*]
+  - rules : RuleCost
+  - neighbours : int[][*]
+  - onRim : boolean[*]
   - regionAt : int[*]
   - sameNeighbours : int[*]
+  - liveRegionsOfBiome : int[*]
+  - missingBiomes : int
+  - slots : int
+  - biomeOf : int[*]
   - sizes : int[*]
-  - internalEdges : int[*]
-  - thinCells : int[*]
-  - rimCells : int[*]
+  - thinHexes : int[*]
+  - rimHexes : int[*]
+  - edges : int[][*]
   - biomeContacts : int[][*]
-  - illegalContacts : int
-  - unclaimed : int
-  - fillers : FillerDomains
-  + assign(int, int)
-  + clear(int)
-  - update(int, int, int)
-  - thin(int) : int
-  - updateContact(int, int, int, int)
-  + addRegion(int, int) : int
-  + target(int) : int
+  - cost : long
+  + {static} open(HexGraph, HexLattice, SplittableRandom) : RegionMap
+  + {static} of(HexGraph, WorldLayout) : RegionMap
+  + transfer(int, int)
+  + setBiome(int, int)
+  + addRegion(int) : int
+  + cost() : long
+  + toLayout() : WorldLayout
   + regionsPerBiome() : List<Integer>
   + regionAt(int) : int
-  + biomeAt(int) : int
-  + plan() : RegionPlan
-  + regionCount() : int
   + biomeOf(int) : int
-  + hexCount(int) : HexCountRange
-  + compatible(int, int) : boolean
-  + biomeCount() : int
-  + biome(int) : BiomeId
-  + indexOf(BiomeId) : int
-  + graph() : HexGraph
-  + lattice() : HexLattice
-  + legal(int, int) : boolean
-  + borderLegal(int) : boolean
-  + deepEnough(int, int) : boolean
   + size(int) : int
-  + internalEdges(int) : int
-  + thinCells(int) : int
-  + rimCells(int) : int
-  + biomeContacts(int, int) : int
-  + illegalContacts() : int
-  + unclaimedCount() : int
-  + deadCells() : int
-  + wouldKillNeighbour(int, int) : boolean
-  + wouldBiomeKillNeighbour(int, int) : boolean
-  + fillers(int) : BitSet
-  + toLayout() : WorldLayout
-  - {static} requireKnownBiomes(int[], int)
-  - {static} legalPairs(BiomeGraph, List<BiomeId>) : boolean[][]
-  - {static} deepEnough(HexGraph, HexLattice, List<BiomeId>) : boolean[][]
+  - moveHex(int, int, int) : long
+  - crossEdge(int, int, int, int, int) : long
+  - neighboursIn(int, int) : int
+  - moveContacts(int, int, int, int)
+  - requireRegion(int)
+  - requireBiome(int)
+  - leaveNeighbour(int, int, int, int) : long
+  - joinNeighbour(int, int, int, int) : long
+  - thin(int) : int
+  - localCost(int[]) : long
+  - ownCost(int) : long
+  - presenceCost() : long
+  - changeLive(int, int)
+  - linkCost(int) : long
+  - touchedRegions(int, int, int) : int[]
+  - regionAndNeighbours(int) : int[]
+  - {static} addOnce(int[], int, int) : int
+  - load(int[], int[])
+  - countHex(int)
+  - countEdge(int, int)
+  - totalCost() : long
+  - regionTotal(int) : long
+  - contactsWithLowerRegions(int) : long
+  - ensureCapacity(int)
+  - copyRegionRows(int, int, int[][], int[][])
 }
-class RegionConnectivity {
-  ~ {static} removable(Partition, int) : boolean
-  - {static} reachableWithout(Partition, int, int) : int
+class Snapshot <<record>> {
+  + regionAt : int[*]
+  + biomeOf : int[*]
 }
-class RegionGrowth {
-  - partition : Partition
-  - lattice : HexLattice
-  - random : SplittableRandom
-  - frontiers : LinkedHashSet<Integer>[*]
-  + {static} grow(Partition, SplittableRandom)
-  + {static} grow(Partition, SplittableRandom, int)
-  - {static} limits(Partition, int, IntUnaryOperator) : int[]
-  - growTo(int[])
-  - claimOne(int[]) : boolean
-  - fillRatio(int, int[]) : double
-  - bestCandidate(int) : int
-  - canTake(int, int) : boolean
-  - neighboursHolding(int, int) : int
-  - claim(int, int)
-  - addNeighboursToFrontier(int, int)
+class RegionMerge {
+  - {static} SMALLEST_MERGEABLE_REGION_COUNT : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
 }
-class RegionPlan <<record>> {
-  + biomeByRegion : Integer[*]
-  + targetByRegion : Integer[*]
-  + {static} DEFAULT_COPY_FILL : double
-  + {static} draw(HexGraph, int, double, SplittableRandom) : RegionPlan
-  + {static} requireCopyFill(double)
-  + regionCount() : int
-  + regionsPerBiome(int) : List<Integer>
-  - {static} minimaOf(HexGraph, List<Integer>) : long
-  - {static} addCopies(HexGraph, List<Integer>, long, int, double, SplittableRandom)
-  - {static} fittingBiomes(HexGraph, long) : List<Integer>
-  - {static} spreadCells(HexGraph, List<Integer>, int) : List<Integer>
-  - {static} fillFraction(int[], int[], int) : double
-  - {static} spreadRemainder(int[], double[], int[], int)
-  - {static} minimum(HexGraph, int) : int
-  - {static} range(HexGraph, int) : HexCountRange
+class RegionParts {
+  - {static} HEXES_LEFT_BEHIND : int
+  - {static} SMALLEST_PART : int
+  ~ {static} partSize(HexCountRange, int, SplittableRandom) : int
+  ~ {static} partFrom(RegionMap, int, int, int) : List<Integer>
+  ~ {static} restStaysConnected(RegionMap, int, List<Integer>) : boolean
+  - {static} takeNeighbours(RegionMap, int, int, int, List<Integer>, boolean[])
+}
+class RegionRelocation {
+  - {static} SMALLEST_HOST : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} canHost(RegionMap, int, int, int, int) : boolean
+  - {static} randomNeighbourRegion(RegionMap, int, SplittableRandom) : OptionalInt
+}
+class RegionSplit {
+  - {static} SMALLEST_SPLITTABLE : int
+  + attempt(RegionMap, SplittableRandom, double) : boolean
+  - {static} allowedInside(RegionMap, int, SplittableRandom) : OptionalInt
+  - {static} addIfAllowed(RegionMap, int, int, int[], int) : int
+}
+class RepairCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} WORLD : int
+  - {static} SEED_COUNT : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} repairSeed(HexGraph, WorldLayout, long) : boolean
+}
+class RuleCost {
+  ~ {static} CONTACT_WEIGHT : int
+  ~ {static} RIM_WEIGHT : int
+  - {static} SIZE_GAP_WEIGHT : int
+  - {static} PERIMETER_WEIGHT : int
+  - {static} THIN_HEX_WEIGHT : int
+  - {static} UNMET_REQUIREMENT_WEIGHT : int
+  - {static} MISSING_BIOME_WEIGHT : int
+  - {static} OUTSIDE : int
+  - pairCosts : int[][*]
+  - rimCosts : int[*]
+  - hexCounts : HexCountRange[*]
+  - compact : boolean[*]
+  - thinRule : boolean[*]
+  - perimeterBounds : int[][*]
+  - requirements : int[][][*]
+  - {static} contactRow(BiomeGraph, List<BiomeId>, int) : int[]
+  - readBiome(HexGraph, List<BiomeId>, int, int)
+  - {static} met(RegionMap, int, int, int[]) : boolean
+  - {static} alternatives(Requirement, BiomeId, List<BiomeId>) : int[]
+  - {static} indexOf(List<BiomeId>, BiomeId, BiomeId) : int
+  - {static} perimeterBounds(BiomeNode, int) : int[]
 }
 class SearchSettings <<record>> {
   + threads : int
   + wallSeconds : double
   + buildSettings : BuildSettings
-}
-class SeedPlacement {
-  - {static} SPACING : double
-  - {static} BUFFER : double
-  - {static} CONTACT_REACH : double
-  - {static} TABU_STEPS : int
-  - {static} BORDER_BAND_RADIUS : double
-  - partition : Partition
-  - lattice : HexLattice
-  - random : SplittableRandom
-  - discRadius : double[*]
-  - seedOf : int[*]
-  - tabuUntil : long[*]
-  + {static} place(Partition, SplittableRandom, long) : int
-  - {static} hexagonRadius(int) : double
-  - placeRandomly()
-  - search(long) : int
-  - moveOneConflictedSeed(long)
-  - bestCell(int, long) : int
-  - freeCells(int) : List<Integer>
-  - totalConflicts() : int
-  - conflictsOf(int, int) : int
-  - pairConflict(int, int, int, int) : boolean
-  - ownConflicts(int, int) : int
-  - requirementMet(int, int, Requirement) : boolean
-  - anyWithinReach(int, int, int) : boolean
 }
 interface Tier2Outcome <<interface>> {
 }
@@ -331,32 +287,45 @@ class Tier2Search {
   - {static} SHUTDOWN_GRACE_SECONDS : long
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
-  - {static} buildSeedsInOrder(HexGraph, HexLattice, BuildSettings, AtomicLong, AtomicLong, AtomicLong, Map<Long, WorldLayout>, AtomicReference<Closest>)
+  + repair(HexGraph, List<WorldLayout>, SearchSettings) : Tier2Outcome
+  + {static} startIndex(int, long) : int
+  - {static} startFor(List<WorldLayout>, long) : WorldLayout
+  - searchSeeds(SearchSettings, SeedAttempt) : Tier2Outcome
+  - {static} buildSeedsOrStopAll(SeedAttempt, SearchState, ExecutorService)
+  - {static} buildSeedsInOrder(SeedAttempt, SearchState)
   - {static} awaitWithinCap(ExecutorService, double)
   - {static} rethrowWorkerFailures(List<Future<?>>)
 }
+interface SeedAttempt <<interface>> {
+  + run(long, BooleanSupplier) : BuildResult
+}
 class Closest <<record>> {
   + seed : long
-  + holes : Hole[*]
-  + unclaimed : int
+  + violations : LayoutViolation[*]
   ~ {static} NONE : Closest
   ~ {static} closer(Closest, Closest) : Closest
 }
-class UnclaimedPatches {
-  ~ {static} of(Partition) : List<List<Integer>>
-  - {static} collect(Partition, int, boolean[]) : List<Integer>
+class Found <<record>> {
+  + seed : long
+  + layout : WorldLayout
+  ~ {static} NONE : Found
+  ~ {static} lower(Found, Found) : Found
+}
+class SearchState <<record>> {
+  + nextSeed : AtomicLong
+  + tried : AtomicLong
+  + best : AtomicReference<Found>
+  + closest : AtomicReference<Closest>
 }
 class Witness <<record>> {
   + seed : long
   + layout : WorldLayout
 }
 class WorldBuilder {
+  - {static} ON_INTERRUPT : BooleanSupplier
   + build(HexGraph, HexLattice, long, BuildSettings) : BuildResult
-  - {static} settle(Partition, SplittableRandom, long) : Settled
-}
-class Settled <<record>> {
-  + repaired : boolean
-  + addedRegions : int
+  + repair(HexGraph, WorldLayout, long, BuildSettings) : BuildResult
+  - {static} search(HexGraph, RegionMap, SplittableRandom, BuildSettings, BooleanSupplier, String) : BuildResult
 }
 }
 namespace biomegraph.graph {
@@ -552,6 +521,15 @@ class JsonFields {
   - failure(String, String) : GraphRuleException
   - rejectUnknownKeys(Set<String>)
 }
+class LayoutFile {
+  - {static} RADIUS_PREFIX : String
+  - {static} HEADER_LINES : int
+  + {static} write(WorldLayout, Path)
+  + {static} read(Path) : WorldLayout
+  - {static} readLines(Path) : List<String>
+  - {static} radius(Path, List<String>) : int
+  - {static} biome(Path, String, int) : BiomeId
+}
 class LegacyGraphImporter {
   - {static} GRAPH_SUBJECT : String
   - {static} ROOT_KEYS : String[*]
@@ -597,6 +575,30 @@ class MinimalJsonParser {
   - {static} HEXADECIMAL : int
   - json : String
   - position : int
+}
+class SavedWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
+}
+class SavedWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+class SavedWorldsReport <<record>> {
+  + folder : Path
+  + worlds : SavedWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validCount() : long
 }
 }
 namespace biomegraph.layout {
@@ -936,11 +938,14 @@ enum SwitchKind <<enum>> {
 }
 class Tier2Command {
   - {static} DEFAULT_THREADS : int
+  - {static} MAX_VIOLATIONS_SHOWN : int
   - {static} DEFAULT_WALL_SECONDS : double
+  - {static} REPAIR_WALL_SECONDS : double
   - {static} WITNESS_EXIT_CODE : int
   - {static} NO_WITNESS_EXIT_CODE : int
   - {static} CONFLICT_SEED : int
   - {static} NANOS_PER_SECOND : double
+  - {static} RULE_INDENT : String
   - {static} RULE_SEPARATOR : String
   - {static} USAGE : String
   - {static} GRAPH_ARGUMENT : int
@@ -949,7 +954,11 @@ class Tier2Command {
   - {static} SECONDS_ARGUMENT : int
   + {static} main(String[])
   ~ {static} run(String[]) : int
-  - {static} searchWorld(BiomeGraph, int, int, double) : Tier2Outcome
+  - {static} printSaved(SavedWorldsReport)
+  - {static} repairSaved(HexGraph, Path, SavedWorldsReport, int) : boolean
+  - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
+  - {static} keepOrReport(Tier2Outcome, Path) : boolean
+  - {static} printClosestViolations(NoWitness)
   - {static} positiveInt(String, String) : int
   - {static} positiveSeconds(String) : double
   - {static} describe(ConflictOutcome) : String
@@ -1094,116 +1103,109 @@ class WidthCheck {
 }
 }
 
+biomegraph.builder.Annealer *--> biomegraph.builder.MoveMix
+biomegraph.builder.Annealer ..> biomegraph.builder.BuildSettings
+biomegraph.builder.Annealer ..> biomegraph.builder.RegionMap
+biomegraph.builder.BiomeSwap ..|> biomegraph.builder.Move
+biomegraph.builder.BiomeSwap ..> biomegraph.builder.RegionMap
+biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildReport
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildResult
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildSettings
-biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildStats
+biomegraph.builder.BuildCommand ..> biomegraph.builder.Built
+biomegraph.builder.BuildCommand ..> biomegraph.builder.CommandArguments
 biomegraph.builder.BuildCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BuildCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BuildCommand ..> biomegraph.hex.HexLattice
-biomegraph.builder.BuildCommand ..> biomegraph.builder.HoleReport
-biomegraph.builder.BuildCommand ..> biomegraph.layout.LayoutHash
+biomegraph.builder.BuildCommand ..> biomegraph.io.LayoutFile
 biomegraph.builder.BuildCommand ..> biomegraph.builder.WorldBuilder
-biomegraph.builder.BuildSettings *--> biomegraph.builder.ClearingSettings
-biomegraph.builder.BuildSettings ..> biomegraph.builder.RegionPlan
+biomegraph.builder.BuildReport ..> biomegraph.builder.BuildResult
+biomegraph.builder.BuildReport ..> biomegraph.builder.BuildStats
+biomegraph.builder.BuildReport ..> biomegraph.layout.LayoutHash
 biomegraph.builder.Built ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Built *--> biomegraph.builder.BuildStats
 biomegraph.builder.Built *--> biomegraph.layout.WorldLayout
-biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeId
-biomegraph.builder.DefectCost ..> biomegraph.graph.BiomeNode
-biomegraph.builder.DefectCost ..> biomegraph.hex.HexCountRange
-biomegraph.builder.DefectCost ..> biomegraph.builder.Partition
-biomegraph.builder.DefectCost ..> biomegraph.graph.Requirement
-biomegraph.builder.DefectCost ..> biomegraph.layout.ShapeLimits
-biomegraph.builder.DefectCost ..> biomegraph.builder.Trial
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
-biomegraph.builder.Failed *--> "0..*" biomegraph.builder.Hole
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.builder.FillerDomains --> biomegraph.hex.HexLattice
-biomegraph.builder.FillerDomains --> biomegraph.builder.Partition
-biomegraph.builder.Hole *--> "0..*" biomegraph.graph.BiomeId
-biomegraph.builder.Hole *--> biomegraph.builder.HoleVerdict
-biomegraph.builder.HoleCensus ..> biomegraph.graph.BiomeId
-biomegraph.builder.HoleCensus ..> biomegraph.hex.HexLattice
-biomegraph.builder.HoleCensus ..> biomegraph.builder.Hole
-biomegraph.builder.HoleCensus ..> biomegraph.builder.HoleVerdict
-biomegraph.builder.HoleCensus ..> biomegraph.builder.Partition
-biomegraph.builder.HoleCensus ..> biomegraph.builder.UnclaimedPatches
-biomegraph.builder.HoleClearing ..> biomegraph.hex.HexLattice
-biomegraph.builder.HoleClearing ..> biomegraph.builder.Partition
-biomegraph.builder.HoleClearing ..> biomegraph.builder.RegionConnectivity
-biomegraph.builder.HoleFilling ..> biomegraph.builder.Choice
-biomegraph.builder.HoleFilling ..> biomegraph.hex.HexLattice
-biomegraph.builder.HoleFilling ..> biomegraph.builder.Partition
-biomegraph.builder.HoleFilling ..> biomegraph.builder.RegionGrowth
-biomegraph.builder.HoleFilling ..> biomegraph.builder.UnclaimedPatches
-biomegraph.builder.Group *--> "0..*" biomegraph.graph.BiomeId
-biomegraph.builder.Group *--> biomegraph.builder.HoleVerdict
-biomegraph.builder.HoleReport ..> biomegraph.builder.Group
-biomegraph.builder.HoleReport ..> biomegraph.builder.Hole
-biomegraph.builder.HoleReport ..> biomegraph.builder.HoleVerdict
-biomegraph.builder.LocalRepair --> biomegraph.hex.HexLattice
-biomegraph.builder.LocalRepair --> biomegraph.builder.Partition
-biomegraph.builder.LocalRepair ..> biomegraph.builder.DefectCost
-biomegraph.builder.LocalRepair ..> biomegraph.builder.Move
-biomegraph.builder.LocalRepair ..> biomegraph.builder.RegionConnectivity
+biomegraph.builder.HexTransfer ..|> biomegraph.builder.Move
+biomegraph.builder.HexTransfer *--> biomegraph.builder.RegionConnectivity
+biomegraph.builder.HexTransfer ..> biomegraph.builder.RegionMap
+biomegraph.builder.InitialRegions ..> biomegraph.builder.Assignment
+biomegraph.builder.InitialRegions ..> biomegraph.graph.BiomeId
+biomegraph.builder.InitialRegions ..> biomegraph.tier1.HexGraph
+biomegraph.builder.InitialRegions ..> biomegraph.hex.HexLattice
+biomegraph.builder.InitialRegions ..> biomegraph.layout.WorldLayout
+biomegraph.builder.MoveMix ..|> biomegraph.builder.Move
+biomegraph.builder.MoveMix ..> biomegraph.builder.HexTransfer
+biomegraph.builder.MoveMix ..> biomegraph.builder.RegionMap
 biomegraph.builder.NoWitness ..|> biomegraph.builder.Tier2Outcome
-biomegraph.builder.NoWitness *--> "0..*" biomegraph.builder.Hole
-biomegraph.builder.Partition *--> biomegraph.builder.FillerDomains
-biomegraph.builder.Partition --> "0..*" biomegraph.graph.BiomeId
-biomegraph.builder.Partition --> biomegraph.tier1.HexGraph
-biomegraph.builder.Partition --> biomegraph.hex.HexLattice
-biomegraph.builder.Partition --> biomegraph.builder.RegionPlan
-biomegraph.builder.Partition ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.Partition ..> biomegraph.hex.HexCountRange
-biomegraph.builder.Partition ..> biomegraph.layout.WorldLayout
-biomegraph.builder.RegionConnectivity ..> biomegraph.hex.HexLattice
-biomegraph.builder.RegionConnectivity ..> biomegraph.builder.Partition
-biomegraph.builder.RegionGrowth --> biomegraph.hex.HexLattice
-biomegraph.builder.RegionGrowth --> biomegraph.builder.Partition
-biomegraph.builder.RegionPlan ..> biomegraph.hex.HexCountRange
-biomegraph.builder.RegionPlan ..> biomegraph.tier1.HexGraph
+biomegraph.builder.NoWitness *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.builder.RegionConnectivity ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionMap *--> biomegraph.builder.RuleCost
+biomegraph.builder.RegionMap --> "0..*" biomegraph.graph.BiomeId
+biomegraph.builder.RegionMap --> biomegraph.tier1.HexGraph
+biomegraph.builder.RegionMap --> biomegraph.hex.HexLattice
+biomegraph.builder.RegionMap ..> biomegraph.builder.InitialRegions
+biomegraph.builder.RegionMap ..> biomegraph.builder.Snapshot
+biomegraph.builder.RegionMap ..> biomegraph.layout.WorldLayout
+biomegraph.builder.RegionMerge ..|> biomegraph.builder.Move
+biomegraph.builder.RegionMerge ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionParts ..> biomegraph.hex.HexCountRange
+biomegraph.builder.RegionParts ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionRelocation ..|> biomegraph.builder.Move
+biomegraph.builder.RegionRelocation ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionRelocation ..> biomegraph.builder.RegionParts
+biomegraph.builder.RegionSplit ..|> biomegraph.builder.Move
+biomegraph.builder.RegionSplit ..> biomegraph.builder.RegionMap
+biomegraph.builder.RegionSplit ..> biomegraph.builder.RegionParts
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildReport
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildResult
+biomegraph.builder.RepairCommand ..> biomegraph.builder.BuildSettings
+biomegraph.builder.RepairCommand ..> biomegraph.builder.CommandArguments
+biomegraph.builder.RepairCommand ..> biomegraph.io.GraphReader
+biomegraph.builder.RepairCommand ..> biomegraph.tier1.HexGraph
+biomegraph.builder.RepairCommand ..> biomegraph.io.LayoutFile
+biomegraph.builder.RepairCommand ..> biomegraph.builder.WorldBuilder
+biomegraph.builder.RepairCommand ..> biomegraph.layout.WorldLayout
+biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeGraph
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeId
+biomegraph.builder.RuleCost ..> biomegraph.graph.BiomeNode
+biomegraph.builder.RuleCost ..> biomegraph.tier1.HexGraph
+biomegraph.builder.RuleCost ..> biomegraph.builder.RegionMap
+biomegraph.builder.RuleCost ..> biomegraph.graph.Requirement
+biomegraph.builder.RuleCost ..> biomegraph.layout.ShapeLimits
 biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
-biomegraph.builder.SeedPlacement --> biomegraph.hex.HexLattice
-biomegraph.builder.SeedPlacement --> biomegraph.builder.Partition
-biomegraph.builder.SeedPlacement ..> biomegraph.graph.BiomeGraph
-biomegraph.builder.SeedPlacement ..> biomegraph.graph.Requirement
-biomegraph.builder.Closest *--> "0..*" biomegraph.builder.Hole
+biomegraph.builder.Closest *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.builder.Found *--> biomegraph.layout.WorldLayout
+biomegraph.builder.SearchState *--> biomegraph.builder.Closest
+biomegraph.builder.SearchState *--> biomegraph.builder.Found
 biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildResult
-biomegraph.builder.Tier2Search ..> biomegraph.builder.BuildSettings
-biomegraph.builder.Tier2Search ..> biomegraph.builder.Closest
+biomegraph.builder.Tier2Search ..> biomegraph.builder.Found
 biomegraph.builder.Tier2Search ..> biomegraph.tier1.HexGraph
 biomegraph.builder.Tier2Search ..> biomegraph.hex.HexLattice
 biomegraph.builder.Tier2Search ..> biomegraph.builder.NoWitness
 biomegraph.builder.Tier2Search ..> biomegraph.builder.SearchSettings
+biomegraph.builder.Tier2Search ..> biomegraph.builder.SearchState
+biomegraph.builder.Tier2Search ..> biomegraph.builder.SeedAttempt
 biomegraph.builder.Tier2Search ..> biomegraph.builder.Tier2Outcome
 biomegraph.builder.Tier2Search ..> biomegraph.builder.Witness
 biomegraph.builder.Tier2Search ..> biomegraph.builder.WorldBuilder
 biomegraph.builder.Tier2Search ..> biomegraph.layout.WorldLayout
-biomegraph.builder.UnclaimedPatches ..> biomegraph.builder.Partition
 biomegraph.builder.Witness ..|> biomegraph.builder.Tier2Outcome
 biomegraph.builder.Witness *--> biomegraph.layout.WorldLayout
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.Annealer
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildResult
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildSettings
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildStats
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Built
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.ClearingSettings
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.DefectCost
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Failed
 biomegraph.builder.WorldBuilder ..> biomegraph.tier1.HexGraph
 biomegraph.builder.WorldBuilder ..> biomegraph.hex.HexLattice
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.HoleCensus
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.HoleClearing
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.HoleFilling
+biomegraph.builder.WorldBuilder ..> biomegraph.layout.LayoutHash
 biomegraph.builder.WorldBuilder ..> biomegraph.layout.LayoutValidator
 biomegraph.builder.WorldBuilder ..> biomegraph.layout.LayoutViolation
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.LocalRepair
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.Partition
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.RegionGrowth
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.RegionPlan
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.SeedPlacement
-biomegraph.builder.WorldBuilder ..> biomegraph.builder.Settled
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.RegionMap
 biomegraph.builder.WorldBuilder ..> biomegraph.layout.WorldLayout
 biomegraph.graph.AllowedPair ..|> Comparable
 biomegraph.graph.AllowedPair *--> biomegraph.graph.BiomeId
@@ -1249,6 +1251,9 @@ biomegraph.io.ImportCommand ..> biomegraph.graph.BiomeGraph
 biomegraph.io.ImportCommand ..> biomegraph.io.GraphWriter
 biomegraph.io.ImportCommand ..> biomegraph.io.LegacyGraphImporter
 biomegraph.io.JsonFields ..> biomegraph.graph.GraphRuleException
+biomegraph.io.LayoutFile ..> biomegraph.graph.BiomeId
+biomegraph.io.LayoutFile ..> biomegraph.hex.HexLattice
+biomegraph.io.LayoutFile ..> biomegraph.layout.WorldLayout
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.AllowedPair
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeGraph
 biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.BiomeId
@@ -1265,6 +1270,17 @@ biomegraph.io.LegacyRequirementText ..> biomegraph.graph.BiomeId
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.GraphRuleException
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.Requirement
 biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser
+biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
+biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout
+biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
+biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutHash ..> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutValidator ..> biomegraph.graph.BiomeGraph
 biomegraph.layout.LayoutValidator ..> biomegraph.graph.BiomeId
@@ -1400,10 +1416,11 @@ biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
 biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
-biomegraph.solver.Tier2Command ..> biomegraph.builder.HoleReport
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker

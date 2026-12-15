@@ -1,0 +1,21 @@
+namespace biomegraph.io {
+class SavedWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+}
+
+biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
+biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
+biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout

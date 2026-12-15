@@ -1,0 +1,13 @@
+namespace biomegraph.io {
+class SavedWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+}
