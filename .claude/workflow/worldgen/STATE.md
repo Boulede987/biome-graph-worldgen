@@ -1,6 +1,31 @@
+## 2026-12-15 22:45 — Increment 6 (full-map search) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Commits validated by the user. The three increment 6 NEEDS rows are set to met. Gate: the user validates this report; then the closing commit adds STATE.md and NEEDS.md. No push, no merge.
+
+**What changed:**
+- NEEDS.md: full-map builder row met (loose R20 34 of 36, exact R12 21 of 30, same hashes in two JVMs); edit-repair row met (10 of 10 within 120 s, slowest 3.1 s); shipping row met (tier2 reports SHIPPABLE or NOT SHIPPABLE from the saved worlds).
+- Code (commits 31e5b03, c75dc70, 62a533a, db8f86b, f58227d, 81a6955 on increment-6-full-map-search): full-map search builder and repair, saved worlds folder, tier2 flow; 298 tests.
+
+**Decisions made:**
+- Spec, Build and Review decisions as recorded in their entries. No ADR: the decisions live in doc/design.md, as in earlier increments.
+
+**State of known issues:**
+- Open: findings 14 (two regions of one biome touching cost little although they merge into one oversized region) and 15 (repair after a biome is removed), deferred by the user.
+- Open: the probe's random edits are milder than the worst case (2 of 10 broke nothing, the rest 1 to 21 rules); a harder edit set is not measured.
+- Open: the first world of a new graph still takes the slow search (about 1 in 7 runs at R 40 within 12 minutes, measured before this increment).
+- Open: how many saved worlds to ship, and whether their variety is enough.
+
+**Next steps:**
+1. The user validates this report; closing commit `chore(workflow): close increment 6`. No push.
+2. Next increment chosen by the user: 7 (saved worlds kept with the graph and repaired after edits in the editor) or 8 (player world from a saved one at world creation), or a faster first world.
+
 ## 2026-12-15 22:30 — Increment 6 (full-map search) — Phase: Commit
 
-**Status:** awaiting-validation
+**Status:** validated
 
 **Pending documents:** none
 
