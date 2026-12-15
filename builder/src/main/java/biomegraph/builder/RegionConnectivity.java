@@ -1,50 +1,93 @@
 package biomegraph.builder;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.Arrays;
 
-import biomegraph.hex.HexLattice;
-
-/** Whether a claimed cell can leave its region without emptying it or cutting it in two. */
+/**
+ * Whether a hex can leave its region without cutting the region in two or removing a biome.
+ * Searches outward from one same-region neighbour until every other one is reached. Holds its own
+ * buffers: one instance per search thread.
+ */
 final class RegionConnectivity {
 
-    private RegionConnectivity() {
+    private static final int NO_HEX = -1;
+
+    private final int[] visitedStamp;
+    private final int[] queue;
+    private int stamp;
+
+    RegionConnectivity(int hexCount) {
+        this.visitedStamp = new int[hexCount];
+        this.queue = new int[hexCount];
     }
 
-    static boolean removable(Partition partition, int cell) {
-        int region = partition.regionAt(cell);
-        if (partition.size(region) <= 1) {
-            return false;
+    /**
+     * True when the region stays connected without this hex; a region's last hex may go only when
+     * its biome has another region, so no biome disappears.
+     */
+    boolean removable(RegionMap map, int hex) {
+        int region = map.regionAt(hex);
+        if (map.size(region) <= 1) {
+            return map.liveRegions(map.biomeOf(region)) > 1;
         }
-        int start = Partition.UNCLAIMED;
+        int start = NO_HEX;
         int sameNeighbours = 0;
-        for (int neighbour : partition.lattice().neighbours(cell)) {
-            if (partition.regionAt(neighbour) == region) {
+        for (int neighbour : map.neighbours(hex)) {
+            if (map.regionAt(neighbour) == region) {
                 start = neighbour;
                 sameNeighbours++;
             }
         }
-        return sameNeighbours <= 1 || reachableWithout(partition, cell, start) == partition.size(region) - 1;
+        if (sameNeighbours == 0) {
+            throw new IllegalStateException("hex " + hex + " has no neighbour in its region " + region + " of " + map.size(region) + " hexes");
+        }
+        return sameNeighbours == 1 || reachesAll(map, hex, region, start, sameNeighbours);
     }
 
-    private static int reachableWithout(Partition partition, int removed, int start) {
-        HexLattice lattice = partition.lattice();
-        int region = partition.regionAt(start);
-        boolean[] seen = new boolean[lattice.cellCount()];
-        seen[removed] = true;
-        seen[start] = true;
-        Deque<Integer> frontier = new ArrayDeque<>();
-        frontier.add(start);
-        int reached = 1;
-        while (!frontier.isEmpty()) {
-            for (int neighbour : lattice.neighbours(frontier.removeFirst())) {
-                if (!seen[neighbour] && partition.regionAt(neighbour) == region) {
-                    seen[neighbour] = true;
-                    frontier.add(neighbour);
-                    reached++;
-                }
+    private boolean reachesAll(RegionMap map, int removed, int region, int start, int wanted) {
+        nextStamp();
+        int head = 0;
+        int tail = 0;
+        queue[tail++] = start;
+        visitedStamp[start] = stamp;
+        visitedStamp[removed] = stamp;
+        int found = 0;
+        while (head < tail) {
+            int hex = queue[head++];
+            found += isNeighbour(map, removed, hex) ? 1 : 0;
+            if (found == wanted) {
+                return true;
+            }
+            tail = enqueueUnvisited(map, hex, region, tail);
+        }
+        return false;
+    }
+
+    private int enqueueUnvisited(RegionMap map, int hex, int region, int tail) {
+        int end = tail;
+        for (int neighbour : map.neighbours(hex)) {
+            if (visitedStamp[neighbour] != stamp && map.regionAt(neighbour) == region) {
+                visitedStamp[neighbour] = stamp;
+                queue[end++] = neighbour;
             }
         }
-        return reached;
+        return end;
+    }
+
+    /** Marks from before a wrap would read as current, so they are cleared when the stamp runs out. */
+    private void nextStamp() {
+        if (stamp == Integer.MAX_VALUE) {
+            Arrays.fill(visitedStamp, 0);
+            stamp = 0;
+        }
+        stamp++;
+    }
+
+    private static boolean isNeighbour(RegionMap map, int center, int hex) {
+        for (int neighbour : map.neighbours(center)) {
+            if (neighbour == hex) {
+                return true;
+            }
+        }
+        return false;
     }
 }

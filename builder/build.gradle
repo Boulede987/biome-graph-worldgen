@@ -34,9 +34,33 @@ test {
 
 tasks.register('buildProbe', JavaExec) {
     group = 'verification'
-    description = 'Builds several seeds of a graph file at one radius and reports the success rate. Run with: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 23 5"'
+    description = 'Builds several seeds of a graph file at one radius and reports the success rate. Run with: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 40 5"'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'biomegraph.builder.BuildCommand'
+    workingDir = rootProject.projectDir
+}
+
+tasks.register('repairProbe', JavaExec) {
+    group = 'verification'
+    description = 'Repairs a saved world under a graph with several seeds. Run with: ./gradlew :builder:repairProbe --args="graphs/biome-graph.json graphs/worlds/biome-graph/biome-graph-r40-1.txt 3"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.builder.RepairCommand'
+    workingDir = rootProject.projectDir
+}
+
+tasks.register('witnessRateProbe', JavaExec) {
+    group = 'verification'
+    description = 'Build rates on witness graphs within the old builder\'s time per build (6 threads).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'biomegraph.builder.WitnessRateProbe'
+    workingDir = rootProject.projectDir
+}
+
+tasks.register('editRepairProbe', JavaExec) {
+    group = 'verification'
+    description = 'Repairs the current graph\'s saved worlds after random edits (6 threads, 2 minutes per trial).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'biomegraph.builder.EditRepairProbe'
     workingDir = rootProject.projectDir
 }
 

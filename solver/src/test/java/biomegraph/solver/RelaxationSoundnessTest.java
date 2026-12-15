@@ -1,10 +1,9 @@
 package biomegraph.solver;
 
 import static biomegraph.builder.BuilderFixtures.CHAIN;
-import static biomegraph.builder.BuilderFixtures.ONE_REGION_PER_BIOME;
+import static biomegraph.builder.BuilderFixtures.SMALL_MAP;
 import static biomegraph.builder.BuilderFixtures.TRIO;
 import static biomegraph.builder.BuilderFixtures.TRIO_RADIUS;
-import static biomegraph.builder.BuilderFixtures.WITH_COPIES;
 import static biomegraph.graph.TinyGraphs.HILLS;
 import static biomegraph.graph.TinyGraphs.LAND;
 import static biomegraph.graph.TinyGraphs.SEA;
@@ -53,18 +52,18 @@ class RelaxationSoundnessTest {
         .border(SEA, SHORE).graph();
 
     @Test
-    void worldsWithOneRegionPerBiomeFitTheRelaxation() {
-        assertEveryBuiltWorldFits(CHAIN, CHAIN_RADIUS, ONE_REGION_PER_BIOME);
+    void chainWorldsFitTheRelaxation() {
+        assertEveryBuiltWorldFits(CHAIN, CHAIN_RADIUS, SMALL_MAP);
     }
 
     @Test
     void worldsWithCopiesFitTheRelaxation() {
-        assertEveryBuiltWorldFits(TRIO, TRIO_RADIUS, WITH_COPIES);
+        assertEveryBuiltWorldFits(TRIO, TRIO_RADIUS, SMALL_MAP);
     }
 
     @Test
     void coastWorldsWithElongatedAndInlandCopiesFitTheRelaxation() {
-        assertEveryBuiltWorldFits(COAST, COAST_RADIUS, WITH_COPIES);
+        assertEveryBuiltWorldFits(COAST, COAST_RADIUS, SMALL_MAP);
     }
 
     private static void assertEveryBuiltWorldFits(BiomeGraph graph, int radius, BuildSettings settings) {

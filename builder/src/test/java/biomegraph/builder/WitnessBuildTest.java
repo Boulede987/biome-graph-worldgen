@@ -1,13 +1,10 @@
 package biomegraph.builder;
 
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -23,9 +20,8 @@ class WitnessBuildTest {
 
     private static final int RADIUS = 8;
     private static final int BIOMES = 8;
-    private static final long HOLED_GRAPH_SEED = 4;
     private static final int BUILD_SEEDS = 5;
-    private static final BuildSettings SETTINGS = new BuildSettings(10_000, 200_000, RegionPlan.DEFAULT_COPY_FILL);
+    private static final BuildSettings SETTINGS = BuilderFixtures.SMALL_MAP;
 
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3, 4, 5})
@@ -41,19 +37,6 @@ class WitnessBuildTest {
         WorldLayout witness = RandomLayouts.grow(RADIUS, BIOMES, graphSeed);
 
         assertSomeSeedBuilds(WitnessGraphs.loose(witness, graphSeed));
-    }
-
-    /** Repair and filling alone leave holes on this graph and seed; clearing rounds close them. */
-    @Test
-    void clearingBuildsAWorldThatRepairAndFillingAloneDoNot() {
-        HexGraph graph = HexGraph.of(WitnessGraphs.loose(RandomLayouts.grow(RADIUS, BIOMES, HOLED_GRAPH_SEED), HOLED_GRAPH_SEED));
-        BuildSettings withoutClearing = new BuildSettings(SETTINGS.placementSteps(), SETTINGS.repairSteps(), SETTINGS.copyFill(), ClearingSettings.NONE);
-
-        BuildResult without = new WorldBuilder().build(graph, HexLattice.of(RADIUS), 0, withoutClearing);
-        BuildResult with = new WorldBuilder().build(graph, HexLattice.of(RADIUS), 0, SETTINGS);
-
-        assertTrue(without instanceof Failed failed && failed.unclaimedCells() > 0, "no hole left to clear: " + without.stats());
-        assertInstanceOf(Built.class, with);
     }
 
     /** WorldBuilder runs the validator itself: Built means the layout passed it. */

@@ -8,6 +8,7 @@ import static biomegraph.graph.TinyGraphs.SHORE;
 import java.util.List;
 
 import biomegraph.graph.BiomeGraph;
+import biomegraph.graph.ElongatedShape;
 import biomegraph.graph.Requirement;
 import biomegraph.graph.TinyGraphs;
 
@@ -28,12 +29,27 @@ public final class BuilderFixtures {
         .biome(SEA, 400, 500).biome(SHORE, 400, 500).biome(LAND, 400, 500)
         .pair(SEA, SHORE).pair(SEA, LAND).pair(SHORE, LAND).border(SEA, SHORE, LAND).graph();
     public static final int TRIO_RADIUS = 5;
-    /** High enough that the plan itself draws copies at TRIO_RADIUS. */
-    public static final double TRIO_COPY_FILL = 0.8;
 
-    /** Step budgets sized for radius-5 maps. */
-    public static final BuildSettings ONE_REGION_PER_BIOME = new BuildSettings(10_000, 200_000, 0);
-    public static final BuildSettings WITH_COPIES = new BuildSettings(10_000, 200_000, TRIO_COPY_FILL);
+    /**
+     * Every kind of rule on a radius-5 map: SHORE elongated, LAND needs SHORE or the map edge, HILLS
+     * needs HILLS (met inside any region of 2+ hexes) or LAND, SEA may not touch HILLS.
+     */
+    public static final BiomeGraph RULE_MIX = new TinyGraphs()
+        .biome(SEA, 100, 900).biome(SHORE, 300, 600, new ElongatedShape(1.2))
+        .biome(LAND, 200, 500, TinyGraphs.LOOSE, new Requirement(List.of(SHORE, BiomeGraph.BORDER)))
+        .biome(HILLS, 200, 400, TinyGraphs.LOOSE, new Requirement(List.of(HILLS, LAND)))
+        .pair(SEA, SHORE).pair(SEA, LAND).pair(SHORE, LAND).pair(SHORE, HILLS).pair(LAND, HILLS).border(SEA, SHORE).graph();
+
+    /**
+     * No world at radius 5 (91 hexes): SEA regions hold at most 4 hexes, LAND regions 1, and two
+     * regions of one biome may not touch.
+     */
+    public static final BiomeGraph NO_WORLD = new TinyGraphs()
+        .biome(SEA, 100, 200).biome(LAND, 100, 100).pair(SEA, LAND).border(SEA).graph();
+    public static final int NO_WORLD_RADIUS = 5;
+
+    /** Budgets sized for maps of a few hundred hexes. */
+    public static final BuildSettings SMALL_MAP = new BuildSettings(20_000, 3.0, 4_000, List.of(0.5, 0.8, 1.1, 1.4, 1.7), 30);
 
     private BuilderFixtures() {
     }

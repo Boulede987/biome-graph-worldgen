@@ -2,76 +2,71 @@ package biomegraph.builder;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import biomegraph.hex.HexLattice;
 import biomegraph.io.GraphReader;
-import biomegraph.layout.LayoutHash;
+import biomegraph.io.LayoutFile;
 import biomegraph.tier1.HexGraph;
 
 /**
- * {@code BuildCommand <graph file> <radius> <seed count> [placement steps] [repair steps] [copy fill]}:
- * builds seeds 0..count-1 at one radius and prints each outcome, its region count, the biomes
- * with copies and the holes a failed seed leaves, then the success rate. Measurement only.
+ * {@code BuildCommand <graph file> <radius> <seed count> [cooling moves per hex] [reheat moves per hex] [reheats] [world folder]}:
+ * builds seeds 0..count-1 from open maps and prints each outcome, then the success rate; built
+ * worlds are saved to the folder when one is given. Measurement only.
  */
 public final class BuildCommand {
 
-    private static final int MAX_VIOLATIONS_SHOWN = 5;
-    private static final String USAGE = "usage: BuildCommand <graph file> <radius> <seed count> [placement steps] [repair steps] [copy fill]";
+    private static final String USAGE = "usage: BuildCommand <graph file> <radius> <seed count> [cooling moves per hex] [reheat moves per hex] [reheats] [world folder]";
+    private static final int GRAPH = 0;
+    private static final int RADIUS = 1;
+    private static final int SEED_COUNT = 2;
+    private static final int COOLING = 3;
+    private static final int REHEAT_MOVES = 4;
+    private static final int REHEATS = 5;
+    private static final int WORLD_FOLDER = 6;
+    private static final int REQUIRED = SEED_COUNT + 1;
 
     private BuildCommand() {
     }
 
     public static void main(String[] arguments) throws IOException {
-        if (arguments.length < 3) {
-            throw new IllegalArgumentException(USAGE);
-        }
-        HexGraph graph = HexGraph.of(GraphReader.read(Path.of(arguments[0])));
-        HexLattice lattice = HexLattice.of(Integer.parseInt(arguments[1]));
-        int seeds = Integer.parseInt(arguments[2]);
-        BuildSettings defaults = BuildSettings.EDITOR_CHECK;
-        BuildSettings settings = new BuildSettings(
-            arguments.length > 3 ? Long.parseLong(arguments[3]) : defaults.placementSteps(),
-            arguments.length > 4 ? Long.parseLong(arguments[4]) : defaults.repairSteps(),
-            arguments.length > 5 ? Double.parseDouble(arguments[5]) : defaults.copyFill());
-        System.out.println("Build probe: radius " + lattice.radius() + ", " + lattice.cellCount() + " cells, " + seeds + " seeds, " + settings);
+        CommandArguments parsed = new CommandArguments(arguments, USAGE, REQUIRED);
+        HexGraph graph = HexGraph.of(GraphReader.read(parsed.file(GRAPH)));
+        HexLattice lattice = HexLattice.of(parsed.positiveInt(RADIUS, "radius"));
+        int seedCount = parsed.positiveInt(SEED_COUNT, "seed count");
+        BuildSettings settings = settings(parsed);
+        Optional<Path> worlds = parsed.has(WORLD_FOLDER) ? Optional.of(parsed.folder(WORLD_FOLDER)) : Optional.empty();
+        System.out.printf(Locale.ROOT, "Build probe: radius %d, %d hexes, %d seeds, %s%n", lattice.radius(), lattice.cellCount(), seedCount, settings);
         int built = 0;
-        for (long seed = 0; seed < seeds; seed++) {
-            built += buildOne(graph, lattice, seed, settings) ? 1 : 0;
+        for (long seed = 0; seed < seedCount; seed++) {
+            built += buildSeed(graph, lattice, seed, settings, worlds) ? 1 : 0;
         }
-        System.out.printf(Locale.ROOT, "Built %d of %d%n", built, seeds);
+        System.out.printf(Locale.ROOT, "Built %d of %d%n", built, seedCount);
     }
 
-    private static boolean buildOne(HexGraph graph, HexLattice lattice, long seed, BuildSettings settings) {
+    private static BuildSettings settings(CommandArguments parsed) {
+        BuildSettings defaults = BuildSettings.EDITOR_CHECK;
+        long cooling = parsed.has(COOLING) ? parsed.positiveLong(COOLING, "cooling moves per hex") : defaults.coolingMovesPerHex();
+        long reheatMoves = parsed.has(REHEAT_MOVES) ? parsed.positiveLong(REHEAT_MOVES, "reheat moves per hex") : defaults.reheatMovesPerHex();
+        int reheats = parsed.has(REHEATS) ? parsed.positiveInt(REHEATS, "reheats") : defaults.reheats();
+        return new BuildSettings(cooling, defaults.startTemperature(), reheatMoves, defaults.reheatTemperatures(), reheats);
+    }
+
+    private static boolean buildSeed(HexGraph graph, HexLattice lattice, long seed, BuildSettings settings, Optional<Path> worlds) throws IOException {
         long start = System.nanoTime();
         BuildResult result = new WorldBuilder().build(graph, lattice, seed, settings);
-        double seconds = (System.nanoTime() - start) / 1e9;
-        String outcome = switch (result) {
-            case Built built -> "BUILT " + LayoutHash.of(built.layout());
-            case Failed failed -> "FAILED, " + failed.unclaimedCells() + " unclaimed, "
-                + failed.violations().size() + " violations " + failed.violations().stream().limit(MAX_VIOLATIONS_SHOWN).toList();
-        };
-        BuildStats stats = result.stats();
-        System.out.printf(Locale.ROOT, "seed %d: %.1f s, conflicts %d, cost %d then %d, %d regions (%d added for holes), copies %s, %s%n", seed,
-            seconds, stats.placementConflicts(), stats.costAfterGrowth(), stats.finalCost(), stats.regionCount(), stats.addedRegions(),
-            copies(graph, stats), outcome);
-        if (result instanceof Failed failed && !failed.holes().isEmpty()) {
-            HoleReport.lines(failed.holes()).forEach(System.out::println);
+        BuildReport.print(seed, BuildReport.secondsSince(start), result);
+        if (!(result instanceof Built world)) {
+            return false;
         }
-        return result instanceof Built;
+        if (worlds.isPresent()) {
+            LayoutFile.write(world.layout(), worlds.get().resolve(worldFileName(lattice, seed)));
+        }
+        return true;
     }
 
-    /** Biomes with more than one region, as name x count. */
-    private static List<String> copies(HexGraph graph, BuildStats stats) {
-        List<String> copies = new ArrayList<>();
-        for (int biome = 0; biome < stats.regionsPerBiome().size(); biome++) {
-            int regions = stats.regionsPerBiome().get(biome);
-            if (regions > 1) {
-                copies.add(graph.biomes().get(biome).id() + " x" + regions);
-            }
-        }
-        return copies;
+    private static String worldFileName(HexLattice lattice, long seed) {
+        return "world-r" + lattice.radius() + "-s" + seed + ".txt";
     }
 }
