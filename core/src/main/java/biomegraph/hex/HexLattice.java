@@ -55,6 +55,23 @@ public final class HexLattice {
         return neighbours[cell].clone();
     }
 
+    /** Axial column of a cell; the centre is 0. */
+    int column(int cell) {
+        return coordinatesOfCell(cell)[0];
+    }
+
+    /** Axial row of a cell; the centre is 0. */
+    int row(int cell) {
+        return coordinatesOfCell(cell)[1];
+    }
+
+    private int[] coordinatesOfCell(int cell) {
+        if (cell < 0 || cell >= coordinates.length) {
+            throw new IllegalArgumentException("cell " + cell + " is outside the radius-" + radius + " hexagon of " + coordinates.length + " cells");
+        }
+        return coordinates[cell];
+    }
+
     /** Index of the cell at axial (column, row); the centre is (0, 0). */
     public int cellAt(int column, int row) {
         Integer cell = indexByCoordinate.get(key(column, row));
