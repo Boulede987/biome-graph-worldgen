@@ -16,11 +16,15 @@ import org.junit.jupiter.api.io.TempDir;
 
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.GraphEdits;
+import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
 import biomegraph.io.LayoutFile;
+import biomegraph.io.SavedWorlds;
 import biomegraph.layout.RandomLayouts;
+import biomegraph.layout.TurnedLayouts;
 import biomegraph.layout.WitnessGraphs;
 import biomegraph.layout.WorldLayout;
+import biomegraph.tier1.HexGraph;
 
 /** Hash-ordered collections can change order per JVM, so the same seed is built in two separate processes. */
 class DeterminismTest {
@@ -32,6 +36,13 @@ class DeterminismTest {
     private static final int WORLD_RADIUS = 8;
     private static final int WORLD_BIOMES = 8;
     private static final long WORLD_SEED = 2;
+    private static final Pattern GENERATED_HASH = Pattern.compile("seed (\\d+): ([0-9a-f]{64}) in");
+    private static final String GENERATED_SEEDS = "4";
+    /** Room for the world-creation preset's radius-10 disc. */
+    private static final int GENERATED_RADIUS = 12;
+    private static final String GENERATED_CHAIN_MOVES = "2000";
+    private static final String GENERATED_REPAIR_MOVES = "100";
+    private static final String GENERATED_REPAIRS = "2";
 
     @Test
     void theSameSeedBuildsTheSameWorldInSeparateJvms(@TempDir Path folder) throws Exception {
@@ -59,6 +70,30 @@ class DeterminismTest {
 
         assertTrue(!first.isEmpty(), "no seed repaired, so nothing to compare");
         assertEquals(first, second);
+    }
+
+    @Test
+    void theSamePlayerSeedGeneratesTheSameWorldInSeparateJvms(@TempDir Path folder) throws Exception {
+        WorldLayout world = RandomLayouts.grow(GENERATED_RADIUS, WORLD_BIOMES, WORLD_SEED);
+        Path graphFile = folder.resolve("generated.json");
+        GraphWriter.write(WitnessGraphs.loose(world, WORLD_SEED), graphFile);
+        SavedWorlds.save(world, graphFile);
+        SavedWorlds.save(TurnedLayouts.turned(world, 1), graphFile);
+        HexGraph graph = HexGraph.of(GraphReader.read(graphFile));
+        assertEquals(2, SavedWorlds.check(graph, graphFile).validLayouts().size(), "both saved worlds must be valid");
+        String[] arguments = {graphFile.toString(), GENERATED_SEEDS, GENERATED_CHAIN_MOVES, GENERATED_REPAIR_MOVES, GENERATED_REPAIRS};
+
+        List<String> first = generatedHashes(run(GenerateCommand.class, arguments));
+        List<String> second = generatedHashes(run(GenerateCommand.class, arguments));
+
+        assertEquals(Integer.parseInt(GENERATED_SEEDS), first.size());
+        assertEquals(first, second);
+        assertTrue(first.stream().map(seedAndHash -> seedAndHash.substring(seedAndHash.indexOf('=') + 1)).distinct().count() > 1,
+            "every seed generated the same world: " + first);
+    }
+
+    private static List<String> generatedHashes(String output) {
+        return GENERATED_HASH.matcher(output).results().map(result -> result.group(1) + "=" + result.group(2)).toList();
     }
 
     private static String runBuildCommand(Path graphFile) throws IOException, InterruptedException {

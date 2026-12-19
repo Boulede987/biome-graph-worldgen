@@ -32,6 +32,14 @@ test {
     maxParallelForks = 1
 }
 
+tasks.register('generate', JavaExec) {
+    group = 'application'
+    description = 'Generates player worlds from a graph\'s saved worlds and reports their variety. Run with: ./gradlew :builder:generate --args="graphs/biome-graph.json 20"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.builder.GenerateCommand'
+    workingDir = rootProject.projectDir
+}
+
 tasks.register('buildProbe', JavaExec) {
     group = 'verification'
     description = 'Builds several seeds of a graph file at one radius and reports the success rate. Run with: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 40 5"'
