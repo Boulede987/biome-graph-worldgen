@@ -16,8 +16,14 @@ public record SavedWorldsReport(Path folder, List<SavedWorld> worlds) {
         return worlds.stream().anyMatch(SavedWorld::valid);
     }
 
+    /** Every saved world, valid or not. */
     public List<WorldLayout> layouts() {
         return worlds.stream().map(SavedWorld::layout).toList();
+    }
+
+    /** The saved worlds the graph accepts, in file order. */
+    public List<WorldLayout> validLayouts() {
+        return worlds.stream().filter(SavedWorld::valid).map(SavedWorld::layout).toList();
     }
 
     public long validCount() {
