@@ -21,6 +21,11 @@ public record BuildSettings(long coolingMovesPerHex, double startTemperature, lo
     public static final BuildSettings EDITOR_CHECK = new BuildSettings(20_000, 3.0, 4_000, REHEAT_TEMPERATURES, 1_000);
     /** From a world that was valid before an edit: no cooling from hot, which would undo the world, only reheats from it. */
     public static final BuildSettings EDIT_REPAIR = new BuildSettings(0, END_TEMPERATURE, 2_000, REHEAT_TEMPERATURES, 1_000);
+    /**
+     * One variety step: like an edit repair, on a far smaller budget, since a step that does not repair
+     * quickly is cheaper to drop than to finish (probe 2026-12-16: most kept steps repair in under 2 s at R 40).
+     */
+    public static final BuildSettings VARIETY_STEP_REPAIR = new BuildSettings(0, END_TEMPERATURE, 200, REHEAT_TEMPERATURES, 10);
 
     public BuildSettings {
         reheatTemperatures = List.copyOf(reheatTemperatures);
@@ -36,7 +41,7 @@ public record BuildSettings(long coolingMovesPerHex, double startTemperature, lo
         reheatTemperatures.forEach(temperature -> requireTemperature(temperature, "reheat"));
     }
 
-    private static void requireMoves(long movesPerHex, String phase) {
+    static void requireMoves(long movesPerHex, String phase) {
         if (movesPerHex < 0 || movesPerHex > MOST_MOVES_PER_HEX) {
             throw new IllegalArgumentException(phase + " moves per hex must be in 0.." + MOST_MOVES_PER_HEX + ", got " + movesPerHex);
         }
