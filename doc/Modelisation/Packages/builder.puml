@@ -83,7 +83,8 @@ class BuildSettings <<record>> {
   - {static} MOST_MOVES_PER_HEX : long
   + {static} EDITOR_CHECK : BuildSettings
   + {static} EDIT_REPAIR : BuildSettings
-  - {static} requireMoves(long, String)
+  + {static} VARIETY_STEP_REPAIR : BuildSettings
+  ~ {static} requireMoves(long, String)
   - {static} requireTemperature(double, String)
 }
 class BuildStats <<record>> {
@@ -96,13 +97,59 @@ class Built <<record>> {
   + layout : WorldLayout
   + stats : BuildStats
 }
+class ChainResult <<record>> {
+  + layout : WorldLayout
+  + keptSteps : int
+  + droppedSteps : int
+  + movesMade : long
+}
 class CommandArguments {
   - arguments : String[*]
   - usage : String
 }
+class DiscMoveStep {
+  - {static} FIRST_CHANGING_ORIENTATION : int
+  - {static} MAP_CENTRE_COLUMN : int
+  - {static} MAP_CENTRE_ROW : int
+  - discRadius : int
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+  - {static} centreWithin(HexLattice, int, SplittableRandom) : int
+}
 class Failed <<record>> {
   + violations : LayoutViolation[*]
   + stats : BuildStats
+}
+class GenerateCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} CHAIN_MOVES : int
+  - {static} REPAIR_MOVES : int
+  - {static} REPAIRS : int
+  - {static} REQUIRED : int
+  - {static} WITH_BUDGETS : int
+  - {static} THREADS : int
+  + {static} main(String[])
+  - {static} settings(CommandArguments) : VarietySettings
+  - {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+  - {static} requireValid(HexGraph, Generated)
+  - {static} printWorld(List<WorldLayout>, Generated)
+  - {static} printReport(VarietyReport)
+  - {static} printBetweenGenerated(List<LayoutDistance>)
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
+class GeneratedWorld <<record>> {
+  + layout : WorldLayout
+  + startIndex : int
+  + keptSteps : int
+  + droppedSteps : int
+  + movesMade : long
 }
 class HexTransfer {
   - connectivity : RegionConnectivity
@@ -116,9 +163,6 @@ class InitialRegions {
   - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
   - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
   - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
-  - {static} claimPatch(HexLattice, int[], int[], int, List<Integer>)
-  - {static} floodRegion(HexLattice, int[], int[], int, int)
-  - {static} claimSameBiomeNeighbours(HexLattice, int[], int[], Deque<Integer>, int, int, int)
 }
 class Assignment <<record>> {
   + regionAt : int[*]
@@ -248,6 +292,17 @@ class RegionSplit {
   - {static} allowedInside(RegionMap, int, SplittableRandom) : OptionalInt
   - {static} addIfAllowed(RegionMap, int, int, int[], int) : int
 }
+class RegionSwapStep {
+  - swaps : int
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+  - {static} swapOnce(List<BiomeId>, HexLattice, SplittableRandom)
+  - {static} cellOfOtherBiome(List<BiomeId>, BiomeId, SplittableRandom) : int
+  - {static} exchange(List<BiomeId>, LayoutRegions, Side, Side)
+}
+class Side <<record>> {
+  + region : int
+  + biome : BiomeId
+}
 class RepairCommand {
   - {static} USAGE : String
   - {static} GRAPH : int
@@ -322,6 +377,38 @@ class SearchState <<record>> {
   + best : AtomicReference<Found>
   + closest : AtomicReference<Closest>
 }
+class VarietyChain {
+  - {static} NEVER : BooleanSupplier
+  - settings : VarietySettings
+  - steps : VarietyStep[*]
+  - builder : WorldBuilder
+  - {static} requireValid(HexGraph, WorldLayout)
+  - {static} requireNotInterrupted()
+  - attemptStep(HexGraph, WorldLayout, SplittableRandom) : StepOutcome
+}
+class Progress <<record>> {
+  + world : WorldLayout
+  + kept : int
+  + dropped : int
+  + moves : long
+}
+class StepOutcome <<record>> {
+  + repaired : Optional<WorldLayout>
+  + moves : long
+}
+class VarietySettings <<record>> {
+  + chainMovesPerHex : long
+  + swapsPerStep : int
+  + discRadius : int
+  + stepRepair : BuildSettings
+  - {static} WORLD_CREATION_SWAPS : int
+  - {static} WORLD_CREATION_DISC_RADIUS : int
+  - {static} WORLD_CREATION_CHAIN_MOVES_PER_HEX : long
+  + {static} WORLD_CREATION : VarietySettings
+}
+interface VarietyStep <<interface>> {
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+}
 class Witness <<record>> {
   + seed : long
   + layout : WorldLayout
@@ -332,6 +419,13 @@ class WorldBuilder {
   + repair(HexGraph, WorldLayout, long, BuildSettings) : BuildResult
   - {static} search(HexGraph, RegionMap, SplittableRandom, BuildSettings, BooleanSupplier, String) : BuildResult
 }
+class WorldGenerator {
+  - settings : VarietySettings
+  + generate(HexGraph, List<WorldLayout>, long) : GeneratedWorld
+  - {static} requireOneRadius(List<WorldLayout>)
+}
+}
+class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
 }
 class biomegraph.hex.HexCountRange <<external>> [[hex.svg]] {
 }
@@ -345,9 +439,13 @@ biomegraph.builder.BiomeSwap ..|> biomegraph.builder.Move
 biomegraph.builder.Built ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Built *--> biomegraph.builder.BuildStats
 biomegraph.builder.Built *--> biomegraph.layout.WorldLayout
+biomegraph.builder.ChainResult *--> biomegraph.layout.WorldLayout
+biomegraph.builder.DiscMoveStep ..|> biomegraph.builder.VarietyStep
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
+biomegraph.builder.GeneratedWorld *--> biomegraph.layout.WorldLayout
 biomegraph.builder.HexTransfer ..|> biomegraph.builder.Move
 biomegraph.builder.HexTransfer *--> biomegraph.builder.RegionConnectivity
 biomegraph.builder.MoveMix ..|> biomegraph.builder.Move
@@ -357,12 +455,17 @@ biomegraph.builder.RegionMap *--> biomegraph.builder.RuleCost
 biomegraph.builder.RegionMerge ..|> biomegraph.builder.Move
 biomegraph.builder.RegionRelocation ..|> biomegraph.builder.Move
 biomegraph.builder.RegionSplit ..|> biomegraph.builder.Move
+biomegraph.builder.RegionSwapStep ..|> biomegraph.builder.VarietyStep
+biomegraph.builder.Side *--> biomegraph.graph.BiomeId
 biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange
 biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
 biomegraph.builder.Closest *--> "0..*" biomegraph.layout.LayoutViolation
 biomegraph.builder.Found *--> biomegraph.layout.WorldLayout
 biomegraph.builder.SearchState *--> biomegraph.builder.Closest
 biomegraph.builder.SearchState *--> biomegraph.builder.Found
+biomegraph.builder.Progress *--> biomegraph.layout.WorldLayout
+biomegraph.builder.StepOutcome *--> biomegraph.layout.WorldLayout
+biomegraph.builder.VarietySettings *--> biomegraph.builder.BuildSettings
 biomegraph.builder.Witness ..|> biomegraph.builder.Tier2Outcome
 biomegraph.builder.Witness *--> biomegraph.layout.WorldLayout
 

@@ -1,0 +1,11 @@
+namespace biomegraph.builder {
+class GeneratedWorld <<record>> {
+  + layout : WorldLayout
+  + startIndex : int
+  + keptSteps : int
+  + droppedSteps : int
+  + movesMade : long
+}
+}
+
+biomegraph.builder.GeneratedWorld *--> biomegraph.layout.WorldLayout

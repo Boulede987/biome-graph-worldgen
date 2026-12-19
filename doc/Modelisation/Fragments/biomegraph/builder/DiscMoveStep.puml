@@ -1,0 +1,12 @@
+namespace biomegraph.builder {
+class DiscMoveStep {
+  - {static} FIRST_CHANGING_ORIENTATION : int
+  - {static} MAP_CENTRE_COLUMN : int
+  - {static} MAP_CENTRE_ROW : int
+  - discRadius : int
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+  - {static} centreWithin(HexLattice, int, SplittableRandom) : int
+}
+}
+
+biomegraph.builder.DiscMoveStep ..|> biomegraph.builder.VarietyStep

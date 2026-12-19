@@ -34,9 +34,44 @@ skinparam class {
 }
 
 namespace biomegraph.layout {
+class LayoutDistance <<record>> {
+  + sharedPairsPercent : double
+  + samePlacePercent : double
+  - {static} PERCENT : double
+  + {static} between(WorldLayout, WorldLayout) : LayoutDistance
+  + {static} closest(WorldLayout, List<WorldLayout>) : LayoutDistance
+  - {static} against(Measured, WorldLayout) : LayoutDistance
+  - {static} sharedPairs(Set<TouchingPair>, Set<TouchingPair>) : double
+  - {static} touchingPairs(WorldLayout, HexLattice) : Set<TouchingPair>
+  - {static} addPairsAround(List<BiomeId>, HexLattice, int, Set<TouchingPair>)
+  - {static} bestSamePlace(Measured, WorldLayout) : double
+  - {static} samePlace(List<BiomeId>, List<BiomeId>, int[]) : double
+}
+class TouchingPair <<record>> {
+  + lower : BiomeId
+  + higher : BiomeId
+  ~ {static} of(BiomeId, BiomeId) : TouchingPair
+}
+class Measured <<record>> {
+  + world : WorldLayout
+  + lattice : HexLattice
+  + landingByOrientation : int[][*]
+  + pairs : TouchingPair[*]
+  ~ {static} of(WorldLayout) : Measured
+}
 class LayoutHash {
   - {static} ALGORITHM : String
   + {static} of(WorldLayout) : String
+}
+class LayoutRegions {
+  - {static} UNSEEN : int
+  - regionOfCell : int[*]
+  - regionCount : int
+  + {static} of(WorldLayout, HexLattice) : LayoutRegions
+  + regionOf(int) : int
+  + regionCount() : int
+  - {static} flood(List<BiomeId>, HexLattice, int, int, int[])
+  - {static} claimSameBiomeNeighbours(List<BiomeId>, HexLattice, int, int, int[], Deque<Integer>)
 }
 class LayoutValidator {
   + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
@@ -79,6 +114,18 @@ class ShapeLimits {
   + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
+class VarietyReport <<record>> {
+  + library : LayoutDistance[*]
+  + toClosestSaved : LayoutDistance[*]
+  + betweenGenerated : LayoutDistance[*]
+  + {static} SMALLEST_LIBRARY : int
+  + {static} of(List<WorldLayout>, List<WorldLayout>) : VarietyReport
+  + medianWithinLibraryRange() : boolean
+  + {static} median(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : double
+  + {static} highest(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : double
+  - {static} shares(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : DoubleStream
+  - {static} pairwise(List<WorldLayout>) : List<LayoutDistance>
+}
 class WorldLayout <<record>> {
   + radius : int
   + biomeByCell : BiomeId[*]
@@ -86,9 +133,16 @@ class WorldLayout <<record>> {
 }
 class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
 }
+class biomegraph.hex.HexLattice <<external>> [[hex.svg]] {
+}
 
+biomegraph.layout.TouchingPair *--> biomegraph.graph.BiomeId
+biomegraph.layout.Measured *--> biomegraph.hex.HexLattice
+biomegraph.layout.Measured *--> "0..*" biomegraph.layout.TouchingPair
+biomegraph.layout.Measured *--> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
 biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
+biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
 
 @enduml

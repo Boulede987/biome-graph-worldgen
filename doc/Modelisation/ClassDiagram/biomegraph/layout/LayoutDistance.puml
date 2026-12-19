@@ -1,0 +1,64 @@
+@startuml LayoutDistance
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.layout {
+class LayoutDistance <<record>> {
+  + sharedPairsPercent : double
+  + samePlacePercent : double
+  - {static} PERCENT : double
+  + {static} between(WorldLayout, WorldLayout) : LayoutDistance
+  + {static} closest(WorldLayout, List<WorldLayout>) : LayoutDistance
+  - {static} against(Measured, WorldLayout) : LayoutDistance
+  - {static} sharedPairs(Set<TouchingPair>, Set<TouchingPair>) : double
+  - {static} touchingPairs(WorldLayout, HexLattice) : Set<TouchingPair>
+  - {static} addPairsAround(List<BiomeId>, HexLattice, int, Set<TouchingPair>)
+  - {static} bestSamePlace(Measured, WorldLayout) : double
+  - {static} samePlace(List<BiomeId>, List<BiomeId>, int[]) : double
+}
+class TouchingPair <<record>> {
+  + lower : BiomeId
+  + higher : BiomeId
+  ~ {static} of(BiomeId, BiomeId) : TouchingPair
+}
+class Measured <<record>> {
+  + world : WorldLayout
+  + lattice : HexLattice
+  + landingByOrientation : int[][*]
+  + pairs : TouchingPair[*]
+  ~ {static} of(WorldLayout) : Measured
+}
+}
+
+biomegraph.layout.TouchingPair *--> biomegraph.graph.BiomeId
+biomegraph.layout.Measured *--> biomegraph.hex.HexLattice
+biomegraph.layout.Measured *--> "0..*" biomegraph.layout.TouchingPair
+biomegraph.layout.Measured *--> biomegraph.layout.WorldLayout
+
+@enduml

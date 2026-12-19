@@ -1,0 +1,16 @@
+namespace biomegraph.layout {
+class VarietyReport <<record>> {
+  + library : LayoutDistance[*]
+  + toClosestSaved : LayoutDistance[*]
+  + betweenGenerated : LayoutDistance[*]
+  + {static} SMALLEST_LIBRARY : int
+  + {static} of(List<WorldLayout>, List<WorldLayout>) : VarietyReport
+  + medianWithinLibraryRange() : boolean
+  + {static} median(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : double
+  + {static} highest(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : double
+  - {static} shares(List<LayoutDistance>, ToDoubleFunction<LayoutDistance>) : DoubleStream
+  - {static} pairwise(List<WorldLayout>) : List<LayoutDistance>
+}
+}
+
+biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance

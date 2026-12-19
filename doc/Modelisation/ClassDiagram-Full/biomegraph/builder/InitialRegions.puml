@@ -37,9 +37,6 @@ class InitialRegions {
   - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
   - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
   - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
-  - {static} claimPatch(HexLattice, int[], int[], int, List<Integer>)
-  - {static} floodRegion(HexLattice, int[], int[], int, int)
-  - {static} claimSameBiomeNeighbours(HexLattice, int[], int[], Deque<Integer>, int, int, int)
 }
 class Assignment <<record>> {
   + regionAt : int[*]
@@ -51,6 +48,7 @@ biomegraph.builder.InitialRegions ..> biomegraph.builder.Assignment
 biomegraph.builder.InitialRegions ..> biomegraph.graph.BiomeId
 biomegraph.builder.InitialRegions ..> biomegraph.tier1.HexGraph
 biomegraph.builder.InitialRegions ..> biomegraph.hex.HexLattice
+biomegraph.builder.InitialRegions ..> biomegraph.layout.LayoutRegions
 biomegraph.builder.InitialRegions ..> biomegraph.layout.WorldLayout
 
 @enduml

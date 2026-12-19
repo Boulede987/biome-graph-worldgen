@@ -34,6 +34,7 @@ class SavedWorldsReport <<record>> {
   + worlds : SavedWorld[*]
   + shippable() : boolean
   + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
   + validCount() : long
 }
 }

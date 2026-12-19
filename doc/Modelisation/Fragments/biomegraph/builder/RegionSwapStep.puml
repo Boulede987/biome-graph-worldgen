@@ -1,0 +1,16 @@
+namespace biomegraph.builder {
+class RegionSwapStep {
+  - swaps : int
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+  - {static} swapOnce(List<BiomeId>, HexLattice, SplittableRandom)
+  - {static} cellOfOtherBiome(List<BiomeId>, BiomeId, SplittableRandom) : int
+  - {static} exchange(List<BiomeId>, LayoutRegions, Side, Side)
+}
+class Side <<record>> {
+  + region : int
+  + biome : BiomeId
+}
+}
+
+biomegraph.builder.RegionSwapStep ..|> biomegraph.builder.VarietyStep
+biomegraph.builder.Side *--> biomegraph.graph.BiomeId

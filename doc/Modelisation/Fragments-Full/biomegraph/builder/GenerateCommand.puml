@@ -1,0 +1,45 @@
+namespace biomegraph.builder {
+class GenerateCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} CHAIN_MOVES : int
+  - {static} REPAIR_MOVES : int
+  - {static} REPAIRS : int
+  - {static} REQUIRED : int
+  - {static} WITH_BUDGETS : int
+  - {static} THREADS : int
+  + {static} main(String[])
+  - {static} settings(CommandArguments) : VarietySettings
+  - {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+  - {static} requireValid(HexGraph, Generated)
+  - {static} printWorld(List<WorldLayout>, Generated)
+  - {static} printReport(VarietyReport)
+  - {static} printBetweenGenerated(List<LayoutDistance>)
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
+}
+
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.BuildReport
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.BuildSettings
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.CommandArguments
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.Generated
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.GeneratedWorld
+biomegraph.builder.GenerateCommand ..> biomegraph.io.GraphReader
+biomegraph.builder.GenerateCommand ..> biomegraph.tier1.HexGraph
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutDistance
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutHash
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutValidator
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutViolation
+biomegraph.builder.GenerateCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.VarietyReport
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.VarietySettings
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.WorldGenerator
+biomegraph.builder.GenerateCommand ..> biomegraph.layout.WorldLayout

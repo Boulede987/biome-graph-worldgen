@@ -1,0 +1,7 @@
+namespace biomegraph.builder {
+class WorldGenerator {
+  - settings : VarietySettings
+  + generate(HexGraph, List<WorldLayout>, long) : GeneratedWorld
+  - {static} requireOneRadius(List<WorldLayout>)
+}
+}

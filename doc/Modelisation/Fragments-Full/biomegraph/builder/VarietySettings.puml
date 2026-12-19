@@ -1,0 +1,14 @@
+namespace biomegraph.builder {
+class VarietySettings <<record>> {
+  + chainMovesPerHex : long
+  + swapsPerStep : int
+  + discRadius : int
+  + stepRepair : BuildSettings
+  - {static} WORLD_CREATION_SWAPS : int
+  - {static} WORLD_CREATION_DISC_RADIUS : int
+  - {static} WORLD_CREATION_CHAIN_MOVES_PER_HEX : long
+  + {static} WORLD_CREATION : VarietySettings
+}
+}
+
+biomegraph.builder.VarietySettings *--> biomegraph.builder.BuildSettings

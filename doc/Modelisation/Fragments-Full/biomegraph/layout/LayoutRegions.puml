@@ -1,0 +1,16 @@
+namespace biomegraph.layout {
+class LayoutRegions {
+  - {static} UNSEEN : int
+  - regionOfCell : int[*]
+  - regionCount : int
+  + {static} of(WorldLayout, HexLattice) : LayoutRegions
+  + regionOf(int) : int
+  + regionCount() : int
+  - {static} flood(List<BiomeId>, HexLattice, int, int, int[])
+  - {static} claimSameBiomeNeighbours(List<BiomeId>, HexLattice, int, int, int[], Deque<Integer>)
+}
+}
+
+biomegraph.layout.LayoutRegions ..> biomegraph.graph.BiomeId
+biomegraph.layout.LayoutRegions ..> biomegraph.hex.HexLattice
+biomegraph.layout.LayoutRegions ..> biomegraph.layout.WorldLayout

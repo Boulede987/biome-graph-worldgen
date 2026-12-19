@@ -1,0 +1,36 @@
+namespace biomegraph.builder {
+class VarietyChain {
+  - {static} NEVER : BooleanSupplier
+  - settings : VarietySettings
+  - steps : VarietyStep[*]
+  - builder : WorldBuilder
+  - {static} requireValid(HexGraph, WorldLayout)
+  - {static} requireNotInterrupted()
+  - attemptStep(HexGraph, WorldLayout, SplittableRandom) : StepOutcome
+}
+class Progress <<record>> {
+  + world : WorldLayout
+  + kept : int
+  + dropped : int
+  + moves : long
+}
+class StepOutcome <<record>> {
+  + repaired : Optional<WorldLayout>
+  + moves : long
+}
+}
+
+biomegraph.builder.Progress *--> biomegraph.layout.WorldLayout
+biomegraph.builder.StepOutcome *--> biomegraph.layout.WorldLayout
+biomegraph.builder.VarietyChain --> biomegraph.builder.VarietySettings
+biomegraph.builder.VarietyChain --> "0..*" biomegraph.builder.VarietyStep
+biomegraph.builder.VarietyChain ..> biomegraph.builder.BuildResult
+biomegraph.builder.VarietyChain ..> biomegraph.builder.ChainResult
+biomegraph.builder.VarietyChain ..> biomegraph.builder.DiscMoveStep
+biomegraph.builder.VarietyChain ..> biomegraph.tier1.HexGraph
+biomegraph.builder.VarietyChain ..> biomegraph.layout.LayoutValidator
+biomegraph.builder.VarietyChain ..> biomegraph.layout.LayoutViolation
+biomegraph.builder.VarietyChain ..> biomegraph.builder.Progress
+biomegraph.builder.VarietyChain ..> biomegraph.builder.RegionSwapStep
+biomegraph.builder.VarietyChain ..> biomegraph.builder.StepOutcome
+biomegraph.builder.VarietyChain ..> biomegraph.layout.WorldLayout

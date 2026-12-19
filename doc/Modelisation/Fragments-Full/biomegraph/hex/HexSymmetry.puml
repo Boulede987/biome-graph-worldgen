@@ -1,0 +1,19 @@
+namespace biomegraph.hex {
+class HexSymmetry {
+  + {static} ORIENTATIONS : int
+  - {static} ROTATIONS : int
+  - {static} MAP_CENTRE_COLUMN : int
+  - {static} MAP_CENTRE_ROW : int
+  + {static} orient(HexLattice, int, int, int) : int
+  + {static} wholeMap(HexLattice, int) : int[]
+  - {static} requireOrientation(int)
+  - {static} orientChecked(HexLattice, int, int, int) : int
+}
+class Offset <<record>> {
+  + column : int
+  + row : int
+}
+}
+
+biomegraph.hex.HexSymmetry ..> biomegraph.hex.HexLattice
+biomegraph.hex.HexSymmetry ..> biomegraph.hex.Offset

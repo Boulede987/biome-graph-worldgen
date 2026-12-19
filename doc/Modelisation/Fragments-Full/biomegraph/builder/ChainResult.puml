@@ -1,0 +1,10 @@
+namespace biomegraph.builder {
+class ChainResult <<record>> {
+  + layout : WorldLayout
+  + keptSteps : int
+  + droppedSteps : int
+  + movesMade : long
+}
+}
+
+biomegraph.builder.ChainResult *--> biomegraph.layout.WorldLayout

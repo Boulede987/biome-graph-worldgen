@@ -1,0 +1,29 @@
+namespace biomegraph.builder {
+class GenerateCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} CHAIN_MOVES : int
+  - {static} REPAIR_MOVES : int
+  - {static} REPAIRS : int
+  - {static} REQUIRED : int
+  - {static} WITH_BUDGETS : int
+  - {static} THREADS : int
+  + {static} main(String[])
+  - {static} settings(CommandArguments) : VarietySettings
+  - {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+  - {static} requireValid(HexGraph, Generated)
+  - {static} printWorld(List<WorldLayout>, Generated)
+  - {static} printReport(VarietyReport)
+  - {static} printBetweenGenerated(List<LayoutDistance>)
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
+}
+
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld

@@ -40,7 +40,8 @@ class BuildSettings <<record>> {
   - {static} MOST_MOVES_PER_HEX : long
   + {static} EDITOR_CHECK : BuildSettings
   + {static} EDIT_REPAIR : BuildSettings
-  - {static} requireMoves(long, String)
+  + {static} VARIETY_STEP_REPAIR : BuildSettings
+  ~ {static} requireMoves(long, String)
   - {static} requireTemperature(double, String)
 }
 }

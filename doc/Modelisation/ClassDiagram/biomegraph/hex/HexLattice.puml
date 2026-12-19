@@ -39,6 +39,7 @@ class HexLattice {
   + radius() : int
   + cellCount() : int
   + neighbours(int) : int[]
+  - coordinatesOfCell(int) : int[]
   + cellAt(int, int) : int
   + distanceFromOutside(int) : int
   + distance(int, int) : int

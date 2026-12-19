@@ -1,0 +1,53 @@
+@startuml RegionSwapStep
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.builder {
+class RegionSwapStep {
+  - swaps : int
+  + apply(WorldLayout, SplittableRandom) : WorldLayout
+  - {static} swapOnce(List<BiomeId>, HexLattice, SplittableRandom)
+  - {static} cellOfOtherBiome(List<BiomeId>, BiomeId, SplittableRandom) : int
+  - {static} exchange(List<BiomeId>, LayoutRegions, Side, Side)
+}
+class Side <<record>> {
+  + region : int
+  + biome : BiomeId
+}
+}
+
+biomegraph.builder.RegionSwapStep ..|> biomegraph.builder.VarietyStep
+biomegraph.builder.Side *--> biomegraph.graph.BiomeId
+biomegraph.builder.RegionSwapStep ..> biomegraph.graph.BiomeId
+biomegraph.builder.RegionSwapStep ..> biomegraph.hex.HexLattice
+biomegraph.builder.RegionSwapStep ..> biomegraph.layout.LayoutRegions
+biomegraph.builder.RegionSwapStep ..> biomegraph.builder.Side
+biomegraph.builder.RegionSwapStep ..> biomegraph.layout.WorldLayout
+
+@enduml

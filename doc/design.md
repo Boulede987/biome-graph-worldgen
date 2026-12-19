@@ -393,20 +393,37 @@ Zero failures over N seeds bounds the failure rate below 3/N at 95% confidence. 
 
 ## Generator
 
-The generator is the Tier 2 builder run with the player's seed at the chosen R. It is not complete: a seed can fail within its step budgets, so per-seed success is measured by Tier 3, not assumed.
+The generator does not search from scratch: building a first world for the 66-biome graph takes
+minutes, and a seed could fail. It starts from one of the graph's saved valid worlds, picked by the
+player's seed, and varies it with a chain of small steps (increment 7, measured first by a scratch
+probe on 2026-12-16).
 
 **Runtime flow:**
 
-1. Load the graph and its chosen R.
-2. Run the builder with the seed and the fixed step budgets.
-3. If the budgets run out, fail loudly. No retry.
-4. Run the independent validator on the result before returning it.
+1. Load the graph and its saved valid worlds; a graph without one is not shippable.
+2. The seed picks the starting world.
+3. Repeat while the next step cannot overrun the chain's total move budget: change the world (the
+   biomes of 3 region pairs are swapped, or a radius-10 disc is turned or mirrored about its centre),
+   then repair it with the Tier 2 search (reheats only). Keep the result when it is valid, otherwise
+   drop the step and keep the previous world.
+4. Every kept world is valid, so the generator cannot fail. The independent validator checks the result.
+
+Budgets count moves only: 36 000 moves per hex for the chain, at most 200 × 10 per hex per step
+(about 50 s at R 40 on the development machine, one thread). Each step is also charged one move per
+hex, so steps that need no repair still use up the total.
+
+**Variety.** Each generated world is compared with the closest saved world: the share of touching
+biome pairs in common, and the share of hexes with the same biome in the same place at the best of
+the 12 orientations. The saved worlds measured against each other give the graph's own range; the
+generated worlds' median should stay within it. More saved worlds give more variety between player
+worlds; a library-growth command is planned for a later increment.
 
 **Determinism rules:**
 
 - Own PRNG per seed (`SplittableRandom`), never shared or time-seeded.
 - No iteration over hash-ordered maps or sets; use ordered collections or sort first.
-- Step budgets, never wall-clock time, inside the builder.
+- Move budgets, never wall-clock time, inside the builder and the variety chain.
+- No outside stop inside a variety step's repair: a repair cut short would change the world a seed gives. An interrupt stops the chain between steps, with an error.
 - Golden tests: a few fixed seeds with their world hashes checked in. A changed hash is either a regression or an intended change. Determinism is tested across separate JVMs, since hash order can change per run.
 
 ## Editor feedback and "not broken"

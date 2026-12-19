@@ -1,0 +1,14 @@
+namespace biomegraph.builder {
+class WorldGenerator {
+  - settings : VarietySettings
+  + generate(HexGraph, List<WorldLayout>, long) : GeneratedWorld
+  - {static} requireOneRadius(List<WorldLayout>)
+}
+}
+
+biomegraph.builder.WorldGenerator --> biomegraph.builder.VarietySettings
+biomegraph.builder.WorldGenerator ..> biomegraph.builder.ChainResult
+biomegraph.builder.WorldGenerator ..> biomegraph.builder.GeneratedWorld
+biomegraph.builder.WorldGenerator ..> biomegraph.tier1.HexGraph
+biomegraph.builder.WorldGenerator ..> biomegraph.builder.VarietyChain
+biomegraph.builder.WorldGenerator ..> biomegraph.layout.WorldLayout
