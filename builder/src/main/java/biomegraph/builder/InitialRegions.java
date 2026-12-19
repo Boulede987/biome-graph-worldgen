@@ -1,9 +1,7 @@
 package biomegraph.builder;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +9,7 @@ import java.util.SplittableRandom;
 
 import biomegraph.graph.BiomeId;
 import biomegraph.hex.HexLattice;
+import biomegraph.layout.LayoutRegions;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
@@ -53,13 +52,14 @@ final class InitialRegions {
             throw new IllegalArgumentException("layout has " + layout.biomeByCell().size() + " hexes, radius " + layout.radius() + " needs " + lattice.cellCount());
         }
         int[] biomeAt = biomeIndexes(graph, layout);
+        LayoutRegions regions = LayoutRegions.of(layout, lattice);
         int[] owner = new int[lattice.cellCount()];
-        Arrays.fill(owner, UNOWNED);
-        List<Integer> biomeOf = new ArrayList<>();
+        int[] biomeOf = new int[regions.regionCount()];
         for (int hex = 0; hex < owner.length; hex++) {
-            claimPatch(lattice, biomeAt, owner, hex, biomeOf);
+            owner[hex] = regions.regionOf(hex);
+            biomeOf[owner[hex]] = biomeAt[hex];
         }
-        return new Assignment(owner, biomeOf.stream().mapToInt(Integer::intValue).toArray());
+        return new Assignment(owner, biomeOf);
     }
 
     private static int seedPatch(int[] owner, int biome, SplittableRandom random) {
@@ -109,31 +109,5 @@ final class InitialRegions {
             throw new IllegalArgumentException("the world uses " + id + " at hex " + hex + ", which is not in the graph");
         }
         return biome;
-    }
-
-    private static void claimPatch(HexLattice lattice, int[] biomeAt, int[] owner, int hex, List<Integer> biomeOf) {
-        if (owner[hex] != UNOWNED) {
-            return;
-        }
-        floodRegion(lattice, biomeAt, owner, hex, biomeOf.size());
-        biomeOf.add(biomeAt[hex]);
-    }
-
-    private static void floodRegion(HexLattice lattice, int[] biomeAt, int[] owner, int start, int region) {
-        Deque<Integer> frontier = new ArrayDeque<>(List.of(start));
-        owner[start] = region;
-        while (!frontier.isEmpty()) {
-            claimSameBiomeNeighbours(lattice, biomeAt, owner, frontier, frontier.removeFirst(), biomeAt[start], region);
-        }
-    }
-
-    private static void claimSameBiomeNeighbours(HexLattice lattice, int[] biomeAt, int[] owner, Deque<Integer> frontier, int hex, int biome,
-                                                 int region) {
-        for (int neighbour : lattice.neighbours(hex)) {
-            if (owner[neighbour] == UNOWNED && biomeAt[neighbour] == biome) {
-                owner[neighbour] = region;
-                frontier.add(neighbour);
-            }
-        }
     }
 }
