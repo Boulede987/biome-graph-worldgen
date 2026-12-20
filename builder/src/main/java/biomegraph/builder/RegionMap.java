@@ -26,6 +26,7 @@ public final class RegionMap {
     private static final int SLOT_GROWTH_FACTOR = 2;
     /** A moving hex touches its old and new regions, then its neighbours' regions. */
     private static final int MOVE_ENDPOINTS = 2;
+    private static final int NO_REGION = -1;
 
     private final HexGraph graph;
     private final HexLattice lattice;
@@ -89,9 +90,9 @@ public final class RegionMap {
             throw new IllegalArgumentException("hex " + hex + " is already in region " + to);
         }
         int[] touched = touchedRegions(hex, from, to);
-        long before = localCost(touched);
+        long before = localCost(touched) + unionsAround(from, to);
         long linkChange = moveHex(hex, from, to);
-        cost += linkChange + localCost(touched) - before;
+        cost += linkChange + localCost(touched) + unionsAround(from, to) - before;
     }
 
     /** Gives a region another biome; its contacts, rim and requirements are repriced. */
@@ -103,7 +104,7 @@ public final class RegionMap {
             return;
         }
         int[] touched = regionAndNeighbours(region);
-        long before = localCost(touched) + linkCost(region) + (long) rimHexes[region] * rules.rimCost(old);
+        long before = regionAndContactsCost(touched, region);
         for (int other = 0; other < slots; other++) {
             moveContacts(other, region, old, biome);
         }
@@ -112,7 +113,7 @@ public final class RegionMap {
             changeLive(biome, 1);
         }
         biomeOf[region] = biome;
-        cost += localCost(touched) + linkCost(region) + (long) rimHexes[region] * rules.rimCost(biome) - before;
+        cost += regionAndContactsCost(touched, region) - before;
     }
 
     /** An empty region of the biome, in a free slot; it costs nothing until it gets a hex. */
@@ -367,6 +368,43 @@ public final class RegionMap {
         return local;
     }
 
+    /** What a biome change reprices: the region's neighbourhood, its contacts, its rim and its same-biome unions. */
+    private long regionAndContactsCost(int[] touched, int region) {
+        return localCost(touched) + linkCost(region) + (long) rimHexes[region] * rules.rimCost(biomeOf[region]) + unionsWith(region, NO_REGION);
+    }
+
+    /**
+     * A hex moving between two regions changes only their sizes, edges and thin hexes, so only unions
+     * with one of the two can change price; the pair of the two themselves is counted once.
+     */
+    private long unionsAround(int from, int to) {
+        return unionsWith(from, NO_REGION) + unionsWith(to, from);
+    }
+
+    /** Union price of the region with every same-biome region it touches, except the skipped one. */
+    private long unionsWith(int region, int skipped) {
+        if (biomeContacts[region][biomeOf[region]] == 0) {
+            return 0;
+        }
+        long unions = 0;
+        for (int other = 0; other < slots; other++) {
+            unions += other == skipped ? 0 : unionPrice(region, other);
+        }
+        return unions;
+    }
+
+    /** Two touching regions of one biome form one region, priced by the rules of their union. */
+    private long unionPrice(int region, int other) {
+        if (other == region || edges[region][other] == 0 || biomeOf[other] != biomeOf[region]) {
+            return 0;
+        }
+        return rules.unionCost(biomeOf[region], partOf(region), partOf(other), edges[region][other]);
+    }
+
+    private RuleCost.Part partOf(int region) {
+        return new RuleCost.Part(sizes[region], edges[region][region], thinHexes[region]);
+    }
+
     private long ownCost(int region) {
         return rules.regionCost(biomeOf[region], sizes[region], edges[region][region], thinHexes[region]);
     }
@@ -496,7 +534,8 @@ public final class RegionMap {
     private long contactsWithLowerRegions(int region) {
         long contacts = 0;
         for (int other = 0; other < region; other++) {
-            contacts += (long) edges[region][other] * rules.pairCost(biomeOf[region], biomeOf[other]);
+            long contact = (long) edges[region][other] * rules.pairCost(biomeOf[region], biomeOf[other]);
+            contacts += contact + unionPrice(region, other);
         }
         return contacts;
     }

@@ -77,7 +77,7 @@ final class RuleCost {
         requirements[biome] = node.requirements().stream().map(requirement -> alternatives(requirement, node.id(), biomes)).toArray(int[][]::new);
     }
 
-    /** Per hex edge between regions of these biomes; two regions of one biome would merge, so they cost too. */
+    /** Per hex edge. Same-biome pairs cost too: touching regions merge, so their union is also priced (unionCost). */
     int pairCost(int biome, int other) {
         return pairCosts[biome][other];
     }
@@ -85,6 +85,20 @@ final class RuleCost {
     /** Per rim hex of the biome. */
     int rimCost(int biome) {
         return rimCosts[biome];
+    }
+
+    /** Counters of one region, as needed to price it inside a union. */
+    record Part(int size, int internalEdges, int thinHexes) {
+    }
+
+    /**
+     * Two touching regions of one biome are one region: the region rules of their union. Thin hexes
+     * are the parts' sum, an upper bound (joining only adds same-region neighbours), so the price errs
+     * high and still vanishes only with the contact.
+     */
+    long unionCost(int biome, Part first, Part second, int sharedEdges) {
+        int internalEdges = first.internalEdges() + second.internalEdges() + sharedEdges;
+        return regionCost(biome, first.size() + second.size(), internalEdges, first.thinHexes() + second.thinHexes());
     }
 
     /** Size gap, perimeter outside the shape limit and thin hexes; an empty region costs nothing. */
