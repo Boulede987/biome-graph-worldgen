@@ -1,3 +1,143 @@
+## 2026-12-20 09:00 — Increment 7 (variety generator) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the commits. Increment 7 closed on branch increment-7-variety-generator (cut from increment-6-full-map-search), not merged, not pushed.
+
+**What changed:**
+- NEEDS rows of increment 7: the generator row met (20/20 valid at R 40, 33.9 to 41.0 s, same hashes in two JVM runs); the variety row met by user acceptance (median 49 % pairs and 21 % place against the saved worlds' 48 % and 21 %).
+- Closing commit of the workflow files.
+
+**Decisions made:**
+- Variety between player worlds comes from shipping more saved worlds; a library-growth command (keep a new world only if far enough from every kept one, in a compact format) is a candidate for a later increment.
+
+**State of known issues:**
+- The variety median sits on the edge of the saved worlds' range; the verdict can change with the random draws.
+- Time per seed is close to the 60 s limit on slower machines; the world stays the same, only the time grows.
+- Open: findings 14 and 15 of increment 6 (deferred).
+
+**Next steps:**
+1. The user picks the next increment: library growth, world generation inside Minecraft, or findings 14 and 15.
+2. Merging or pushing increments 6 and 7 waits for the user's explicit request.
+
+## 2026-12-19 19:15 — Increment 7 (variety generator) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none (diagrams regenerated, preview files deleted)
+
+**Phase & Gate:** The user accepted the Review. Six commits on branch increment-7-variety-generator, not merged, not pushed. Gate: the user validates the commits before the Report.
+
+**What changed:**
+- a4f3262 feat(core): add hex symmetries and layout regions
+- db96c34 refactor(builder): find initial regions with LayoutRegions
+- 1f62010 feat(core): measure how alike two worlds are
+- f54d3a4 feat(builder): generate a player world from saved worlds
+- f26c907 feat(builder): add the generate command
+- c8063ec docs(worldgen): describe the variety generator (design and regenerated class diagrams)
+
+**Decisions made:**
+- The workflow files (NEEDS.md, STATE.md) go into the closing commit of the Report phase.
+
+**State of known issues:**
+- Open: findings 14 and 15 of increment 6 (deferred).
+
+**Next steps:**
+1. The user validates the commits.
+2. Report: NEEDS rows of increment 7 to met, closing commit.
+
+## 2026-12-19 18:30 — Increment 7 (variety generator) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** 22 per-file reviews and one correctness and architecture review ran; the user agreed with the aggregated findings and their fixes. Fixes applied, 398 tests pass, the 20-seed measurement was rerun. Gate: the user decides on the variety result below before Commit.
+
+**What changed:**
+- VarietyChain repairs with a stop that never fires and checks for interrupts between steps (CancellationException), so an interrupt cannot silently change a seed's world. Steps can be injected through a package-private constructor.
+- GenerateCommand: exactly 2 or 5 arguments; at least 2 saved valid worlds checked before generating; failures name the player seed; validation separated from printing.
+- Overflow-checked budgets: VarietySettings reuses the BuildSettings move bound; stepMovesAtMost and the chain total use exact arithmetic. New BuildSettings.VARIETY_STEP_REPAIR preset holds the step repair (no copied reheat temperatures).
+- InitialRegions uses LayoutRegions instead of its own flood fill. LayoutRegions returns an object (regionOf, regionCount).
+- Input checks: HexLattice.column and row (package-private now), TurnedLayouts, GeneratedWorld, ChainResult, VarietySettings, VarietyReport, WorldGenerator (one radius for all saved worlds).
+- LayoutDistance computes each world's pairs and 12 orientation maps once per closest() call.
+- RegionSwapStep redraws a random cell until it holds another biome instead of listing candidates; this changes the random draws, so every seed now gives a different world than before the review.
+- Tests: exact expected cells and percentages (hand-drawn radius-1 worlds, axis turns, mirror, 12 distinct orientations, two regions trading biomes, changes within one disc), kept and dropped steps, exact move bookkeeping, interrupt, start index on 60 seeds, saved worlds valid, seeds giving different hashes.
+- doc/design.md: determinism rule on interrupts.
+
+**Decisions made:**
+- The user accepted the variety result as it is (median 49 % pairs against a 48 % library highest): the median sits on the edge, and more saved worlds raise variety later. NEEDS row 2 is counted as met with this note.
+- Rejected after checking: infinite loop on an empty map (radius 0 still has one hex); 100 % shared pairs for two one-biome worlds (both pair sets empty, so consistent; now documented); Tier2Command repairing from invalid saved worlds (intended); renaming layouts(); failing fast in GenerateCommand; splitting LayoutDistance.
+
+**State of known issues:**
+- Measured (NEEDS row 1): 20 of 20 seeds valid at R 40, 33.9 to 41.0 s each with 6 seeds side by side (was 44.8 to 57.8 s), identical hashes in two separate runs.
+- Measured (NEEDS row 2): median against the closest saved world 49 % pairs, 21 % place; the saved worlds' own range is up to 48 % and 21 %. The report says MORE ALIKE than the saved worlds, by one point on shared pairs. Before the review the same check passed at 47 %. Both results sit on the edge, so the verdict depends on the random draws.
+- Open: findings 14 and 15 of increment 6 (deferred).
+
+**Next steps:**
+1. The user decides how to handle the variety result (raise the chain budget within 60 s, accept, or change the criterion).
+2. Commit: regenerate the diagrams, delete the preview files.
+
+## 2026-12-19 16:00 — Increment 7 (variety generator) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Spec. Built, tested and measured. Gate: the user reviews the change before the per-file, architecture and code reviews.
+
+**What changed:**
+- Builder: WorldGenerator (the seed picks a saved valid world, then a VarietyChain varies it), VarietyChain (steps run while the next cannot overrun the total move budget; each step repaired with WorldBuilder.repair and kept only when valid), VarietyStep with RegionSwapStep and DiscMoveStep, VarietySettings (WORLD_CREATION preset), ChainResult, GeneratedWorld, GenerateCommand (gradle task `generate`).
+- Core: HexSymmetry (12 orientations about any centre), HexLattice.column and row, LayoutRegions, LayoutDistance (shared pairs, same place at the best orientation), VarietyReport (library range, distance to the closest saved world, distance between generated worlds), SavedWorldsReport.validLayouts; test fixture TurnedLayouts.
+- Tests for each class; DeterminismTest runs GenerateCommand in two JVMs. 366 tests pass.
+- doc/design.md: Generator section rewritten for the variety chain.
+
+**Decisions made:**
+- Changed during Build: the chain is bounded by a total move budget instead of a fixed step count. With a fixed count, steps that fail use their whole repair budget, so the time ranged widely (10 steps took 8 to 18 s); a total budget bounds it. Each step is also charged one move per hex so free steps cannot loop forever.
+- Calibration: about 3.6 million moves a second per thread with 6 seeds running side by side. Preset: 36 000 moves per hex for the chain, 10 repairs of 200 moves per hex at most per step, 3 swaps or a radius-10 disc.
+
+**State of known issues:**
+- Measured (NEEDS row 1): 20 of 20 seeds valid at R 40 from the 3 saved worlds, 44.8 to 57.8 s each with 6 seeds side by side, identical hashes in two separate runs. The margin to 60 s is small, and on a slower machine the same seed takes longer (the world stays the same).
+- Measured (NEEDS row 2): median against the closest saved world 47 % pairs, 20 % place, within the saved worlds' own range (up to 48 % and 21 %). Generated worlds against each other: median 43 % and 13 %, most alike pair 52 % and 22 %.
+- Open: findings 14 and 15 of increment 6 (deferred).
+
+**Next steps:**
+1. The user reviews the change.
+2. Per-file, architecture and code reviews.
+3. Commit: regenerate the diagrams, delete the preview files.
+
+## 2026-12-17 10:00 — Increment 7 (variety generator) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md, doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/builder_preview.svg
+
+**Phase & Gate:** Opened by the user after the scratch variety probe (2026-12-16) showed that chaining small steps on a saved world, each repaired or dropped, gives a valid world as far from the saved worlds as they are from each other within 60 s. Branch increment-7-variety-generator, cut from increment-6-full-map-search. Gate: the user validates the two NEEDS rows, the class diagram and the file list.
+
+**What changed:**
+- NEEDS.md: two rows drafted (generator; variety metrics kept in the mod).
+- Class diagram draft: doc/Modelisation/Packages/builder.preview.puml and builder_preview.svg.
+
+**Decisions made:**
+- User: the generator only, as a command; Minecraft world generation comes later.
+- User: determinism is required, so every budget counts moves (steps and moves per step), never time; time is measured only.
+- User: variety between player worlds is not guaranteed; it comes from more saved worlds shipped with the mod (biome placement data, not Minecraft worlds). Start with the 3 saved worlds and measure; add more later if needed.
+- User: the variety metrics are measured and stay in the mod.
+- User, for a later increment: a library-growth command, keeping a new world only when it is far enough from every world already kept. The saved-world format must become compact before shipping many (about 120 KB per R 40 world as text today).
+- Probe evidence (scratch, Desktop/Travail/temp/variety-probe): swap 3 region pairs or move a radius-10 disc, 3 s cap per step, 60 s: 6 of 6 chains end valid at pairs 43-49 % and place 12-25 %, against the saved worlds' own 42-48 % and 13-21 %. Adding a half-world cut step did worse.
+- Numbering: the earlier plan's increment 7 (saved worlds kept with the graph and repaired after edits) was delivered by increment 6, so this increment takes number 7.
+
+**State of known issues:**
+- Open: the move budget per step that matches the probe's 3 s cap is not measured yet; calibrated in Build.
+- Open: distance between generated worlds is not measured yet.
+- Open: findings 14 and 15 of increment 6 (deferred).
+
+**Next steps:**
+1. The user validates the NEEDS rows, the class diagram and the file list.
+2. Build: tests first, then the generator, calibration of the step budget, measurement against the NEEDS rows.
+
 ## 2026-12-15 22:45 — Increment 6 (full-map search) — Phase: Report
 
 **Status:** validated
