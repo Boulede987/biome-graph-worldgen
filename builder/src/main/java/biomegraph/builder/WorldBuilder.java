@@ -38,7 +38,7 @@ public final class WorldBuilder {
 
     /** Stops early, keeping the best map so far, once the condition holds. */
     BuildResult repair(HexGraph graph, WorldLayout start, long seed, BuildSettings settings, BooleanSupplier stop) {
-        RegionMap map = RegionMap.of(graph, start);
+        RegionMap map = RegionMap.of(graph, DeletedBiomeReplacement.replace(graph, start));
         return search(graph, map, new SplittableRandom(seed), settings, stop, "repair seed " + seed + " of world " + LayoutHash.of(start));
     }
 

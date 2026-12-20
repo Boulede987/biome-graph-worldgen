@@ -117,6 +117,19 @@ class WorldBuilderTest {
         assertEquals(List.of(), LayoutValidator.violations(edited, repaired));
     }
 
+    @ParameterizedTest
+    @ValueSource(longs = {1, 2, 3, 4, 5})
+    void aWorldIsRepairedAfterABiomeItUsesIsDeleted(long seed) {
+        WorldLayout world = RandomLayouts.grow(WITNESS_RADIUS, WITNESS_BIOMES, seed);
+        BiomeGraph loose = WitnessGraphs.loose(world, seed);
+        HexGraph edited = HexGraph.of(GraphEdits.apply(loose, world, GraphEdits.Kind.REMOVE_BIOME, seed));
+        assertEquals(List.of(RuleKind.DELETED_BIOME), LayoutValidator.violations(edited, world).stream().map(LayoutViolation::rule).toList());
+
+        WorldLayout repaired = firstRepair(edited, world, seed);
+
+        assertEquals(List.of(), LayoutValidator.violations(edited, repaired));
+    }
+
     @Test
     void aRepairUnderAGraphWithNoWorldFailsWithBrokenRules() {
         HexGraph graph = HexGraph.of(NO_WORLD);
