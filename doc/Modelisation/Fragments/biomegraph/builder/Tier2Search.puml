@@ -5,7 +5,7 @@ class Tier2Search {
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
   + repair(HexGraph, List<WorldLayout>, SearchSettings) : Tier2Outcome
-  + {static} startIndex(int, long) : int
+  ~ {static} startIndex(int, long) : int
   - {static} startFor(List<WorldLayout>, long) : WorldLayout
   - searchSeeds(SearchSettings, SeedAttempt) : Tier2Outcome
   - {static} buildSeedsOrStopAll(SeedAttempt, SearchState, ExecutorService)

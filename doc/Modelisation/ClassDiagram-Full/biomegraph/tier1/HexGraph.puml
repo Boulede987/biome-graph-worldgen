@@ -33,9 +33,12 @@ class HexGraph {
   - graph : BiomeGraph
   - hexCounts : Map<BiomeId, HexCountRange>
   - depths : Map<BiomeId, Integer>
+  - positions : Map<BiomeId, Integer>
   + {static} of(BiomeGraph) : HexGraph
   + graph() : BiomeGraph
   + biomes() : List<BiomeNode>
+  + contains(BiomeId) : boolean
+  + position(BiomeId) : OptionalInt
   + hexCount(BiomeId) : HexCountRange
   + depth(BiomeId) : OptionalInt
   + minimumHexTotal() : int

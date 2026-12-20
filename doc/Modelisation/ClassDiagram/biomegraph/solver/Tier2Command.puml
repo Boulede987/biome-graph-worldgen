@@ -48,7 +48,9 @@ class Tier2Command {
   + {static} main(String[])
   ~ {static} run(String[]) : int
   - {static} printSaved(SavedWorldsReport)
-  - {static} repairSaved(HexGraph, Path, SavedWorldsReport, int) : boolean
+  - {static} state(SavedWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
+  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)
@@ -57,6 +59,10 @@ class Tier2Command {
   - {static} describe(ConflictOutcome) : String
   - {static} describeNoProof(NoProof) : String
   - {static} fillRadius(BiomeGraph) : int
+}
+class BuildBudget <<record>> {
+  + threads : int
+  + wallSeconds : double
 }
 }
 

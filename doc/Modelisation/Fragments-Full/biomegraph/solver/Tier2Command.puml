@@ -18,7 +18,9 @@ class Tier2Command {
   + {static} main(String[])
   ~ {static} run(String[]) : int
   - {static} printSaved(SavedWorldsReport)
-  - {static} repairSaved(HexGraph, Path, SavedWorldsReport, int) : boolean
+  - {static} state(SavedWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
+  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)
@@ -28,9 +30,14 @@ class Tier2Command {
   - {static} describeNoProof(NoProof) : String
   - {static} fillRadius(BiomeGraph) : int
 }
+class BuildBudget <<record>> {
+  + threads : int
+  + wallSeconds : double
+}
 }
 
 biomegraph.solver.Tier2Command ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.Tier2Command ..> biomegraph.solver.BuildBudget
 biomegraph.solver.Tier2Command ..> biomegraph.builder.BuildSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
@@ -39,6 +46,8 @@ biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
+biomegraph.solver.Tier2Command ..> biomegraph.layout.RuleKind
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorld
 biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
 biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings

@@ -6,5 +6,6 @@ enum RuleKind <<enum>> {
   BORDER
   SHAPE
   REQUIREMENT
+  DELETED_BIOME
 }
 }

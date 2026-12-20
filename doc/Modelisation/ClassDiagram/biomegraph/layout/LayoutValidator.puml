@@ -31,7 +31,8 @@ skinparam class {
 namespace biomegraph.layout {
 class LayoutValidator {
   + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
-  - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
+  - {static} requireSize(HexLattice, WorldLayout)
+  - {static} deletedBiomes(HexGraph, WorldLayout) : List<LayoutViolation>
   - {static} checkBiome(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
   - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
   - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)

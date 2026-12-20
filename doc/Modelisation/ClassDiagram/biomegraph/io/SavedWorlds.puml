@@ -38,6 +38,7 @@ class SavedWorlds {
   + {static} folderFor(Path) : Path
   + {static} check(HexGraph, Path) : SavedWorldsReport
   + {static} save(WorldLayout, Path) : Path
+  + {static} replace(Path, WorldLayout, Path) : Path
   - {static} worldFiles(Path) : List<Path>
 }
 }

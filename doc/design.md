@@ -201,14 +201,22 @@ the world, and a zero-cost world it rejects is a bug and throws.
 
 **Repair.** The same search started from a saved world instead of a random patch map, with no
 cooling, only reheats. Repair seed s starts from saved world s mod (number of saved worlds).
+Biomes deleted from the graph are replaced first: each patch of a deleted biome takes, as a whole,
+the biome still in the graph that shares the most edges with it (ties in graph order); a patch whose
+neighbours are all deleted waits for the next pass. A neighbour's biome is used rather than ocean,
+which may be allowed beside none of the patch's neighbours. The validator reports a deleted biome as
+its own rule (DELETED_BIOME, with its hex count) and checks nothing else in that world.
 
 **Saved worlds.** A graph file `<dir>/<name>.json` keeps its valid worlds in `<dir>/worlds/<name>/`,
 one `world-<hash>.txt` per world (radius line, then one biome id per hex). A graph with no saved valid
 world is not shippable. The editor check (`tier2` command) reads the graph and its saved worlds:
 
-1. One saved world still valid: shippable, done.
-2. Saved worlds exist but none is valid: repair from them (6 threads, 120 s cap); a repaired world is saved.
-3. No saved world: build from scratch at the chosen radius (6 threads, 60 s cap); a built world is saved.
+1. Each invalid saved world is repaired from itself (6 threads, 120 s cap each), and its repair
+   replaces its file. A world the repair cannot fix, or one using only deleted biomes, is deleted and
+   a world of its radius is built from an open map in its place (60 s cap). The folder then holds
+   worlds for the current graph only, and no later check pays again for a world it cannot fix.
+2. At least one saved world valid: shippable, done.
+3. None: build from scratch at the chosen radius (6 threads, 60 s cap); a built world is saved.
 4. Neither repair nor build finds a world: the conflict search below runs.
 
 **Editor check.** Up to 6 threads take seeds 0, 1, 2… in order under the wall-clock cap. The witness

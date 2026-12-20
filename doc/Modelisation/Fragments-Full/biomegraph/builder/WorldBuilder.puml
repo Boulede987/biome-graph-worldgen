@@ -12,6 +12,7 @@ biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildResult
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildSettings
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildStats
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Built
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.DeletedBiomeReplacement
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Failed
 biomegraph.builder.WorldBuilder ..> biomegraph.tier1.HexGraph
 biomegraph.builder.WorldBuilder ..> biomegraph.hex.HexLattice

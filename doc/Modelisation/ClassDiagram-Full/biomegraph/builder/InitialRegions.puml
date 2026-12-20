@@ -36,7 +36,7 @@ class InitialRegions {
   - {static} seedPatch(int[], int, SplittableRandom) : int
   - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
   - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
-  - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
+  - {static} biomeIndex(HexGraph, BiomeId, int) : int
 }
 class Assignment <<record>> {
   + regionAt : int[*]

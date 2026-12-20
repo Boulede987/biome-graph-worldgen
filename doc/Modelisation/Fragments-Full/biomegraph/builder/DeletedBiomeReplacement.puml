@@ -1,0 +1,18 @@
+namespace biomegraph.builder {
+class DeletedBiomeReplacement {
+  - {static} NONE : int
+  ~ {static} replace(HexGraph, WorldLayout) : WorldLayout
+  - {static} usesAnyGraphBiome(HexGraph, WorldLayout) : boolean
+  - {static} onePass(HexGraph, WorldLayout, HexLattice) : WorldLayout
+  - {static} replaceCell(HexGraph, List<BiomeId>, int, int[])
+  - {static} countEdgesToKept(HexGraph, WorldLayout, HexLattice, LayoutRegions, int, int[][])
+  - {static} mostShared(int[]) : int
+  - {static} deletedIn(HexGraph, WorldLayout) : Set<BiomeId>
+}
+}
+
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.graph.BiomeId
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.tier1.HexGraph
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.hex.HexLattice
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.layout.LayoutRegions
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.layout.WorldLayout

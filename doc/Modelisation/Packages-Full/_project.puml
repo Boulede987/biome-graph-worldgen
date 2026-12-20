@@ -102,6 +102,16 @@ class CommandArguments {
   - arguments : String[*]
   - usage : String
 }
+class DeletedBiomeReplacement {
+  - {static} NONE : int
+  ~ {static} replace(HexGraph, WorldLayout) : WorldLayout
+  - {static} usesAnyGraphBiome(HexGraph, WorldLayout) : boolean
+  - {static} onePass(HexGraph, WorldLayout, HexLattice) : WorldLayout
+  - {static} replaceCell(HexGraph, List<BiomeId>, int, int[])
+  - {static} countEdgesToKept(HexGraph, WorldLayout, HexLattice, LayoutRegions, int, int[][])
+  - {static} mostShared(int[]) : int
+  - {static} deletedIn(HexGraph, WorldLayout) : Set<BiomeId>
+}
 class DiscMoveStep {
   - {static} FIRST_CHANGING_ORIENTATION : int
   - {static} MAP_CENTRE_COLUMN : int
@@ -157,7 +167,7 @@ class InitialRegions {
   - {static} seedPatch(int[], int, SplittableRandom) : int
   - {static} growOneHex(HexLattice, int[], List<Integer>, SplittableRandom)
   - {static} biomeIndexes(HexGraph, WorldLayout) : int[]
-  - {static} biomeIndex(Map<BiomeId, Integer>, BiomeId, int) : int
+  - {static} biomeIndex(HexGraph, BiomeId, int) : int
 }
 class Assignment <<record>> {
   + regionAt : int[*]
@@ -354,7 +364,7 @@ class Tier2Search {
   - {static} MILLIS_PER_SECOND : double
   + search(HexGraph, int, SearchSettings) : Tier2Outcome
   + repair(HexGraph, List<WorldLayout>, SearchSettings) : Tier2Outcome
-  + {static} startIndex(int, long) : int
+  ~ {static} startIndex(int, long) : int
   - {static} startFor(List<WorldLayout>, long) : WorldLayout
   - searchSeeds(SearchSettings, SeedAttempt) : Tier2Outcome
   - {static} buildSeedsOrStopAll(SeedAttempt, SearchState, ExecutorService)
@@ -709,6 +719,7 @@ class SavedWorlds {
   + {static} folderFor(Path) : Path
   + {static} check(HexGraph, Path) : SavedWorldsReport
   + {static} save(WorldLayout, Path) : Path
+  + {static} replace(Path, WorldLayout, Path) : Path
   - {static} worldFiles(Path) : List<Path>
 }
 class SavedWorldsReport <<record>> {
@@ -762,7 +773,8 @@ class LayoutRegions {
 }
 class LayoutValidator {
   + {static} violations(HexGraph, WorldLayout) : List<LayoutViolation>
-  - {static} requireKnownBiomes(HexGraph, HexLattice, WorldLayout)
+  - {static} requireSize(HexLattice, WorldLayout)
+  - {static} deletedBiomes(HexGraph, WorldLayout) : List<LayoutViolation>
   - {static} checkBiome(HexGraph, HexLattice, WorldLayout, BiomeNode, List<LayoutViolation>)
   - {static} checkRegion(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
   - {static} checkShape(HexGraph, HexLattice, WorldLayout, BiomeNode, List<Integer>, List<LayoutViolation>)
@@ -788,6 +800,7 @@ enum RuleKind <<enum>> {
   BORDER
   SHAPE
   REQUIREMENT
+  DELETED_BIOME
 }
 class ShapeLimits {
   - {static} SIDES : int
@@ -1121,7 +1134,9 @@ class Tier2Command {
   + {static} main(String[])
   ~ {static} run(String[]) : int
   - {static} printSaved(SavedWorldsReport)
-  - {static} repairSaved(HexGraph, Path, SavedWorldsReport, int) : boolean
+  - {static} state(SavedWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
+  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)
@@ -1130,6 +1145,10 @@ class Tier2Command {
   - {static} describe(ConflictOutcome) : String
   - {static} describeNoProof(NoProof) : String
   - {static} fillRadius(BiomeGraph) : int
+}
+class BuildBudget <<record>> {
+  + threads : int
+  + wallSeconds : double
 }
 }
 namespace biomegraph.tier1 {
@@ -1184,9 +1203,12 @@ class HexGraph {
   - graph : BiomeGraph
   - hexCounts : Map<BiomeId, HexCountRange>
   - depths : Map<BiomeId, Integer>
+  - positions : Map<BiomeId, Integer>
   + {static} of(BiomeGraph) : HexGraph
   + graph() : BiomeGraph
   + biomes() : List<BiomeNode>
+  + contains(BiomeId) : boolean
+  + position(BiomeId) : OptionalInt
   + hexCount(BiomeId) : HexCountRange
   + depth(BiomeId) : OptionalInt
   + minimumHexTotal() : int
@@ -1291,6 +1313,11 @@ biomegraph.builder.Built ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Built *--> biomegraph.builder.BuildStats
 biomegraph.builder.Built *--> biomegraph.layout.WorldLayout
 biomegraph.builder.ChainResult *--> biomegraph.layout.WorldLayout
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.graph.BiomeId
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.tier1.HexGraph
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.hex.HexLattice
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.layout.LayoutRegions
+biomegraph.builder.DeletedBiomeReplacement ..> biomegraph.layout.WorldLayout
 biomegraph.builder.DiscMoveStep ..|> biomegraph.builder.VarietyStep
 biomegraph.builder.DiscMoveStep ..> biomegraph.graph.BiomeId
 biomegraph.builder.DiscMoveStep ..> biomegraph.hex.HexLattice
@@ -1413,6 +1440,7 @@ biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildResult
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildSettings
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.BuildStats
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Built
+biomegraph.builder.WorldBuilder ..> biomegraph.builder.DeletedBiomeReplacement
 biomegraph.builder.WorldBuilder ..> biomegraph.builder.Failed
 biomegraph.builder.WorldBuilder ..> biomegraph.tier1.HexGraph
 biomegraph.builder.WorldBuilder ..> biomegraph.hex.HexLattice
@@ -1648,6 +1676,7 @@ biomegraph.solver.RuleSwitch ..> biomegraph.graph.BiomeId
 biomegraph.solver.RuleSwitch ..> biomegraph.graph.Requirement
 biomegraph.solver.RuleSwitches ..> biomegraph.solver.RuleSwitch
 biomegraph.solver.Tier2Command ..> biomegraph.graph.BiomeGraph
+biomegraph.solver.Tier2Command ..> biomegraph.solver.BuildBudget
 biomegraph.solver.Tier2Command ..> biomegraph.builder.BuildSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictOutcome
 biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
@@ -1656,6 +1685,8 @@ biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
+biomegraph.solver.Tier2Command ..> biomegraph.layout.RuleKind
+biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorld
 biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
 biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
