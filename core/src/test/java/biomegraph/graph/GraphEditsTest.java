@@ -1,6 +1,7 @@
 package biomegraph.graph;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -76,6 +77,30 @@ class GraphEditsTest {
     }
 
     @Test
+    void removingABiomeDropsItsPairsBorderEntryAndRequirementAlternatives() {
+        for (long seed = 0; seed < EDIT_SEEDS; seed++) {
+            BiomeGraph edited = GraphEdits.apply(GRAPH, WORLD, GraphEdits.Kind.REMOVE_BIOME, seed);
+
+            BiomeId removed = onlyRemovedBiome(edited);
+            assertTrue(WORLD.biomeByCell().contains(removed), "seed " + seed + " removed " + removed + ", which the world does not use");
+            assertTrue(edited.allowedPairs().stream().noneMatch(pair -> pair.first().equals(removed) || pair.second().equals(removed)), "seed " + seed);
+            assertFalse(edited.borderNeighbours().contains(removed), "seed " + seed);
+            assertTrue(edited.biomes().stream().flatMap(node -> node.requirements().stream()).allMatch(requirement -> !requirement.alternatives().isEmpty()
+                && !requirement.alternatives().contains(removed)), "seed " + seed);
+        }
+    }
+
+    @Test
+    void randomEditsNeverRemoveABiome() {
+        for (long seed = 0; seed < EDIT_SEEDS; seed++) {
+            BiomeGraph edited = GraphEdits.random(GRAPH, WORLD, CHANGES, seed);
+
+            assertTrue(edited.biomes().stream().map(BiomeNode::id).toList().containsAll(GRAPH.biomes().stream().map(BiomeNode::id).toList()),
+                "seed " + seed);
+        }
+    }
+
+    @Test
     void forbiddingAPairFailsWhenTheWorldUsesNoAllowedPair() {
         BiomeGraph noPairUsed = removeUsedPairs(GRAPH);
 
@@ -99,13 +124,13 @@ class GraphEditsTest {
     }
 
     @Test
-    void randomEditsReachEveryKind() {
+    void randomEditsReachEveryKindButBiomeRemoval() {
         Set<GraphEdits.Kind> seen = EnumSet.noneOf(GraphEdits.Kind.class);
         for (long seed = 0; seed < EDIT_SEEDS; seed++) {
             seen.add(kindOf(GraphEdits.random(GRAPH, WORLD, ONE_CHANGE, seed)));
         }
 
-        assertEquals(EnumSet.allOf(GraphEdits.Kind.class), seen);
+        assertEquals(EnumSet.complementOf(EnumSet.of(GraphEdits.Kind.REMOVE_BIOME)), seen);
     }
 
     @Test
@@ -156,5 +181,12 @@ class GraphEditsTest {
 
     private static boolean narrower(WidthRange before, WidthRange after) {
         return after.minBlocks() > before.minBlocks() || after.maxBlocks() < before.maxBlocks();
+    }
+
+    private static BiomeId onlyRemovedBiome(BiomeGraph edited) {
+        List<BiomeId> removed = GRAPH.biomes().stream().map(BiomeNode::id)
+            .filter(id -> edited.biomes().stream().noneMatch(node -> node.id().equals(id))).toList();
+        assertEquals(1, removed.size(), "removed " + removed);
+        return removed.get(0);
     }
 }

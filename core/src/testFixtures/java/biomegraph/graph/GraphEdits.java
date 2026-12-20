@@ -12,12 +12,15 @@ import biomegraph.hex.HexUnits;
 import biomegraph.layout.WorldLayout;
 
 /**
- * Random small edits of a graph that a saved world satisfies, to measure repair after an edit. Each
- * edit is one of four kinds; the same seed gives the same edits.
+ * Small edits of a graph that a saved world satisfies, to measure repair after an edit. Random edits
+ * are of the four RANDOM_KINDS; REMOVE_BIOME is applied by name. The same seed gives the same edits.
  */
 public final class GraphEdits {
 
-    public enum Kind { FORBID_USED_PAIR, NARROW_SIZE, TIGHTEN_SHAPE, ADD_BIOME }
+    public enum Kind { FORBID_USED_PAIR, NARROW_SIZE, TIGHTEN_SHAPE, ADD_BIOME, REMOVE_BIOME }
+
+    /** Removal is left out: it needs the world to use two biomes, and a deletion trial applies it once on purpose before the random edits. */
+    private static final List<Kind> RANDOM_KINDS = List.of(Kind.FORBID_USED_PAIR, Kind.NARROW_SIZE, Kind.TIGHTEN_SHAPE, Kind.ADD_BIOME);
 
     private static final double RATIO_STEP = 0.1;
     /** Ratios are kept on a grid of tenths, so repeated steps do not drift. */
@@ -31,7 +34,7 @@ public final class GraphEdits {
         SplittableRandom random = new SplittableRandom(seed);
         BiomeGraph edited = graph;
         for (int change = 0; change < changes; change++) {
-            Kind kind = Kind.values()[random.nextInt(Kind.values().length)];
+            Kind kind = RANDOM_KINDS.get(random.nextInt(RANDOM_KINDS.size()));
             edited = apply(edited, world, kind, random.nextLong());
         }
         return edited;
@@ -44,6 +47,7 @@ public final class GraphEdits {
             case NARROW_SIZE -> narrowSize(graph, random);
             case TIGHTEN_SHAPE -> tightenShape(graph, random);
             case ADD_BIOME -> addBiome(graph, random);
+            case REMOVE_BIOME -> removeUsedBiome(graph, world, random);
         };
     }
 
@@ -126,6 +130,27 @@ public final class GraphEdits {
             border.add(id);
         }
         return new BiomeGraph(nodes, pairs, border);
+    }
+
+    /** A biome the world uses leaves the graph with its pairs and border entry; requirements lose it as an alternative, and drop when none is left. */
+    private static BiomeGraph removeUsedBiome(BiomeGraph graph, WorldLayout world, SplittableRandom random) {
+        List<BiomeId> used = graph.biomes().stream().map(BiomeNode::id).filter(world.biomeByCell()::contains).toList();
+        if (used.size() < 2) {
+            throw new IllegalArgumentException("the world uses " + used.size() + " biome of the graph; removing it would leave nothing to repair from");
+        }
+        BiomeId removed = pick(used, random);
+        List<BiomeNode> nodes = graph.biomes().stream().filter(node -> !node.id().equals(removed)).map(node -> withoutAlternative(node, removed)).toList();
+        List<AllowedPair> pairs = graph.allowedPairs().stream().filter(pair -> !pair.first().equals(removed) && !pair.second().equals(removed)).toList();
+        TreeSet<BiomeId> border = new TreeSet<>(graph.borderNeighbours());
+        border.remove(removed);
+        return new BiomeGraph(nodes, pairs, border);
+    }
+
+    private static BiomeNode withoutAlternative(BiomeNode node, BiomeId removed) {
+        List<Requirement> requirements = node.requirements().stream()
+            .map(requirement -> requirement.alternatives().stream().filter(alternative -> !alternative.equals(removed)).toList())
+            .filter(alternatives -> !alternatives.isEmpty()).map(Requirement::new).toList();
+        return new BiomeNode(node.id(), node.width(), node.maxWidthBlocks(), node.shape(), requirements);
     }
 
     /** The model's pair with the copy in its place, blend width kept. */
