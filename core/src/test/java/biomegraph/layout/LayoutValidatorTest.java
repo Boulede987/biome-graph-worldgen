@@ -146,8 +146,24 @@ class LayoutValidatorTest {
     }
 
     @Test
-    void aBiomeOutsideTheGraphIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> violations(ISLAND, island(SHORE)));
+    void aBiomeDeletedFromTheGraphIsReportedWithItsHexCount() {
+        List<LayoutViolation> found = violations(ISLAND, layout(SHORE, SEA, SEA, SHORE, SEA, SEA, SEA));
+
+        assertEquals(List.of(new LayoutViolation(RuleKind.DELETED_BIOME, SHORE, "is not in the graph (2 hexes)")), found);
+    }
+
+    /** Shore comes first in the cells, hills first by id. */
+    @Test
+    void deletedBiomesAreReportedInIdOrder() {
+        List<LayoutViolation> found = violations(ISLAND, layout(SHORE, SEA, SEA, SHORE, HILLS, SEA, SEA));
+
+        assertEquals(List.of(new LayoutViolation(RuleKind.DELETED_BIOME, HILLS, "is not in the graph (1 hexes)"),
+            new LayoutViolation(RuleKind.DELETED_BIOME, SHORE, "is not in the graph (2 hexes)")), found);
+    }
+
+    @Test
+    void aLayoutOfTheWrongSizeIsRejected() {
+        assertThrows(IllegalArgumentException.class, () -> LayoutValidator.violations(HexGraph.of(ISLAND), new WorldLayout(RADIUS + 1, island(LAND))));
     }
 
     private static List<BiomeId> island(BiomeId centre) {

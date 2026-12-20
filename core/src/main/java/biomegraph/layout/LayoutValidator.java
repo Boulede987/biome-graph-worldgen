@@ -6,6 +6,8 @@ import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
@@ -27,7 +29,11 @@ public final class LayoutValidator {
 
     public static List<LayoutViolation> violations(HexGraph graph, WorldLayout layout) {
         HexLattice lattice = HexLattice.of(layout.radius());
-        requireKnownBiomes(graph, lattice, layout);
+        requireSize(lattice, layout);
+        List<LayoutViolation> deleted = deletedBiomes(graph, layout);
+        if (!deleted.isEmpty()) {
+            return deleted;
+        }
         List<LayoutViolation> violations = new ArrayList<>();
         for (BiomeNode biome : graph.biomes()) {
             checkBiome(graph, lattice, layout, biome, violations);
@@ -38,17 +44,23 @@ public final class LayoutValidator {
         return violations;
     }
 
-    private static void requireKnownBiomes(HexGraph graph, HexLattice lattice, WorldLayout layout) {
+    private static void requireSize(HexLattice lattice, WorldLayout layout) {
         if (layout.biomeByCell().size() != lattice.cellCount()) {
             throw new IllegalArgumentException("layout has " + layout.biomeByCell().size() + " cells, radius " + layout.radius() + " needs " + lattice.cellCount());
         }
-        Set<BiomeId> known = new HashSet<>();
-        graph.biomes().forEach(biome -> known.add(biome.id()));
+    }
+
+    /** One violation per biome the layout uses but the graph lacks, in id order. */
+    private static List<LayoutViolation> deletedBiomes(HexGraph graph, WorldLayout layout) {
+        SortedMap<BiomeId, Integer> hexesOfDeleted = new TreeMap<>();
         for (BiomeId biome : layout.biomeByCell()) {
-            if (!known.contains(biome)) {
-                throw new IllegalArgumentException("layout uses " + biome + ", which is not in the graph");
+            if (!graph.contains(biome)) {
+                hexesOfDeleted.merge(biome, 1, Integer::sum);
             }
         }
+        List<LayoutViolation> violations = new ArrayList<>();
+        hexesOfDeleted.forEach((biome, hexes) -> violations.add(new LayoutViolation(RuleKind.DELETED_BIOME, biome, "is not in the graph (" + hexes + " hexes)")));
+        return violations;
     }
 
     private static void checkBiome(HexGraph graph, HexLattice lattice, WorldLayout layout, BiomeNode biome, List<LayoutViolation> violations) {

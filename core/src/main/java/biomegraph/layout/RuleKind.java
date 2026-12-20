@@ -7,5 +7,7 @@ public enum RuleKind {
     ADJACENCY,
     BORDER,
     SHAPE,
-    REQUIREMENT
+    REQUIREMENT,
+    /** The layout uses a biome the graph no longer has; the other rules need every biome, so they are not checked. */
+    DELETED_BIOME
 }
