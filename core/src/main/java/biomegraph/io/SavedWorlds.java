@@ -34,7 +34,7 @@ public final class SavedWorlds {
         if (!name.endsWith(GRAPH_EXTENSION)) {
             throw new IllegalArgumentException(graphFile + ": a graph file name ends in " + GRAPH_EXTENSION);
         }
-        Path directory = graphFile.toAbsolutePath().getParent();
+        Path directory = graphFile.toAbsolutePath().normalize().getParent();
         return directory.resolve(WORLDS_FOLDER).resolve(name.substring(0, name.length() - GRAPH_EXTENSION.length()));
     }
 
@@ -55,6 +55,24 @@ public final class SavedWorlds {
         Path file = folder.resolve(WORLD_PREFIX + LayoutHash.of(layout).substring(0, NAME_HASH_DIGITS) + WORLD_EXTENSION);
         LayoutFile.write(layout, file);
         return file;
+    }
+
+    /**
+     * Saves a repaired world in place of the one saved world it was repaired from; returns the new
+     * file. The old one is deleted unless the repair kept the world unchanged. A repair equal to
+     * another saved world shares its file, leaving one world fewer.
+     */
+    public static Path replace(Path oldFile, WorldLayout repaired, Path graphFile) throws IOException {
+        Path folder = folderFor(graphFile);
+        Path old = oldFile.toAbsolutePath().normalize();
+        if (!folder.equals(old.getParent())) {
+            throw new IllegalArgumentException(oldFile + " is not a saved world of " + graphFile + "; its worlds are in " + folder);
+        }
+        Path saved = save(repaired, graphFile);
+        if (!saved.equals(old)) {
+            Files.delete(old);
+        }
+        return saved;
     }
 
     private static List<Path> worldFiles(Path folder) throws IOException {

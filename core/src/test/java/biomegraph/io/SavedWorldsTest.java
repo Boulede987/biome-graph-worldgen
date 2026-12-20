@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -13,8 +14,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import biomegraph.graph.BiomeGraph;
+import biomegraph.graph.BiomeId;
+import biomegraph.graph.BiomeNode;
 import biomegraph.graph.GraphEdits;
+import biomegraph.layout.LayoutViolation;
 import biomegraph.layout.RandomLayouts;
+import biomegraph.layout.RuleKind;
 import biomegraph.layout.WitnessGraphs;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
@@ -71,6 +76,55 @@ class SavedWorldsTest {
 
         assertFalse(report.shippable());
         assertFalse(report.worlds().get(0).violations().isEmpty());
+    }
+
+    @Test
+    void aWorldUsingADeletedBiomeIsReportedInvalidNamingIt(@TempDir Path folder) throws IOException {
+        Path graphFile = folder.resolve("coast.json");
+        SavedWorlds.save(WORLD, graphFile);
+        BiomeGraph edited = GraphEdits.apply(GRAPH, WORLD, GraphEdits.Kind.REMOVE_BIOME, EDIT_SEED);
+        HexGraph editedHexes = HexGraph.of(edited);
+        List<BiomeId> removed = GRAPH.biomes().stream().map(BiomeNode::id).filter(id -> !editedHexes.contains(id)).toList();
+
+        SavedWorldsReport report = SavedWorlds.check(editedHexes, graphFile);
+
+        assertFalse(report.shippable());
+        assertEquals(removed, report.worlds().get(0).violations().stream().map(LayoutViolation::biome).toList());
+        assertEquals(List.of(RuleKind.DELETED_BIOME), report.worlds().get(0).violations().stream().map(LayoutViolation::rule).toList());
+    }
+
+    @Test
+    void aRepairedWorldReplacesTheFileItWasRepairedFrom(@TempDir Path folder) throws IOException {
+        Path graphFile = folder.resolve("coast.json");
+        Path old = SavedWorlds.save(WORLD, graphFile);
+        WorldLayout repaired = RandomLayouts.grow(RADIUS, BIOMES, OTHER_WORLD_SEED);
+
+        Path replacement = SavedWorlds.replace(old, repaired, graphFile);
+
+        assertFalse(Files.exists(old));
+        assertEquals(repaired, LayoutFile.read(replacement));
+        assertEquals(List.of(replacement), SavedWorlds.check(HexGraph.of(GRAPH), graphFile).worlds().stream().map(SavedWorld::file).toList());
+    }
+
+    @Test
+    void replacingAWorldWithItselfKeepsItsFile(@TempDir Path folder) throws IOException {
+        Path graphFile = folder.resolve("coast.json");
+        Path old = SavedWorlds.save(WORLD, graphFile);
+
+        Path replacement = SavedWorlds.replace(old, WORLD, graphFile);
+
+        assertEquals(old, replacement);
+        assertTrue(Files.exists(old));
+    }
+
+    @Test
+    void replacingAFileOutsideTheGraphsFolderIsRejected(@TempDir Path folder) throws IOException {
+        Path graphFile = folder.resolve("coast.json");
+        Path elsewhere = folder.resolve("stray.txt");
+        LayoutFile.write(WORLD, elsewhere);
+
+        assertThrows(IllegalArgumentException.class, () -> SavedWorlds.replace(elsewhere, WORLD, graphFile));
+        assertTrue(Files.exists(elsewhere));
     }
 
     @Test
