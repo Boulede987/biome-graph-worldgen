@@ -2,9 +2,7 @@ package biomegraph.builder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.SplittableRandom;
 
 import biomegraph.graph.BiomeId;
@@ -92,22 +90,14 @@ final class InitialRegions {
     }
 
     private static int[] biomeIndexes(HexGraph graph, WorldLayout layout) {
-        Map<BiomeId, Integer> index = new HashMap<>();
-        for (int biome = 0; biome < graph.biomes().size(); biome++) {
-            index.put(graph.biomes().get(biome).id(), biome);
-        }
         int[] biomeAt = new int[layout.biomeByCell().size()];
         for (int hex = 0; hex < biomeAt.length; hex++) {
-            biomeAt[hex] = biomeIndex(index, layout.biomeByCell().get(hex), hex);
+            biomeAt[hex] = biomeIndex(graph, layout.biomeByCell().get(hex), hex);
         }
         return biomeAt;
     }
 
-    private static int biomeIndex(Map<BiomeId, Integer> index, BiomeId id, int hex) {
-        Integer biome = index.get(id);
-        if (biome == null) {
-            throw new IllegalArgumentException("the world uses " + id + " at hex " + hex + ", which is not in the graph");
-        }
-        return biome;
+    private static int biomeIndex(HexGraph graph, BiomeId id, int hex) {
+        return graph.position(id).orElseThrow(() -> new IllegalArgumentException("the world uses " + id + " at hex " + hex + ", which is not in the graph"));
     }
 }

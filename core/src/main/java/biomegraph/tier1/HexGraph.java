@@ -1,5 +1,6 @@
 package biomegraph.tier1;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -17,17 +18,23 @@ public final class HexGraph {
     private final BiomeGraph graph;
     private final Map<BiomeId, HexCountRange> hexCounts;
     private final Map<BiomeId, Integer> depths;
+    private final Map<BiomeId, Integer> positions;
 
-    private HexGraph(BiomeGraph graph, Map<BiomeId, HexCountRange> hexCounts, Map<BiomeId, Integer> depths) {
+    private HexGraph(BiomeGraph graph, Map<BiomeId, HexCountRange> hexCounts, Map<BiomeId, Integer> depths, Map<BiomeId, Integer> positions) {
         this.graph = graph;
         this.hexCounts = hexCounts;
         this.depths = depths;
+        this.positions = positions;
     }
 
     public static HexGraph of(BiomeGraph graph) {
         Map<BiomeId, HexCountRange> hexCounts = new TreeMap<>();
         graph.biomes().forEach(biome -> hexCounts.put(biome.id(), HexUnits.hexCount(biome.width())));
-        return new HexGraph(graph, hexCounts, DepthMap.of(graph));
+        Map<BiomeId, Integer> positions = new HashMap<>();
+        for (int position = 0; position < graph.biomes().size(); position++) {
+            positions.put(graph.biomes().get(position).id(), position);
+        }
+        return new HexGraph(graph, hexCounts, DepthMap.of(graph), positions);
     }
 
     public BiomeGraph graph() {
@@ -36,6 +43,16 @@ public final class HexGraph {
 
     public List<BiomeNode> biomes() {
         return graph.biomes();
+    }
+
+    public boolean contains(BiomeId id) {
+        return positions.containsKey(id);
+    }
+
+    /** The biome's index in {@link #biomes()}; empty for a biome the graph lacks. */
+    public OptionalInt position(BiomeId id) {
+        Integer position = positions.get(id);
+        return position == null ? OptionalInt.empty() : OptionalInt.of(position);
     }
 
     public HexCountRange hexCount(BiomeId id) {
