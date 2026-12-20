@@ -1,3 +1,129 @@
+## 2026-12-20 16:30 — Increment 8 (same-biome contact cost) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the commits. Increment 8 closed on branch increment-8-same-biome-contact (cut from increment-7-variety-generator), not merged, not pushed.
+
+**What changed:**
+- NEEDS rows of increment 8 met: touching regions of one biome priced as their union (six hand-counted costs); no regression (loose 34 of 36, exact 23 of 30, up from 21; edit repair 10 of 10; generator 20 of 20 at 35.0 to 42.9 s with identical hashes).
+- Closing commit of the workflow files.
+
+**Decisions made:**
+- None beyond the Spec and Review entries.
+
+**State of known issues:**
+- Variety median still on the edge of the saved worlds' range (49 % against 48 % pairs), accepted in increment 7.
+- Open: finding 15, repair after a biome is deleted from the graph (increment 9: replace the deleted biome's hexes, then repair).
+
+**Next steps:**
+1. Increment 9 (finding 15), as the user ordered.
+2. Merging or pushing increments 6 to 8 waits for the user's explicit request.
+
+## 2026-12-20 16:00 — Increment 8 (same-biome contact cost) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the review fixes ("they pass, commit"). Two commits on branch increment-8-same-biome-contact, not merged, not pushed. Gate: the user validates the commits before the Report.
+
+**What changed:**
+- 542d505 fix(builder): price touching same-biome regions as their union
+- b88331c docs(worldgen): document the union price of touching copies (design and regenerated class diagrams)
+
+**Decisions made:**
+- The workflow files (NEEDS.md, STATE.md) go into the closing commit of the Report phase.
+
+**State of known issues:**
+- Open: finding 15 (increment 9).
+
+**Next steps:**
+1. The user validates the commits.
+2. Report: NEEDS rows of increment 8 to met, closing commit.
+
+## 2026-12-20 15:00 — Increment 8 (same-biome contact cost) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Three per-file reviews and one correctness and architecture review ran; the user chose fixes 1 to 7. Fixes applied, 404 tests pass, the generator remeasured. Gate: the user validates the review fixes before Commit.
+
+**What changed:**
+- RegionMap reprices only the unions that can change: those of the two regions a hex moves between (their pair once), and those of a region that changes biome. Neighbour-only pairs keep their price, so they are no longer rescanned. The de-duplication helper is gone; the repeated before/after sums are one method.
+- RuleCost owns the union rule: unionCost(biome, Part, Part, sharedEdges), with the thin-hex upper bound documented there; SIZE_GAP_WEIGHT private again; pairCost javadoc states why same-biome pairs cost.
+- SameBiomeContactTest rewritten with hand-counted costs on a radius-2 map: union over the limit (24), union exactly at the limit (20), well within it (20), one part grown away from the shared edge (30, including 4 for land on the rim), a chain of three regions priced pair by pair (34), a region taking its neighbour's biome and changing back (74, then 0). With the union price removed, 4 of the 6 tests fail.
+- doc/design.md: the 2026-12-13 finding marked done in increment 8.
+
+**Decisions made:**
+- Kept after checking: thin hexes of a union counted as the parts' sum (an upper bound, recorded at Build); union costs added to the parts' own costs rather than replacing them (a touch pays more, zero cost unchanged); allowed(b, b) stays false.
+
+**State of known issues:**
+- Generator remeasured (20 seeds, 6 side by side, two runs): 20 of 20 valid, 35.0 to 42.9 s (before the fixes 40.0 to 47.7 s; increment 7 after review 33.9 to 41.0 s). Hashes identical across the two runs and identical to the pre-fix run, as expected: the fixes change only which pairs are rescanned, not any cost. The other three measurements depend only on costs, so they are unchanged.
+- Open: finding 15 (increment 9).
+
+**Next steps:**
+1. The user validates the review fixes.
+2. Commit, then Report.
+
+## 2026-12-20 12:00 — Increment 8 (same-biome contact cost) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the Spec. Built test first, tested and measured. Gate: the user reviews the change before the per-file, architecture and code reviews.
+
+**What changed:**
+- RegionMap: every touching pair of same-biome regions adds the region rules of their union (RuleCost.regionCost on the summed size, internal edges plus shared edges, and thin hexes of the parts), on top of the contact cost. Kept move by move in transfer and setBiome over the touched regions and all their same-biome partners, each pair once; the full recount includes it. A region with no same-biome contact is skipped at once, so most moves pay nothing extra.
+- RuleCost: SIZE_GAP_WEIGHT package-private for tests; pairCost comment.
+- New SameBiomeContactTest: two touching land regions that fit 5 hexes each but not 7 together cost the contact plus 2 x 2 for the merged size gap (failed before the change); the same split under a 9-hex limit costs only the contact; the kept cost matches a recount. 401 tests pass.
+- doc/design.md: cost table row and the regions-per-biome rule updated.
+
+**Decisions made:**
+- Thin hexes of the union are counted as in the two parts, an upper bound: exact counting would recount the hexes along the shared edge on every move.
+
+**State of known issues:**
+- Measured (NEEDS row 2), against the limits of increments 6 and 7:
+  - loose witness graphs R 20: 34 of 36 within 44 s (median 2.2 s; increment 6: 34, median 1.7 s), limit 33;
+  - exact witness graphs R 12: 23 of 30 within 18 s (median 0.4 s; increment 6: 21), limit 19;
+  - edit repair: 10 of 10 within 2 minutes, slowest 4.1 s (increment 6: 3.1 s), limit 9;
+  - generator, 66-biome graph R 40, 20 seeds, 6 side by side: 20 of 20 valid, 40.0 to 47.7 s (increment 7 after review: 33.9 to 41.0 s), identical hashes in two runs; variety median 49 % pairs and 22 % place against the saved worlds' 48 % and 21 %, generated against each other 43 % and 13 %.
+- The generator spends the same moves (about 170 million per seed) in about 17 % more time: the price of repricing partners, or machine load (not separated). Margin to 60 s is now 12 s.
+- Open: finding 15 (increment 9).
+
+**Next steps:**
+1. The user reviews the change.
+2. Per-file, architecture and code reviews.
+3. Commit, then Report.
+
+## 2026-12-20 10:00 — Increment 8 (same-biome contact cost) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md
+
+**Phase & Gate:** Opened by the user to fix deferred finding 14 of increment 6. Branch increment-8-same-biome-contact, cut from increment-7-variety-generator. Gate: the user validates the two NEEDS rows and the approach.
+
+**What changed:**
+- NEEDS.md: two rows drafted (merged-region pricing; no regression on builder, repair and generator).
+
+**Decisions made:**
+- User: two touching regions of one biome are a single region of a single biome; making them touch is priced. Today the search charges only the contact (4 per edge), as for any forbidden pair, so it underrates maps where the merged region breaks its size range. Final worlds were never affected: a valid world has zero cost, so no such contact, and the validator checks every world.
+- User: finding 15 (repair after a biome is deleted: replace its hexes, then repair) becomes increment 9, after this one.
+- Approach: for every pair of touching regions of one biome, the cost adds the region rules of their union (size gap, perimeter against the shape bound, thin hexes) to the contact cost. Requirements are not merged: the contact cost already pushes the two regions apart. A chain of three or more touching regions is priced pair by pair; still zero only when no such contact is left.
+- Bookkeeping in RegionMap and RuleCost only, no new class, so no class diagram. A move that changes a region's size reprices its same-biome partners too, even when they are not next to the moved hex.
+
+**State of known issues:**
+- Risk: repricing partners on every move may slow the search; measured in Build against the moves-per-second rate of increment 7 (about 3.6 million per thread).
+- Open: finding 15 (increment 9).
+
+**Next steps:**
+1. The user validates the NEEDS rows and the approach.
+2. Build: tests first (exact merged cost on hand-built maps, recount after random moves), then the cost, then the four measurements.
+
 ## 2026-12-20 09:00 — Increment 7 (variety generator) — Phase: Report
 
 **Status:** validated
