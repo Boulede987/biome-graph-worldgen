@@ -91,7 +91,7 @@ public final class Tier2Search {
     }
 
     /** Which start world a repair seed begins from. */
-    public static int startIndex(int startCount, long seed) {
+    static int startIndex(int startCount, long seed) {
         return (int) Math.floorMod(seed, (long) startCount);
     }
 

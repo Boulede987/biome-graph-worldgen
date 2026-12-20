@@ -1,7 +1,9 @@
 package biomegraph.solver;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
@@ -17,24 +19,26 @@ import biomegraph.io.SavedWorld;
 import biomegraph.io.SavedWorlds;
 import biomegraph.io.SavedWorldsReport;
 import biomegraph.layout.LayoutHash;
+import biomegraph.layout.RuleKind;
 import biomegraph.tier1.HexGraph;
 import biomegraph.tier1.StaticChecker;
 import biomegraph.tier1.Tier1Report;
 
 /**
  * {@code Tier2Command <graph file> [radius] [threads] [wall seconds]}: the editor check. First the
- * graph's saved worlds ({@link SavedWorlds}): one still valid means the graph ships. Else they are
- * repaired under the edited graph (2 minutes); else a world is built from an open map at the given
- * radius, or at the Tier 1 fill radius when omitted. A repaired or built world is saved with the
- * graph. When none is found, the conflict search runs with a budget as long as the build's. Exit
- * code 1 unless the graph ends with a valid saved world.
+ * graph's saved worlds ({@link SavedWorlds}): each invalid one is repaired under the edited graph
+ * (2 minutes each) and replaced by its repair, or deleted and replaced by a world built at its radius.
+ * One valid world means the graph ships. With no saved world, one is built from an open map at the
+ * given radius, or at the Tier 1 fill radius when omitted, and saved with the graph. When the graph
+ * ends with no valid world, the conflict search runs with a budget as long as the build's. Exit code
+ * 1 unless the graph ends with a valid saved world.
  */
 public final class Tier2Command {
 
     private static final int DEFAULT_THREADS = 6;
     private static final int MAX_VIOLATIONS_SHOWN = 20;
     private static final double DEFAULT_WALL_SECONDS = 60;
-    /** NEEDS row: an edited graph is repaired from its saved worlds within 2 minutes. */
+    /** NEEDS row: each invalid saved world of an edited graph is repaired within 2 minutes. */
     private static final double REPAIR_WALL_SECONDS = 120;
     private static final int WITNESS_EXIT_CODE = 0;
     private static final int NO_WITNESS_EXIT_CODE = 1;
@@ -62,20 +66,20 @@ public final class Tier2Command {
         Path graphFile = Path.of(arguments[GRAPH_ARGUMENT]);
         BiomeGraph graph = GraphReader.read(graphFile);
         int threads = arguments.length > THREADS_ARGUMENT ? positiveInt(arguments[THREADS_ARGUMENT], "threads") : DEFAULT_THREADS;
+        int radius = arguments.length > RADIUS_ARGUMENT ? positiveInt(arguments[RADIUS_ARGUMENT], "radius") : fillRadius(graph);
+        double wallSeconds = arguments.length > SECONDS_ARGUMENT ? positiveSeconds(arguments[SECONDS_ARGUMENT]) : DEFAULT_WALL_SECONDS;
         HexGraph hexGraph = HexGraph.of(graph);
         SavedWorldsReport saved = SavedWorlds.check(hexGraph, graphFile);
         printSaved(saved);
-        if (saved.shippable()) {
+        boolean noSavedWorld = saved.worlds().isEmpty();
+        if (saved.validCount() < saved.worlds().size()) {
+            saved = repairOrReplaceInvalid(hexGraph, graphFile, saved, new BuildBudget(threads, wallSeconds));
+        }
+        if (saved.shippable() || (noSavedWorld && buildWorld(hexGraph, graphFile, radius, threads, wallSeconds))) {
+            System.out.println("SHIPPABLE");
             return WITNESS_EXIT_CODE;
         }
-        if (!saved.worlds().isEmpty() && repairSaved(hexGraph, graphFile, saved, threads)) {
-            return WITNESS_EXIT_CODE;
-        }
-        int radius = arguments.length > RADIUS_ARGUMENT ? positiveInt(arguments[RADIUS_ARGUMENT], "radius") : fillRadius(graph);
-        double wallSeconds = arguments.length > SECONDS_ARGUMENT ? positiveSeconds(arguments[SECONDS_ARGUMENT]) : DEFAULT_WALL_SECONDS;
-        if (buildWorld(hexGraph, graphFile, radius, threads, wallSeconds)) {
-            return WITNESS_EXIT_CODE;
-        }
+        System.out.println("NOT SHIPPABLE: no valid world under this graph");
         // The conflict search gets a budget as long as the builder's, in both CP-SAT units.
         SolverSettings conflictBudget = new SolverSettings(threads, CONFLICT_SEED, wallSeconds, wallSeconds);
         System.out.println(describe(new ConflictSearch().search(hexGraph, radius, conflictBudget)));
@@ -85,25 +89,66 @@ public final class Tier2Command {
     private static void printSaved(SavedWorldsReport saved) {
         System.out.println("Saved worlds in " + saved.folder() + ": " + saved.validCount() + " of " + saved.worlds().size() + " valid");
         for (SavedWorld world : saved.worlds()) {
-            String state = world.valid() ? "valid" : world.violations().size() + " broken rules";
-            System.out.println(RULE_INDENT + world.file().getFileName() + ": " + state);
+            System.out.println(RULE_INDENT + world.file().getFileName() + ": " + state(world));
         }
-        System.out.println(saved.shippable() ? "SHIPPABLE" : "NOT SHIPPABLE: no saved world is valid under this graph");
     }
 
-    /** Seed s repairs saved world s modulo their count. */
-    private static boolean repairSaved(HexGraph graph, Path graphFile, SavedWorldsReport saved, int threads) throws IOException {
+    /** A deleted biome hides the other rules, so it is named instead of counted. */
+    private static String state(SavedWorld world) {
+        if (world.valid()) {
+            return "valid";
+        }
+        List<String> deleted = world.violations().stream().filter(violation -> violation.rule() == RuleKind.DELETED_BIOME)
+            .map(violation -> violation.biome() + " " + violation.detail()).toList();
+        return deleted.isEmpty() ? world.violations().size() + " broken rules" : "uses deleted biomes: " + String.join(", ", deleted);
+    }
+
+    /** Threads and wall seconds for building a world from an open map. */
+    private record BuildBudget(int threads, double wallSeconds) {
+    }
+
+    /**
+     * Every invalid saved world is repaired from itself and its repair takes its file's place. A world
+     * the repair cannot fix is deleted and a world of its radius is built from an open map instead,
+     * so later checks do not pay for it again and the folder holds worlds for this graph only.
+     * Returns the folder rechecked.
+     */
+    private static SavedWorldsReport repairOrReplaceInvalid(HexGraph graph, Path graphFile, SavedWorldsReport saved, BuildBudget budget) throws IOException {
+        SearchSettings settings = new SearchSettings(budget.threads(), REPAIR_WALL_SECONDS, BuildSettings.EDIT_REPAIR);
+        for (SavedWorld world : saved.worlds()) {
+            if (!world.valid() && !repaired(graph, graphFile, world, settings)) {
+                Files.delete(world.file());
+                System.out.println("deleted " + world.file().getFileName() + "; building a world of radius " + world.layout().radius() + " in its place");
+                buildWorld(graph, graphFile, world.layout().radius(), budget.threads(), budget.wallSeconds());
+            }
+        }
+        SavedWorldsReport rechecked = SavedWorlds.check(graph, graphFile);
+        System.out.println("After repair: " + rechecked.validCount() + " of " + rechecked.worlds().size() + " saved worlds valid");
+        return rechecked;
+    }
+
+    /** True when the world was repaired and its repair saved in its place. */
+    private static boolean repaired(HexGraph graph, Path graphFile, SavedWorld world, SearchSettings settings) throws IOException {
+        if (world.layout().biomeByCell().stream().noneMatch(graph::contains)) {
+            System.out.println("No repair of " + world.file().getFileName() + ": it uses only biomes deleted from the graph");
+            return false;
+        }
         long start = System.nanoTime();
-        SearchSettings settings = new SearchSettings(threads, REPAIR_WALL_SECONDS, BuildSettings.EDIT_REPAIR);
-        Tier2Outcome outcome = new Tier2Search().repair(graph, saved.layouts(), settings);
+        Tier2Outcome outcome = new Tier2Search().repair(graph, List.of(world.layout()), settings);
         double seconds = (System.nanoTime() - start) / NANOS_PER_SECOND;
-        String verdict = switch (outcome) {
-            case Witness witness -> "REPAIRED " + saved.worlds().get(Tier2Search.startIndex(saved.worlds().size(), witness.seed())).file().getFileName()
-                + " with seed " + witness.seed();
-            case NoWitness none -> "no repair in " + none.seedsTried() + " finished seeds";
-        };
-        System.out.printf(Locale.ROOT, "Repair of %d saved worlds, %d threads, %.1f s: %s%n", saved.worlds().size(), threads, seconds, verdict);
-        return keepOrReport(outcome, graphFile);
+        switch (outcome) {
+            case Witness witness -> {
+                Path replacement = SavedWorlds.replace(world.file(), witness.layout(), graphFile);
+                System.out.printf(Locale.ROOT, "Repaired %s with seed %d in %.1f s: saved to %s in its place%n", world.file().getFileName(), witness.seed(),
+                    seconds, replacement.getFileName());
+                return true;
+            }
+            case NoWitness none -> {
+                System.out.printf(Locale.ROOT, "No repair of %s in %.1f s (%d finished seeds)%n", world.file().getFileName(), seconds, none.seedsTried());
+                printClosestViolations(none);
+                return false;
+            }
+        }
     }
 
     private static boolean buildWorld(HexGraph graph, Path graphFile, int radius, int threads, double wallSeconds) throws IOException {
@@ -118,11 +163,11 @@ public final class Tier2Command {
         return keepOrReport(outcome, graphFile);
     }
 
-    /** A found world is saved with the graph, which then ships; else the closest attempt's broken rules are printed. */
+    /** A found world is saved with the graph; else the closest attempt's broken rules are printed. */
     private static boolean keepOrReport(Tier2Outcome outcome, Path graphFile) throws IOException {
         switch (outcome) {
             case Witness witness -> {
-                System.out.println("saved to " + SavedWorlds.save(witness.layout(), graphFile) + "; the graph ships");
+                System.out.println("saved to " + SavedWorlds.save(witness.layout(), graphFile));
                 return true;
             }
             case NoWitness none -> {
