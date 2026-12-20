@@ -22,6 +22,11 @@ class RuleCost {
   - {static} indexOf(List<BiomeId>, BiomeId, BiomeId) : int
   - {static} perimeterBounds(BiomeNode, int) : int[]
 }
+class Part <<record>> {
+  + size : int
+  + internalEdges : int
+  + thinHexes : int
+}
 }
 
 biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange

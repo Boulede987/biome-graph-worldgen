@@ -22,7 +22,7 @@ Two separate questions drive the design:
 
 | Topic | Decision |
 | --- | --- |
-| Regions per biome | A biome may appear as several regions; every biome appears at least once. A region is a connected patch of one biome, and size, shape and required-neighbour rules apply per region. Two copies of a biome that touch form one region and are checked as one; the builder never lets copies touch (merging touching copies is deferred until it is easier to implement). |
+| Regions per biome | A biome may appear as several regions; every biome appears at least once. A region is a connected patch of one biome, and size, shape and required-neighbour rules apply per region. Two copies of a biome that touch form one region and are checked as one; the builder prices copies that touch by the rules of their union, so a world with touching copies is never valid. |
 | Region count | One region per biome, then copies of uniformly drawn biomes until the region minima reach a copy fill share of the map (0.8 for the editor check), drawn per seed (decided 2026-11-29). The builder probe (2026-11-22) showed one region per biome leaves holes unfilled. No cap on copies. |
 | Required adjacency | "A must touch Y" applies to **every** A region. |
 | Map coverage | Every hex inside the map holds a real biome. No gaps. |
@@ -177,6 +177,7 @@ cost that counts every broken rule:
 | Broken rule | Cost |
 | --- | --- |
 | forbidden contact, or two regions of one biome touching | 4 per hex edge |
+| two regions of one biome touching, priced as the one region they form | size, perimeter and thin-hex costs of their union, per touching pair (thin hexes counted as in the two parts) |
 | non-border biome on the rim | 4 per hex |
 | region size outside its biome's range | 2 per hex of gap |
 | perimeter above the shape limit | 1 per side |
@@ -344,7 +345,7 @@ at a time (links, requirement, size, shape), repairing after each; "all rules" h
 from the 60 s editor check. Which difference from the builder brings the gain has not been isolated.
 Cooling is paced by the clock, so a seed does not reproduce its world; a production version must count
 steps instead. Two copies of one biome that touch cost little although they merge into one oversized
-region, so that cost needs raising.
+region, so that cost needs raising (done in increment 8: touching copies are priced as their union).
 
 **Proposed direction (not decided).** Replace growth, repair, hole filling and clearing with this
 search, all rules on from the start. Then aim moves at the last broken contacts, which random moves

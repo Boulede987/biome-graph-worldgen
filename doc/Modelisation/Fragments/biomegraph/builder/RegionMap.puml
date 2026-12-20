@@ -4,6 +4,7 @@ class RegionMap {
   - {static} INITIAL_SLOTS : int
   - {static} SLOT_GROWTH_FACTOR : int
   - {static} MOVE_ENDPOINTS : int
+  - {static} NO_REGION : int
   - graph : HexGraph
   - lattice : HexLattice
   - biomes : BiomeId[*]
@@ -43,6 +44,11 @@ class RegionMap {
   - joinNeighbour(int, int, int, int) : long
   - thin(int) : int
   - localCost(int[]) : long
+  - regionAndContactsCost(int[], int) : long
+  - unionsAround(int, int) : long
+  - unionsWith(int, int) : long
+  - unionPrice(int, int) : long
+  - partOf(int) : RuleCost.Part
   - ownCost(int) : long
   - presenceCost() : long
   - changeLive(int, int)

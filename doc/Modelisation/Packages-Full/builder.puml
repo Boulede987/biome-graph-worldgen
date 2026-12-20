@@ -209,6 +209,7 @@ class RegionMap {
   - {static} INITIAL_SLOTS : int
   - {static} SLOT_GROWTH_FACTOR : int
   - {static} MOVE_ENDPOINTS : int
+  - {static} NO_REGION : int
   - graph : HexGraph
   - lattice : HexLattice
   - biomes : BiomeId[*]
@@ -248,6 +249,11 @@ class RegionMap {
   - joinNeighbour(int, int, int, int) : long
   - thin(int) : int
   - localCost(int[]) : long
+  - regionAndContactsCost(int[], int) : long
+  - unionsAround(int, int) : long
+  - unionsWith(int, int) : long
+  - unionPrice(int, int) : long
+  - partOf(int) : RuleCost.Part
   - ownCost(int) : long
   - presenceCost() : long
   - changeLive(int, int)
@@ -334,6 +340,11 @@ class RuleCost {
   - {static} alternatives(Requirement, BiomeId, List<BiomeId>) : int[]
   - {static} indexOf(List<BiomeId>, BiomeId, BiomeId) : int
   - {static} perimeterBounds(BiomeNode, int) : int[]
+}
+class Part <<record>> {
+  + size : int
+  + internalEdges : int
+  + thinHexes : int
 }
 class SearchSettings <<record>> {
   + threads : int
@@ -532,6 +543,7 @@ biomegraph.builder.RegionMap --> "0..*" biomegraph.graph.BiomeId
 biomegraph.builder.RegionMap --> biomegraph.tier1.HexGraph
 biomegraph.builder.RegionMap --> biomegraph.hex.HexLattice
 biomegraph.builder.RegionMap ..> biomegraph.builder.InitialRegions
+biomegraph.builder.RegionMap ..> biomegraph.builder.Part
 biomegraph.builder.RegionMap ..> biomegraph.builder.Snapshot
 biomegraph.builder.RegionMap ..> biomegraph.layout.WorldLayout
 biomegraph.builder.RegionMerge ..|> biomegraph.builder.Move
