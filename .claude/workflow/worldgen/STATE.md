@@ -1,3 +1,196 @@
+## 2026-12-20 23:45 — Increment 9 (repair after a biome is deleted) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the commits. Increment 9 closed on branch increment-9-deleted-biome-repair (not merged, not pushed).
+
+**What changed:**
+- NEEDS rows on deleted biomes marked met.
+- Outcome: a biome can be deleted from the graph. The editor check lists each saved world using it, replaces each deleted patch with the neighbouring biome sharing most edges, repairs every invalid world in place, and deletes and rebuilds a world it cannot repair. On the 66-biome graph without minecraft:jungle, all 3 saved worlds were repaired in place (0.5 s, 48.0 s, 0.3 s); 10 of 10 deletion trials repaired, slowest 15.7 s.
+- Both deferred findings from increment 6 (14: touching same-biome regions; 15: deleted biomes) are now closed.
+
+**Decisions made:**
+- User: a repaired world replaces the file it was repaired from; every invalid saved world is repaired; a world the repair cannot fix is deleted and a new one built.
+
+**State of known issues:**
+- The editor check repairs worlds one after another: up to 2 minutes each, plus 60 s for each rebuilt world.
+- The delete-and-rebuild path is covered by Tier2CommandTest only.
+
+**Next steps:**
+1. The user picks the next increment.
+
+## 2026-12-20 23:30 — Increment 9 (repair after a biome is deleted) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the review fixes. Diagrams regenerated, preview files deleted, 7 commits on branch increment-9-deleted-biome-repair (not merged, not pushed). Gate: the user checks the commits.
+
+**What changed:**
+- 23e44c4 refactor(core): index graph biomes in HexGraph
+- f0c3d6d test(core): add a biome-removal graph edit
+- d1f4fc5 feat(core): report deleted biomes as a broken rule
+- 12bd522 feat(core): replace a saved world by its repair
+- 20dcc69 feat(builder): replace deleted biomes before a repair
+- 0572082 feat(solver): repair or rebuild every invalid saved world
+- 1b00836 docs(worldgen): describe deleted-biome repair
+
+**Decisions made:**
+- None beyond the review.
+
+**State of known issues:**
+- Intermediate commits were not compiled one by one; the final tree passes 425 tests.
+
+**Next steps:**
+1. The user checks the commits.
+2. Report: NEEDS rows marked met, workflow state committed.
+
+## 2026-12-20 23:00 — Increment 9 (repair after a biome is deleted) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/deleted_biome_repair.svg, doc/Modelisation/Packages/deleted_biome_repair.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user agreed to fix findings 1, 2 and 4 to 10, and for finding 3 chose: delete an invalid world the repair cannot fix and generate another. Fixed, tested, re-measured. Gate: the user checks the fixes before Commit.
+
+**What changed:**
+- Tier2Command: an invalid saved world the repair cannot fix, or one using only deleted biomes (findings 1, 3), is deleted and a world of its radius is built from an open map in its place; the build from scratch runs only when the folder had no saved world; one SHIPPABLE / NOT SHIPPABLE verdict at the end; a world using deleted biomes is listed by the biomes it uses, not "1 broken rules".
+- HexGraph.contains and position: one biome index for LayoutValidator, InitialRegions and DeletedBiomeReplacement (finding 9).
+- DeletedBiomeReplacement: checks up front that a kept biome remains (clearer message with the radius); no per-edge indexOf.
+- SavedWorlds: paths normalised before comparing; javadoc states the collision case (findings 7, 8).
+- EditRepairProbe delete mode repairs from the world using the deleted biome alone and counts rules after replacement (finding 2).
+- Tier2Search.startIndex package-private (finding 10). Javadoc and comment fixes in GraphEdits, WorldBuilder, Tier2Command (finding 8).
+- Tests (findings 4 to 6): whole-patch case where one hex alone would go the other way; two deleted biomes in id order; saved-world report names the removed biome; repair test asserts the start uses the deleted biome; Tier2CommandTest has a 60 s timeout and a case where a world of deleted biomes is deleted and replaced by a built one. 425 tests pass.
+- doc/design.md: tier2 step 1.
+
+**Decisions made:**
+- User: delete a saved world the repair cannot fix and build another in its place.
+- The replacement is built from an open map at the deleted world's radius (60 s cap), not generated from another saved world, so it adds a layout independent of the others and works when no saved world is valid.
+
+**State of known issues:**
+- Re-measured (NEEDS row 2), repairing from the world using the deleted biome alone: 10 of 10 repaired, slowest 15.7 s, 28 s in all.
+- tier2 on the scratch copy of the 66-biome graph without minecraft:jungle: the three worlds listed as using minecraft:jungle (41, 43, 44 hexes), all repaired in place (0.5 s, 48.0 s, 0.3 s), 3 of 3 valid, SHIPPABLE; same files as the earlier run.
+- The delete-and-build path is covered by Tier2CommandTest only; no production world needed it.
+
+**Next steps:**
+1. The user checks the fixes.
+2. Commit: regenerate diagrams, delete the preview files.
+3. Report.
+
+## 2026-12-20 22:00 — Increment 9 (repair after a biome is deleted) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/deleted_biome_repair.svg, doc/Modelisation/Packages/deleted_biome_repair.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Build. Per-file reviews (DeletedBiomeReplacement, Tier2Command, core main files, tests) and an architecture and correctness review ran. Gate: the user picks which findings to fix.
+
+**What changed:**
+- No code change; findings only.
+
+**Decisions made:**
+- None yet.
+
+**State of known issues:**
+1. Important: a saved world using none of the graph's biomes (e.g. ids renamed) makes DeletedBiomeReplacement throw inside a repair thread; tier2 aborts, skipping the other worlds, the build from scratch and the conflict search.
+2. Important: EditRepairProbe delete mode repairs from all 3 saved worlds pooled, while tier2 now repairs each world from itself; the 10/10 measurement does not measure the path tier2 runs.
+3. Important: a world tier2 cannot repair keeps its file, so every later check pays up to 2 minutes for it again, even when the graph already ships.
+4. Test gap: "whole patch" replacement test also passes with per-cell replacement; needs a cell whose own majority differs from the patch's.
+5. Test gaps: no two-deleted-biome validator case (id order); SavedWorldsTest name says "naming it" but does not check the biome; WorldBuilderTest does not assert the start world uses the deleted biome.
+6. Tier2CommandTest runs real repairs with no timeout.
+7. SavedWorlds.replace compares paths without normalize().
+8. Wording: replacement stall message, javadocs (SavedWorlds.replace, GraphEdits "four kinds" and the REMOVE_BIOME exclusion reason, Tier2Command NEEDS-row constant comment, "as many start worlds" false when two repairs collide), "1 broken rules" for a deleted biome.
+9. Efficiency and duplication: kept.indexOf per edge, graph biome-id set built in three places, replacement runs on every VarietyChain step.
+10. Tier2Search.startIndex is public with no production caller.
+
+**Next steps:**
+1. The user picks the findings to fix.
+2. Fix, rerun the suite and the deletion measurement.
+3. Commit.
+
+## 2026-12-20 21:00 — Increment 9 (repair after a biome is deleted) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/deleted_biome_repair.svg, doc/Modelisation/Packages/deleted_biome_repair.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user asked to repair every saved world first. Built, tested and checked end to end. Gate: the user reviews the change before the reviews.
+
+**What changed:**
+- Tier2Command repairs each invalid saved world from itself (Tier2Search.repair with that world alone, 120 s cap each) and replaces its file when repaired; a world it cannot repair keeps its file and its broken rules are printed. The folder is rechecked, then SHIPPABLE when one world is valid, else the build from scratch runs as before. The verdict is printed once, after the repairs.
+- New Tier2CommandTest: two saved worlds of a witness graph, a used biome deleted: exit code 0, both worlds valid, both old files gone. 423 tests pass.
+- doc/design.md: tier2 flow rewritten.
+
+**Decisions made:**
+- User: repair every invalid saved world, not only one, so the generator keeps all its start worlds.
+- Invalid worlds are repaired even when another saved world is still valid, for the same reason.
+
+**State of known issues:**
+- Checked end to end on the scratch copy of the 66-biome graph without minecraft:jungle: 3 of 3 saved worlds repaired in place (0.6 s, 52.3 s, 0.4 s), "After repair: 3 of 3 saved worlds valid", SHIPPABLE, only the 3 new files left in the folder.
+- Repairs run one after another, so the check can take up to 2 minutes per invalid saved world; world 2 took 52 s here.
+
+**Next steps:**
+1. The user reviews the change.
+2. Per-file, architecture and code reviews.
+3. Commit: regenerate diagrams, delete the preview files.
+
+## 2026-12-20 20:00 — Increment 9 (repair after a biome is deleted) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/deleted_biome_repair.svg, doc/Modelisation/Packages/deleted_biome_repair.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Spec and chose (b): a repaired world replaces the file it was repaired from. Built test first, tested and measured. Gate: the user reviews the change before the reviews.
+
+**What changed:**
+- Core: RuleKind.DELETED_BIOME; LayoutValidator reports each biome missing from the graph with its hex count and checks nothing else in that world (it used to throw, which stopped SavedWorlds.check and the tier2 command). SavedWorlds.replace saves a repaired world and deletes the file it was repaired from (refuses a file outside the graph's folder; keeps the file when the repair changed nothing).
+- Builder: DeletedBiomeReplacement (per patch, the kept biome sharing most edges, ties in graph order, passes until none is left, fails loudly when no kept biome is reachable); WorldBuilder.repair replaces before the search.
+- Solver: Tier2Command repairs and replaces the start world's file.
+- Test fixtures and probes: GraphEdits.Kind.REMOVE_BIOME (biome, pairs, border entry, requirement alternatives; an emptied requirement is dropped), never drawn by GraphEdits.random; EditRepairProbe takes the argument delete.
+- Tests: validator (deleted biome with hex count), saved worlds (reported invalid, replace, keep when unchanged, refuse outside file), replacement (most edges, tie, whole patch, waiting patch, no-op, nothing left), repair after deletion on 5 witness graphs, REMOVE_BIOME on 40 seeds, random edits never remove. 422 tests pass.
+- doc/design.md: replacement rule and the tier2 flow step.
+
+**Decisions made:**
+- None beyond the Spec.
+
+**State of known issues:**
+- Measured (NEEDS row 2): 66-biome graph at R 40 from its 3 saved worlds, 10 trials each deleting one used biome plus 0 to 4 random edits: 10 of 10 repaired, slowest 15.7 s, 37 s in all.
+- Checked end to end (NEEDS row 1), on a scratch copy of the 66-biome graph without minecraft:jungle: tier2 lists the 3 saved worlds with 1 broken rule each, NOT SHIPPABLE, repairs saved world 1 in 0.6 s and replaces its file; a second run reports SHIPPABLE.
+- Gap found: only the world the repair started from was replaced, the other saved worlds stayed invalid. The user chose to repair every saved world first (next entry).
+
+**Next steps:**
+1. The user reviews the change and decides whether tier2 repairs every invalid saved world.
+2. Per-file, architecture and code reviews.
+3. Commit: regenerate diagrams, delete the preview files.
+
+## 2026-12-20 17:00 — Increment 9 (repair after a biome is deleted) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md, doc/Modelisation/Packages/builder.preview.puml, doc/Modelisation/Packages/deleted_biome_repair.svg, doc/Modelisation/Packages/deleted_biome_repair.png
+
+**Phase & Gate:** Opened by the user to fix deferred finding 15 of increment 6 ("I want the freedom to delete biomes from the graph"). Branch increment-9-deleted-biome-repair, cut from increment-8-same-biome-contact. Gate: the user validates the two NEEDS rows, the class diagram and the file list, and decides what happens to the old saved-world files.
+
+**What changed:**
+- NEEDS.md: two rows drafted (deleted biome reported as a violation; replacement then repair).
+- Class diagram draft: doc/Modelisation/Packages/builder.preview.puml, rendered to deleted_biome_repair.svg and .png.
+
+**Decisions made:**
+- User: a deleted biome's hexes take the biome of a neighbouring region, not ocean: ocean may be forbidden next to every neighbour and would be harder to correct.
+- User: a saved world using a deleted biome is reported invalid; editing the graph implies new or corrected saved worlds.
+- Approach: LayoutValidator returns one DELETED_BIOME violation per unknown biome (with its hex count) and skips the other checks, since they need every biome in the graph. DeletedBiomeReplacement (builder) works per patch (LayoutRegions): the patch takes the biome still in the graph that shares the most edges with it, ties in graph order; patches with only deleted neighbours wait for the next pass; a world with no biome left in the graph fails loudly. WorldBuilder.repair replaces first, so Tier2Search, RepairCommand and the variety chain all accept such a world. GraphEdits gains REMOVE_BIOME (the biome, its pairs, its border entry and requirement alternatives; a requirement left with no alternative is dropped); EditRepairProbe gains deletion trials.
+
+**State of known issues:**
+- Confirmed today: LayoutValidator throws "layout uses X, which is not in the graph", so SavedWorlds.check, and through it the tier2 command, stop on such a world.
+- User (b): a repaired world replaces the file of the saved world it was repaired from, so the folder holds only worlds for the current graph (git keeps the old one).
+
+**Next steps:**
+1. The user validates the NEEDS rows, the diagram and the file list, and decides on the old files.
+2. Build: tests first, then the validator change, the replacement, the edit kind, the probe.
+
 ## 2026-12-20 16:30 — Increment 8 (same-biome contact cost) — Phase: Report
 
 **Status:** validated
