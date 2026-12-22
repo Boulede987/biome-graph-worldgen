@@ -1,0 +1,23 @@
+modLoader = "javafml"
+loaderVersion = "[2,)"
+license = "Apache-2.0"
+
+[[mods]]
+modId = "biomegraphworldgen"
+version = "${file.jarVersion}"
+displayName = "Biome Graph Worldgen"
+description = "Places the Overworld's biomes as a hex map generated from an editable biome graph."
+
+[[dependencies.biomegraphworldgen]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[21.1,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.biomegraphworldgen]]
+    modId = "minecraft"
+    type = "required"
+    versionRange = "[1.21.1,1.22)"
+    ordering = "NONE"
+    side = "BOTH"

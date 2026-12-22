@@ -1,0 +1,130 @@
+// The NeoForge mod: places generated worlds in Minecraft. Bundles core and builder; never the solver,
+// whose OR-Tools natives stay in the editor tooling.
+plugins {
+    id 'net.neoforged.gradle.userdev' version '7.0.145'
+    id 'java'
+}
+
+
+version = mod_version
+group = 'biomegraph'
+base.archivesName = 'biomegraphworldgen'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// NeoGradle puts vanilla's asm 9.5 next to NeoForge's 9.8 on dev runs, and the module loader refuses
+// one module at two versions; one version everywhere.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'org.ow2.asm') {
+            details.useVersion '9.8'
+        }
+    }
+}
+
+// A dev server reads commands from standard input; Gradle's default empty stream stops it at once.
+tasks.withType(JavaExec).configureEach {
+    standardInput = System.in
+}
+
+// Core and builder compile into the mod's own classes: dev runs then load them as part of the one mod,
+// as the game loads the one jar. Separate source sets were not merged into the mod by the dev run.
+sourceSets {
+    main {
+        java {
+            srcDir project(':core').file('src/main/java')
+            srcDir project(':builder').file('src/main/java')
+        }
+    }
+}
+
+runs {
+    server { }
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neoforge_version}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    manifest {
+        attributes(['Implementation-Version': project.version])
+    }
+}
+
+tasks.register('verifyNoSolverInJar') {
+    group = 'verification'
+    description = 'Fails if the mod jar holds solver classes or OR-Tools.'
+    dependsOn jar
+    doLast {
+        def leaked = []
+        zipTree(jar.archiveFile).visit { entry ->
+            def path = entry.relativePath.pathString
+            if (path.startsWith('biomegraph/solver/') || path.startsWith('com/google/ortools/')) {
+                leaked << path
+            }
+        }
+        if (!leaked.isEmpty()) {
+            throw new GradleException('solver code in the mod jar: ' + leaked.take(20))
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'verifyNoSolverInJar'
+}
+
+/*
+ * Deploys to a Prism Launcher instance given as -PdevTestInstance=<instance folder>, so no machine path is
+ * written in the build: the mod jar to its mods folder (replacing earlier copies of this mod and the
+ * retired mineutze-worldgen jar), and the current graph with its saved worlds to the game-folder pack.
+ */
+tasks.register('deployToDevTest') {
+    group = 'distribution'
+    description = 'Copies the mod jar and graphs/biome-graph.json with its saved worlds into a test instance (-PdevTestInstance=<folder>).'
+    dependsOn jar, 'verifyNoSolverInJar'
+    doLast {
+        if (!project.hasProperty('devTestInstance')) {
+            throw new GradleException('deployToDevTest needs -PdevTestInstance=<Prism instance folder>')
+        }
+        def gameFolder = file("${project.property('devTestInstance')}/minecraft")
+        if (!gameFolder.isDirectory()) {
+            throw new GradleException("no game folder at ${gameFolder}")
+        }
+        def modsFolder = new File(gameFolder, 'mods')
+        delete fileTree(modsFolder) { include 'biomegraphworldgen-*.jar', 'mineutze-worldgen-*.jar' }
+        copy {
+            from jar.archiveFile
+            into modsFolder
+        }
+        def graphFile = rootProject.file('graphs/biome-graph.json')
+        def worldsFolder = rootProject.file('graphs/worlds/biome-graph')
+        if (!graphFile.isFile()) {
+            throw new GradleException("no graph at ${graphFile}")
+        }
+        if (fileTree(worldsFolder) { include '*.txt' }.isEmpty()) {
+            throw new GradleException("no saved world (*.txt) in ${worldsFolder}; a graph without a saved world cannot make a world")
+        }
+        // Only the files this task writes are replaced: the folder may hold the user's own files.
+        def packFolder = new File(gameFolder, 'biomegraph')
+        def dataFolder = new File(packFolder, 'data/biomegraphworldgen/biomegraph')
+        delete dataFolder
+        copy {
+            from graphFile
+            into dataFolder
+            rename { 'graph.json' }
+        }
+        copy {
+            from worldsFolder
+            include '*.txt'
+            into new File(dataFolder, 'worlds')
+        }
+        new File(packFolder, 'pack.mcmeta').text = '{"pack": {"pack_format": 48, "description": "Biome graph and saved worlds"}}\n'
+    }
+}
