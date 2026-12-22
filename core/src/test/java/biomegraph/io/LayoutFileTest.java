@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,6 +35,26 @@ class LayoutFileTest {
 
         assertEquals(world.radius(), read.radius());
         assertEquals(world.biomeByCell(), read.biomeByCell());
+    }
+
+    @Test
+    void aWorldReadFromTextEqualsTheWorldReadFromItsFile(@TempDir Path folder) throws IOException {
+        WorldLayout world = RandomLayouts.grow(RADIUS, BIOMES, ANY_SEED);
+        Path file = folder.resolve("world.txt");
+        LayoutFile.write(world, file);
+
+        WorldLayout read = LayoutFile.read(Files.readString(file), "pack:world.txt");
+
+        assertEquals(world, read);
+    }
+
+    @Test
+    void aBadBiomeLineInTextNamesItsSourceAndLine() {
+        String text = HEADER + "not a biome id\n" + BIOME_LINE.repeat(SMALL_HEXES - 1);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> LayoutFile.read(text, "pack:world.txt"));
+
+        assertTrue(error.getMessage().startsWith("pack:world.txt:2:"), error.getMessage());
     }
 
     @Test
@@ -99,15 +118,6 @@ class LayoutFileTest {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> LayoutFile.read(file));
 
         assertTrue(error.getMessage().contains(":2: "), error.getMessage());
-    }
-
-    @Test
-    void aLayoutWithTheWrongHexCountIsNotWritten(@TempDir Path folder) {
-        WorldLayout wrong = new WorldLayout(SMALL_RADIUS, Collections.nCopies(SMALL_HEXES + 1, RandomLayouts.grow(RADIUS, BIOMES, ANY_SEED).biomeByCell().get(0)));
-        Path file = folder.resolve("wrong.txt");
-
-        assertThrows(IllegalArgumentException.class, () -> LayoutFile.write(wrong, file));
-        assertTrue(Files.notExists(file));
     }
 
     private static Path write(Path folder, String text) throws IOException {

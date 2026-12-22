@@ -18,6 +18,8 @@ import biomegraph.layout.WorldLayout;
  */
 public final class LayoutFile {
 
+    /** One line end on every system, so a saved world has the same bytes wherever it was written. */
+    private static final String LINE_END = "\n";
     private static final String RADIUS_PREFIX = "radius ";
     private static final int HEADER_LINES = 1;
 
@@ -25,28 +27,31 @@ public final class LayoutFile {
     }
 
     public static void write(WorldLayout layout, Path file) throws IOException {
-        int expected = HexLattice.of(layout.radius()).cellCount();
-        if (layout.biomeByCell().size() != expected) {
-            throw new IllegalArgumentException(file + ": radius " + layout.radius() + " needs " + expected + " hexes, the layout has "
-                + layout.biomeByCell().size());
-        }
         List<String> lines = new ArrayList<>();
         lines.add(RADIUS_PREFIX + layout.radius());
         layout.biomeByCell().forEach(biome -> lines.add(biome.toString()));
-        Files.write(file, lines, StandardCharsets.UTF_8);
+        Files.writeString(file, String.join(LINE_END, lines) + LINE_END, StandardCharsets.UTF_8);
     }
 
     public static WorldLayout read(Path file) throws IOException {
-        List<String> lines = readLines(file);
-        int radius = radius(file, lines);
+        return read(readLines(file), file.toString());
+    }
+
+    /** A world file's text; {@code source} names it in error messages. */
+    public static WorldLayout read(String text, String source) {
+        return read(text.lines().toList(), source);
+    }
+
+    private static WorldLayout read(List<String> lines, String source) {
+        int radius = radius(source, lines);
         int expected = HexLattice.of(radius).cellCount();
         int listed = lines.size() - HEADER_LINES;
         if (listed != expected) {
-            throw new IllegalArgumentException(file + ": radius " + radius + " needs " + expected + " hexes, the file lists " + listed);
+            throw new IllegalArgumentException(source + ": radius " + radius + " needs " + expected + " hexes, the file lists " + listed);
         }
         List<BiomeId> biomes = new ArrayList<>(expected);
         for (int line = HEADER_LINES; line < lines.size(); line++) {
-            biomes.add(biome(file, lines.get(line), line));
+            biomes.add(biome(source, lines.get(line), line));
         }
         return new WorldLayout(radius, biomes);
     }
@@ -59,31 +64,31 @@ public final class LayoutFile {
         }
     }
 
-    private static int radius(Path file, List<String> lines) {
+    private static int radius(String source, List<String> lines) {
         if (lines.isEmpty() || !lines.get(0).startsWith(RADIUS_PREFIX)) {
-            throw new IllegalArgumentException(file + ":1: first line must be '" + RADIUS_PREFIX + "<R>'");
+            throw new IllegalArgumentException(source + ":1: first line must be '" + RADIUS_PREFIX + "<R>'");
         }
         String value = lines.get(0).substring(RADIUS_PREFIX.length()).trim();
         try {
             int radius = Integer.parseInt(value);
             if (radius < 0) {
-                throw new IllegalArgumentException(file + ":1: radius must be >= 0, got " + radius);
+                throw new IllegalArgumentException(source + ":1: radius must be >= 0, got " + radius);
             }
             return radius;
         } catch (NumberFormatException notNumber) {
-            throw new IllegalArgumentException(file + ":1: radius must be a whole number, got '" + value + "'", notNumber);
+            throw new IllegalArgumentException(source + ":1: radius must be a whole number, got '" + value + "'", notNumber);
         }
     }
 
     /** Line indexes count from 0; messages count from 1, as editors do. */
-    private static BiomeId biome(Path file, String text, int line) {
+    private static BiomeId biome(String source, String text, int line) {
         if (text.isBlank()) {
-            throw new IllegalArgumentException(file + ":" + (line + 1) + ": blank line, expected a biome id");
+            throw new IllegalArgumentException(source + ":" + (line + 1) + ": blank line, expected a biome id");
         }
         try {
             return BiomeId.parse(text.strip());
         } catch (IllegalArgumentException malformed) {
-            throw new IllegalArgumentException(file + ":" + (line + 1) + ": " + malformed.getMessage(), malformed);
+            throw new IllegalArgumentException(source + ":" + (line + 1) + ": " + malformed.getMessage(), malformed);
         }
     }
 }

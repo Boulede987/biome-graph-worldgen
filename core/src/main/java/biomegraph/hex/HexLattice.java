@@ -92,7 +92,17 @@ public final class HexLattice {
     }
 
     private static int steps(int columnOffset, int rowOffset) {
+        return (int) steps((double) columnOffset, rowOffset);
+    }
+
+    /** Fewest neighbour steps from the centre to an axial offset, fractional offsets included. */
+    static double steps(double columnOffset, double rowOffset) {
         return Math.max(Math.abs(columnOffset), Math.max(Math.abs(rowOffset), Math.abs(columnOffset + rowOffset)));
+    }
+
+    /** Cells of a hexagon of this radius, without building it. */
+    public static int cellCount(int radius) {
+        return 3 * radius * (radius + 1) + 1;
     }
 
     /** Sides of the cell facing the outside border: 3 at corners, 2 on the rim, 0 inside. */
