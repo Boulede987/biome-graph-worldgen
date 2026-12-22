@@ -17,6 +17,7 @@ public final class TinyGraphs {
     private final List<BiomeNode> biomes = new ArrayList<>();
     private final List<AllowedPair> pairs = new ArrayList<>();
     private final TreeSet<BiomeId> border = new TreeSet<>();
+    private final TreeSet<BiomeId> spawn = new TreeSet<>();
 
     public TinyGraphs biome(BiomeId id, int minBlocks, int maxBlocks) {
         return biome(id, minBlocks, maxBlocks, LOOSE);
@@ -37,7 +38,12 @@ public final class TinyGraphs {
         return this;
     }
 
+    public TinyGraphs spawn(BiomeId... spawnBiomes) {
+        spawn.addAll(List.of(spawnBiomes));
+        return this;
+    }
+
     public BiomeGraph graph() {
-        return new BiomeGraph(biomes, pairs, border);
+        return new BiomeGraph(biomes, pairs, border, spawn);
     }
 }

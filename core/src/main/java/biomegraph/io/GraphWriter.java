@@ -18,6 +18,7 @@ import static biomegraph.io.GraphSchema.PROFILE;
 import static biomegraph.io.GraphSchema.REQUIREMENTS;
 import static biomegraph.io.GraphSchema.SCHEMA_VERSION;
 import static biomegraph.io.GraphSchema.SHAPE;
+import static biomegraph.io.GraphSchema.SPAWN;
 import static biomegraph.io.GraphSchema.VERSION;
 import static biomegraph.io.GraphSchema.WIDTH_BLOCKS;
 
@@ -52,15 +53,18 @@ public final class GraphWriter {
     public static String write(BiomeGraph graph) {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put(SCHEMA_VERSION, VERSION);
-        root.put(BIOMES, graph.biomes().stream().map(GraphWriter::biome).toList());
+        root.put(BIOMES, graph.biomes().stream().map(node -> biome(node, graph.spawnBiomes().contains(node.id()))).toList());
         root.put(ALLOWED_PAIRS, graph.allowedPairs().stream().map(GraphWriter::pair).toList());
         root.put(BORDER, Map.of(ALLOWED_NEIGHBOURS, names(graph.borderNeighbours())));
         return MinimalJson.write(root);
     }
 
-    private static Map<String, Object> biome(BiomeNode node) {
+    private static Map<String, Object> biome(BiomeNode node, boolean spawn) {
         Map<String, Object> biome = new LinkedHashMap<>();
         biome.put(ID, node.id().toString());
+        if (spawn) {
+            biome.put(SPAWN, true);
+        }
         Map<String, Object> width = new LinkedHashMap<>();
         width.put(MIN, node.width().minBlocks());
         width.put(MAX, node.width().maxBlocks());

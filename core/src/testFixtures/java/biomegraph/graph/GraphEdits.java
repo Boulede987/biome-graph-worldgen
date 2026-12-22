@@ -75,7 +75,7 @@ public final class GraphEdits {
         AllowedPair forbidden = pick(used, random);
         List<AllowedPair> pairs = graph.allowedPairs().stream()
             .filter(pair -> !(pair.first().equals(forbidden.first()) && pair.second().equals(forbidden.second()))).toList();
-        return new BiomeGraph(graph.biomes(), pairs, graph.borderNeighbours());
+        return new BiomeGraph(graph.biomes(), pairs, graph.borderNeighbours(), graph.spawnBiomes());
     }
 
     private static boolean allowed(BiomeGraph graph, AllowedPair pair) {
@@ -129,7 +129,7 @@ public final class GraphEdits {
         if (border.contains(model.id())) {
             border.add(id);
         }
-        return new BiomeGraph(nodes, pairs, border);
+        return new BiomeGraph(nodes, pairs, border, graph.spawnBiomes());
     }
 
     /** A biome the world uses leaves the graph with its pairs and border entry; requirements lose it as an alternative, and drop when none is left. */
@@ -143,7 +143,9 @@ public final class GraphEdits {
         List<AllowedPair> pairs = graph.allowedPairs().stream().filter(pair -> !pair.first().equals(removed) && !pair.second().equals(removed)).toList();
         TreeSet<BiomeId> border = new TreeSet<>(graph.borderNeighbours());
         border.remove(removed);
-        return new BiomeGraph(nodes, pairs, border);
+        TreeSet<BiomeId> spawn = new TreeSet<>(graph.spawnBiomes());
+        spawn.remove(removed);
+        return new BiomeGraph(nodes, pairs, border, spawn);
     }
 
     private static BiomeNode withoutAlternative(BiomeNode node, BiomeId removed) {
@@ -169,7 +171,7 @@ public final class GraphEdits {
             throw new IllegalArgumentException("the graph holds no " + replacement.id() + " to replace");
         }
         List<BiomeNode> nodes = graph.biomes().stream().map(node -> node.id().equals(replacement.id()) ? replacement : node).toList();
-        return new BiomeGraph(nodes, graph.allowedPairs(), graph.borderNeighbours());
+        return new BiomeGraph(nodes, graph.allowedPairs(), graph.borderNeighbours(), graph.spawnBiomes());
     }
 
     private static <T> T pick(List<T> items, SplittableRandom random) {

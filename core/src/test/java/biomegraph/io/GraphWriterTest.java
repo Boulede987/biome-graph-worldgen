@@ -37,7 +37,8 @@ class GraphWriterTest {
                 new AllowedPair(WARM_OCEAN, BEACH, OptionalInt.empty()),
                 new AllowedPair(OCEAN, WARM_OCEAN, OptionalInt.of(16))
             ),
-            new TreeSet<>(List.of(OCEAN, WARM_OCEAN))
+            new TreeSet<>(List.of(OCEAN, WARM_OCEAN)),
+            new TreeSet<>(List.of(BEACH))
         );
 
         String written = GraphWriter.write(graph);

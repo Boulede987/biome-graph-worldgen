@@ -12,16 +12,18 @@ final class GraphIntegrity {
     private static final String PAIRS_FIELD = "allowedPairs";
     private static final String REQUIREMENTS_FIELD = "requirements";
     private static final String BORDER_FIELD = "border";
+    private static final String SPAWN_FIELD = "spawn";
 
     private GraphIntegrity() {
     }
 
-    static void check(List<BiomeNode> biomes, List<AllowedPair> allowedPairs, SortedSet<BiomeId> borderNeighbours) {
+    static void check(List<BiomeNode> biomes, List<AllowedPair> allowedPairs, SortedSet<BiomeId> borderNeighbours, SortedSet<BiomeId> spawnBiomes) {
         Set<BiomeId> known = knownBiomes(biomes);
         allowedPairs.forEach(pair -> checkPairNames(pair, known));
         checkNoDuplicatePair(allowedPairs);
         biomes.forEach(biome -> checkRequirementNames(biome, known));
         borderNeighbours.forEach(neighbour -> checkBorderNeighbour(neighbour, known));
+        spawnBiomes.forEach(spawn -> requireKnown(spawn, known, SPAWN_FIELD));
     }
 
     private static Set<BiomeId> knownBiomes(List<BiomeNode> biomes) {

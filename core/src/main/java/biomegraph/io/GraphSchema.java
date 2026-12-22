@@ -19,7 +19,8 @@ final class GraphSchema {
     static final String MAX_WIDTH_BLOCKS = "maxWidthBlocks";
     static final String SHAPE = "shape";
     static final String REQUIREMENTS = "requirements";
-    static final Set<String> BIOME_KEYS = Set.of(ID, WIDTH_BLOCKS, MAX_WIDTH_BLOCKS, SHAPE, REQUIREMENTS);
+    static final String SPAWN = "spawn";
+    static final Set<String> BIOME_KEYS = Set.of(ID, WIDTH_BLOCKS, MAX_WIDTH_BLOCKS, SHAPE, REQUIREMENTS, SPAWN);
 
     static final String MIN = "min";
     static final String MAX = "max";

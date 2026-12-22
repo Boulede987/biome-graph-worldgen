@@ -239,6 +239,7 @@
     },
     {
       "id": "minecraft:plains",
+      "spawn": true,
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
     },

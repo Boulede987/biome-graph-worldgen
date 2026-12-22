@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,8 @@ class GraphReaderTest {
     private static final BiomeId LUKEWARM_OCEAN = BiomeId.parse("minecraft:lukewarm_ocean");
     private static final BiomeId BEACH = BiomeId.parse("minecraft:beach");
 
+    private static final String BEACH_START = "{\"id\": \"minecraft:beach\", ";
+    private static final String OCEAN_START = "{\"id\": \"minecraft:ocean\", ";
     private static final String VALID = """
         {
           "schemaVersion": 1,
@@ -62,6 +65,25 @@ class GraphReaderTest {
             () -> assertEquals(Set.of(OCEAN, LUKEWARM_OCEAN), graph.allowedNeighbours(BiomeGraph.BORDER)),
             () -> assertEquals(OptionalInt.of(10), graph.allowedPairs().stream().filter(pair -> pair.second().equals(OCEAN) && pair.first().equals(BEACH)).findFirst().orElseThrow().blendWidthBlocks())
         );
+    }
+
+    @Test
+    void biomesMarkedSpawnAreTheSpawnBiomes() {
+        String json = withField(withField(VALID, BEACH_START, "\"spawn\": true, "), OCEAN_START, "\"spawn\": false, ");
+
+        BiomeGraph graph = GraphReader.read(json);
+
+        assertEquals(new TreeSet<>(List.of(BEACH)), graph.spawnBiomes());
+    }
+
+    @Test
+    void aGraphWithoutSpawnFlagsHasNoSpawnBiome() {
+        assertEquals(new TreeSet<>(), GraphReader.read(VALID).spawnBiomes());
+    }
+
+    @Test
+    void rejectsASpawnFlagThatIsNotABoolean() {
+        assertRejected(withField(VALID, BEACH_START, "\"spawn\": \"yes\", "), "minecraft:beach", "spawn");
     }
 
     @Test
@@ -139,6 +161,12 @@ class GraphReaderTest {
     @Test
     void rejectsAnUnsupportedSchemaVersion() {
         assertRejected(VALID.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"), "graph", "schemaVersion");
+    }
+
+    /** Fails when the anchor is missing, so a changed fixture cannot turn a test into a no-op. */
+    private static String withField(String json, String biomeStart, String field) {
+        assertTrue(json.contains(biomeStart), "fixture lacks " + biomeStart);
+        return json.replace(biomeStart, biomeStart + field);
     }
 
     private static void assertRejected(String json, String expectedSubject, String expectedField) {

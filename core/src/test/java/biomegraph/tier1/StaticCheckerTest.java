@@ -9,10 +9,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
+import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
 
 import biomegraph.graph.BiomeGraph;
+import biomegraph.graph.BiomeId;
 import biomegraph.graph.CompactShape;
 import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
@@ -22,6 +25,7 @@ class StaticCheckerTest {
 
     private static final Path LEGACY_GRAPH = Path.of("src/test/resources/legacy/biome-graph.json");
     private static final Path MOD_GRAPH = Path.of("../graphs/biome-graph.json");
+    private static final BiomeId PLAINS = BiomeId.parse("minecraft:plains");
 
     @Test
     void currentModpackGraphPassesWithTheExpectedRadii() throws Exception {
@@ -36,10 +40,11 @@ class StaticCheckerTest {
     }
 
     @Test
-    void committedGraphFileIsTheImportOfTheLegacyGraph() throws Exception {
+    void committedGraphFileIsTheLegacyImportWithPlainsAsSpawn() throws Exception {
         BiomeGraph imported = LegacyGraphImporter.importFile(LEGACY_GRAPH);
+        BiomeGraph withSpawn = new BiomeGraph(imported.biomes(), imported.allowedPairs(), imported.borderNeighbours(), new TreeSet<>(Set.of(PLAINS)));
 
-        assertEquals(GraphWriter.write(imported), Files.readString(MOD_GRAPH));
+        assertEquals(GraphWriter.write(withSpawn), Files.readString(MOD_GRAPH));
     }
 
     @Test

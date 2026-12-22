@@ -10,7 +10,8 @@ import java.util.TreeSet;
 
 /**
  * The biome constraint graph. {@link #BORDER} is the built-in endless ocean outside the map: it has
- * no node, and the biomes allowed beside it are {@code borderNeighbours}.
+ * no node, and the biomes allowed beside it are {@code borderNeighbours}. A player may spawn in the
+ * {@code spawnBiomes}; a graph without any is valid for editing, but the mod cannot place a player.
  */
 public final class BiomeGraph {
 
@@ -19,14 +20,20 @@ public final class BiomeGraph {
     private final List<BiomeNode> biomes;
     private final List<AllowedPair> allowedPairs;
     private final SortedSet<BiomeId> borderNeighbours;
+    private final SortedSet<BiomeId> spawnBiomes;
     private final Map<BiomeId, BiomeNode> nodesById;
     private final Map<BiomeId, SortedSet<BiomeId>> neighbourIndex;
 
     public BiomeGraph(List<BiomeNode> biomes, List<AllowedPair> allowedPairs, SortedSet<BiomeId> borderNeighbours) {
+        this(biomes, allowedPairs, borderNeighbours, Collections.emptySortedSet());
+    }
+
+    public BiomeGraph(List<BiomeNode> biomes, List<AllowedPair> allowedPairs, SortedSet<BiomeId> borderNeighbours, SortedSet<BiomeId> spawnBiomes) {
         this.biomes = biomes.stream().sorted((left, right) -> left.id().compareTo(right.id())).toList();
         this.allowedPairs = allowedPairs.stream().sorted().toList();
         this.borderNeighbours = Collections.unmodifiableSortedSet(new TreeSet<>(borderNeighbours));
-        GraphIntegrity.check(this.biomes, this.allowedPairs, this.borderNeighbours);
+        this.spawnBiomes = Collections.unmodifiableSortedSet(new TreeSet<>(spawnBiomes));
+        GraphIntegrity.check(this.biomes, this.allowedPairs, this.borderNeighbours, this.spawnBiomes);
         this.nodesById = indexNodes(this.biomes);
         this.neighbourIndex = indexNeighbours(this.allowedPairs, this.borderNeighbours);
     }
@@ -41,6 +48,10 @@ public final class BiomeGraph {
 
     public SortedSet<BiomeId> borderNeighbours() {
         return borderNeighbours;
+    }
+
+    public SortedSet<BiomeId> spawnBiomes() {
+        return spawnBiomes;
     }
 
     public BiomeNode node(BiomeId id) {
@@ -80,16 +91,17 @@ public final class BiomeGraph {
         return other instanceof BiomeGraph graph
             && biomes.equals(graph.biomes)
             && allowedPairs.equals(graph.allowedPairs)
-            && borderNeighbours.equals(graph.borderNeighbours);
+            && borderNeighbours.equals(graph.borderNeighbours)
+            && spawnBiomes.equals(graph.spawnBiomes);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(biomes, allowedPairs, borderNeighbours);
+        return Objects.hash(biomes, allowedPairs, borderNeighbours, spawnBiomes);
     }
 
     @Override
     public String toString() {
-        return "BiomeGraph[" + biomes.size() + " biomes, " + allowedPairs.size() + " allowed pairs, border " + borderNeighbours + "]";
+        return "BiomeGraph[" + biomes.size() + " biomes, " + allowedPairs.size() + " allowed pairs, border " + borderNeighbours + ", spawn " + spawnBiomes + "]";
     }
 }

@@ -25,6 +25,7 @@ import static biomegraph.io.GraphSchema.REQUIREMENTS;
 import static biomegraph.io.GraphSchema.ROOT_KEYS;
 import static biomegraph.io.GraphSchema.SCHEMA_VERSION;
 import static biomegraph.io.GraphSchema.SHAPE;
+import static biomegraph.io.GraphSchema.SPAWN;
 import static biomegraph.io.GraphSchema.VERSION;
 import static biomegraph.io.GraphSchema.WIDTH_BLOCKS;
 import static biomegraph.io.GraphSchema.WIDTH_KEYS;
@@ -64,10 +65,11 @@ public final class GraphReader {
         JsonFields graph = JsonFields.of(GRAPH_SUBJECT, "root", parse(json), ROOT_KEYS);
         checkVersion(graph);
         List<BiomeNode> biomes = graph.list(BIOMES).stream().map(GraphReader::readBiome).toList();
+        TreeSet<BiomeId> spawnBiomes = spawnBiomes(graph.list(BIOMES), biomes);
         List<AllowedPair> pairs = graph.list(ALLOWED_PAIRS).stream().map(GraphReader::readPair).toList();
         JsonFields border = graph.object(BORDER, BORDER_KEYS);
         TreeSet<BiomeId> borderNeighbours = new TreeSet<>(readIds(border, BORDER, border.list(ALLOWED_NEIGHBOURS)));
-        return graph.build(BIOMES, () -> new BiomeGraph(biomes, pairs, borderNeighbours));
+        return graph.build(BIOMES, () -> new BiomeGraph(biomes, pairs, borderNeighbours, spawnBiomes));
     }
 
     private static Object parse(String json) {
@@ -96,6 +98,26 @@ public final class GraphReader {
             .map(list -> list.stream().map(alternatives -> readRequirement(biome, alternatives)).toList())
             .orElse(List.of());
         return biome.build(MAX_WIDTH_BLOCKS, () -> new BiomeNode(id, range, biome.optionalInteger(MAX_WIDTH_BLOCKS), shape, requirements));
+    }
+
+    /** Called once every biome was read, so ids and keys are already checked. */
+    /** The biomes flagged as spawn; {@code biomes} holds each JSON biome already read, at the same index. */
+    private static TreeSet<BiomeId> spawnBiomes(List<?> biomeJson, List<BiomeNode> biomes) {
+        TreeSet<BiomeId> spawn = new TreeSet<>();
+        for (int index = 0; index < biomes.size(); index++) {
+            addIfSpawn(spawn, biomeJson.get(index), biomes.get(index).id());
+        }
+        return spawn;
+    }
+
+    private static void addIfSpawn(TreeSet<BiomeId> spawn, Object biomeJson, BiomeId id) {
+        if (isSpawn(biomeJson)) {
+            spawn.add(id);
+        }
+    }
+
+    private static boolean isSpawn(Object biome) {
+        return JsonFields.of(idOf(biome), BIOMES, biome, BIOME_KEYS).optionalBoolean(SPAWN, false);
     }
 
     private static String idOf(Object biome) {

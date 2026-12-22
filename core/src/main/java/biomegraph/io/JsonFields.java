@@ -80,6 +80,16 @@ final class JsonFields {
         return has(field) ? OptionalInt.of(integer(field)) : OptionalInt.empty();
     }
 
+    boolean optionalBoolean(String field, boolean absent) {
+        if (!has(field)) {
+            return absent;
+        }
+        if (!(value(field) instanceof Boolean flag)) {
+            throw failure(field, "must be true or false");
+        }
+        return flag;
+    }
+
     List<?> list(String field) {
         if (!(value(field) instanceof List<?> list)) {
             throw failure(field, "must be a JSON array");
