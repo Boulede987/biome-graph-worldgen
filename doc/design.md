@@ -1,6 +1,6 @@
 # Biome Graph World Generation — Design
 
-As of 2026-12-01. Tier 1, the Tier 2 builder (several regions per biome) and the Tier 2 conflict search are implemented; Tier 3 and the Minecraft integration are not.
+As of 2026-12-20. Tier 1, the Tier 2 builder (several regions per biome), the Tier 2 conflict search, the per-seed generator and a first Minecraft integration (placeholder terrain) are implemented; Tier 3, border jitter and terrain shaping are not.
 
 > **For a Claude instance picking this up:** this is the agreed design for a seeded hex-world generator driven by an editable biome constraint graph. All decisions in "Decisions" and "Shape constraints" were confirmed by the user. Remaining choices are listed under "Open questions". The user wants no coding until they ask for it.
 
@@ -434,6 +434,21 @@ worlds; a library-growth command is planned for a later increment.
 - Move budgets, never wall-clock time, inside the builder and the variety chain.
 - No outside stop inside a variety step's repair: a repair cut short would change the world a seed gives. An interrupt stops the chain between steps, with an error.
 - Golden tests: a few fixed seeds with their world hashes checked in. A changed hash is either a regression or an intended change. Determinism is tested across separate JVMs, since hash order can change per run.
+
+## Minecraft integration (placeholder terrain, 2026-12-20)
+
+The `mod` module (NeoForge, Minecraft 1.21.1) turns the generator's layout into a playable Overworld. The terrain is a placeholder that shows the layout; shaping comes later.
+
+- **When the map is made.** At `ServerAboutToStartEvent`, before any level exists: Minecraft asks the biome source for its biome list while it creates the levels. The generator runs from the player seed at every server start (about 40 s on the current graph); no layout is cached, as vanilla regenerates its noise. The single-player world screens validate the chunk generator before any server exists; `PlaceholderChunkGenerator.validate` does nothing (no feature is placed), so the biome list is read only once the map exists.
+- **Which worlds.** The mod's `data/minecraft/dimension/overworld.json` names the graph biome source and the placeholder generator. A world whose overworld uses another generator gets no map, needs no graph and no fingerprint.
+- **Where the graph comes from.** Datapacks, never the jar, so each user or modpack brings its own graph: `data/biomegraphworldgen/biomegraph/graph.json` and saved worlds under `data/biomegraphworldgen/biomegraph/worlds/*.txt`. The mod adds `<game folder>/biomegraph/` (with its own `pack.mcmeta`) as a pack on for every world, at the bottom, so a world's own datapack overrides it. Saved worlds are taken in resource-name order (`GraphBundle`), as the generator picks its start world by index. Saved worlds that break the graph are skipped and named in the log (`UsableSavedWorlds`). No graph stops loading with a message saying where to put one.
+- **Fingerprint.** SHA-256 of the graph and saved-world texts in that order, line endings made uniform (`GraphFingerprint`), stored in the world folder at creation (`FingerprintFile`, written atomically). A different fingerprint at load stops loading: the map is regenerated every time, so a changed graph would give chunks that no longer match.
+- **Blocks to hexes.** `HexBlockMapping`: pointy-top hexes 100 blocks wide, the centre hex on block (0, 0). Each column takes the hex at the centre of its 4-block quart, for biomes and blocks alike. Beyond the map edge, a block takes the rim hex where its line to the centre crosses the rim; the rim is border ocean, so the world ends in endless ocean.
+- **Biomes.** Every graph biome must be registered by a loaded mod or datapack; checked at server start.
+- **Spawn.** Biomes marked `"spawn": true` in the graph file may hold the spawn (plains in the current graph); an ocean spawn biome is refused. The spawn is the centre of the spawn-biome hex nearest the map centre, first in row order on ties (`SpawnHex`), on top of the ground.
+- **Placeholder terrain.** Flat: bedrock, stone, then one block per graph biome at y 63 (`PlaceholderBlocks`, graph order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
+- **Build.** NeoGradle userdev; core and builder sources compile into the mod (dev runs then load one mod, as the jar does); the solver is never bundled (`verifyNoSolverInJar`). `deployToDevTest -PdevTestInstance=<instance folder>` copies the jar and the graph pack into a test instance, replacing the retired `mineutze-worldgen` jar.
+- **Known limits.** Hex borders are perfect hexagons until border jitter is added (next increment). Every load costs the generator's time.
 
 ## Editor feedback and "not broken"
 
