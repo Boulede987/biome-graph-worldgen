@@ -1,3 +1,125 @@
+## 2026-12-22 10:00 — Increment 10 (the mod in Minecraft, placeholder terrain) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the review fixes and asked to go ahead. Committed on branch increment-10-minecraft-mod; merged into main as the user decided (no push). Increment 10 closed.
+
+**What changed:**
+- Commits: 26019c0 feat(core): mark spawn biomes in the graph; 2b59694 refactor(core): check a world's hex count when it is built; 8d90f1e feat(core): map block columns to hexes; 9688ff5 feat(core): choose the spawn hex; 076b24a feat(core): fingerprint a graph and its saved worlds; 115c7b5 feat(core): pick the saved worlds a game can start from; b585375 feat(core): assign a placeholder block per biome; 94317db build(mod): add the NeoForge mod module; 00b1cd5 feat(mod): place the generated world in Minecraft; ddeb393 docs(worldgen): describe the Minecraft integration; 248fc73 docs(worldgen): regenerate class diagrams for the mod.
+- Diagrams regenerated with the mod sources (new mod and terrain packages); mod.preview.puml, mod_preview.svg and mod_preview.png deleted.
+- NEEDS: the seven mod rows are met.
+
+**Decisions made:**
+- User: increment 10 is merged into main (increments 2 to 10 arrive with it); no push.
+- User: next increment is border jitter (increment 11), with the old mod's needs: strong bends that hide the hexagons entirely, sizes not changed enough to break a rule.
+
+**State of known issues:**
+- Hex borders are perfect hexagons until increment 11.
+- Every world load costs the generator's time, about 40 s on the current graph.
+- The mod's overworld file replaces the overworld for every world preset, superflat included; only a world datapack replacing the overworld opts a world out.
+
+**Next steps:**
+1. Increment 11 Spec: border jitter, starting from the old mod's DivergenceFreeWarp (flow mode, no folding).
+
+## 2026-12-20 20:00 — Increment 10 (the mod in Minecraft, placeholder terrain) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/mod.preview.puml, doc/Modelisation/Packages/mod_preview.svg, doc/Modelisation/Packages/mod_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Build in DEV_TEST (same seed gives the same world, different seeds differ, endless ocean beyond the edge). Three reviews ran (mod classes; core changes and tests; architecture and build). The user agreed to fix findings 1 to 20. Fixed, tested, re-checked on the dev server, redeployed. Gate: the user checks the fixes before Commit.
+
+**What changed:**
+- Worlds whose overworld uses another generator get no map, no graph read, no fingerprint (WorldStart.prepare) (finding 1).
+- deployToDevTest replaces only the graph pack's data folder and pack file, and fails when the graph or every saved world is missing (2).
+- GraphFingerprint makes line endings uniform; pinned value test; LayoutFile writes LF on every system (3).
+- An ocean spawn biome is refused at server start (4); every graph biome is resolved against the biome registry at server start (5).
+- One owner of the quart-centre point (ActiveWorld) for biomes, blocks and F3 (6).
+- FingerprintFile writes atomically and refuses an empty or garbled file (7).
+- Core: UsableSavedWorlds (rejected worlds named with their first broken rule) (8); GraphBundle (worlds in name order, fingerprint input) (9); HexBlockMapping.standard with the 100-block width and PlaceholderBlocks (block per biome by graph order) (11); HexLattice.steps shared (12); WorldLayout checks its hex count (15).
+- Mod: WorldStart holds start-up (resources, fingerprint, biome checks, generation, log); ActiveWorld keeps the map and lookups (10). GraphBiomeSource takes its holders from ActiveWorld (unit codec). PlaceholderChunkGenerator.getBaseHeight uses the column rule directly, no array (18).
+- Tests: HexBlockMappingTest samples the whole map and its surroundings, checks the rim beyond the map, uses sqrt(3)/2, rejects widths below 2 and checks the smallest width (13); LayoutFileTest checks a bad biome line (14); new failure-path tests for fingerprint files, layout length, GraphReader fixtures that fail on a missing anchor (15); new GraphBundleTest, UsableSavedWorldsTest, PlaceholderBlocksTest, WorldLayoutTest.
+- Style: blockX/blockZ names, extracted loop bodies, WHY comment for the missing structures, equals on the dimension key, centre computed once in SpawnHex, spawn ids parsed once in GraphReader, source parameter names in LayoutFile, unused minecraft_version removed (16, 17, 19).
+- doc/design.md: Minecraft integration section and status line (20); it names the fingerprint as SHA-256.
+- 466 tests pass.
+
+**Decisions made:**
+- User: border jitter is increment 11, after increment 10 closes; same needs as the old mod: strong bends that hide the hexagons entirely, without changing sizes enough to break a rule.
+- User: increment 10 is merged into main when it closes (main is at increment 1, so increments 2 to 10 arrive with it); no push.
+- The writer's hex-count check in LayoutFile was removed: WorldLayout now refuses a wrong count when built, so the check could not fire.
+
+**State of known issues:**
+- The stronger HexBlockMappingTest found a mapping bug: a block inside a rim hex, near its outer side, was pulled into a neighbouring rim hex. Fixed: a block is rounded to its hex first, and only a block beyond the map is pulled toward the centre. Only rim hexes (border ocean) change.
+- Dev server, fresh world, seed 1: hash 63ba4981… as before, 39.2 s, spawn (150, 64, -87), plains 0 blocks away. A superflat world still gets the mod's map: the mod's overworld file replaces the overworld for every preset. A world datapack replacing the overworld with vanilla noise is skipped (no map, no fingerprint, started in 8.5 s).
+- Fingerprints of the user's DEV_TEST worlds are unchanged: the graph and saved-world files have no CR.
+- Redeployed to DEV_TEST.
+
+**Next steps:**
+1. The user checks the fixes.
+2. Commit: regenerate diagrams (mod sources included), delete the preview files.
+3. Report, then merge into main.
+
+## 2026-12-20 19:00 — Increment 10 (the mod in Minecraft, placeholder terrain) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/mod.preview.puml, doc/Modelisation/Packages/mod_preview.svg, doc/Modelisation/Packages/mod_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** Build done on a dev server; the mod is deployed to DEV_TEST. Gate: the user creates a world in DEV_TEST and checks spawn, blocks, map and F3.
+
+**What changed:**
+- core: spawn biomes in BiomeGraph, GraphReader, GraphWriter and GraphIntegrity; HexBlockMapping and BlockColumn; SpawnHex; GraphFingerprint; FingerprintFile; LayoutFile reads from text. Plains marked `"spawn": true` in the committed graph.
+- mod: BiomeGraphMod, GraphFolderPack, GraphResources, ActiveWorld, GraphBiomeSource, PlaceholderChunkGenerator, PlaceholderPalette, SpawnPlacer; overworld dimension file naming the graph biome source and placeholder generator.
+- Build: `mod` module on NeoGradle userdev; core and builder sources compile into the mod (dev runs then load them as one mod, as the jar does); `verifyNoSolverInJar`; `deployToDevTest -PdevTestInstance=<instance folder>`. `runs/` ignored.
+- 452 tests pass.
+
+**Decisions made:**
+- Deviation from the diagram: the fingerprint check is FingerprintFile in core, not FingerprintCheck in mod, so plain JUnit tests it.
+- Minecraft's world screens ask the generator to validate before the server exists, which reads the biome list; PlaceholderChunkGenerator.validate does nothing (it places no feature), so the biome list is read only once ActiveWorld is generated at ServerAboutToStart. Proven on the dedicated server; the single-player screens are only proven by the DEV_TEST run.
+- Saved worlds that break the graph are skipped with a warning, not used.
+- The game-folder pack is added at the bottom, so a world's own datapack overrides it.
+
+**State of known issues:**
+- Single-player world creation (client screens) is untested until the DEV_TEST run.
+- Every world load takes about 40 s on the current graph.
+
+**Next steps:**
+1. In DEV_TEST: create a new world, check spawn in plains, distinct blocks per biome, the map mod, F3 biome names, then quit and reopen the world (about 40 s).
+2. Then Review.
+
+## 2026-12-20 23:59 — Increment 10 (the mod in Minecraft, placeholder terrain) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/mod.preview.puml, doc/Modelisation/Packages/mod_preview.svg, doc/Modelisation/Packages/mod_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user chose the next increment: test world generation in the DEV_TEST instance. Choices settled in discussion; NEEDS rows drafted (7, replacing the single "mod places the world" row); class diagram drafted. Gate: the user validates the rows and the diagram.
+
+**What changed:**
+- NEEDS: seven rows for the mod (generation at server start, block-to-hex mapping and edge rule, placeholder terrain, graph from datapacks, fingerprint check, spawn biomes, DEV_TEST deploy).
+- Diagram draft: new `mod` module (BiomeGraphMod, GraphFolderPack, GraphResources, ActiveWorld, FingerprintCheck, GraphBiomeSource, PlaceholderChunkGenerator, PlaceholderPalette, SpawnPlacer); core gains HexBlockMapping, SpawnHex, GraphFingerprint, spawn biomes in BiomeGraph / GraphReader / GraphWriter, LayoutFile reading from text.
+
+**Decisions made:**
+- User: the generator (a saved world varied by the player seed) makes the world in game; regenerated at every load, no cached layout, as vanilla does.
+- User: the old mineutze-worldgen jar leaves DEV_TEST.
+- User: beyond the map edge, the rim hex on the line toward the centre is repeated, so no contact the graph forbids appears.
+- User: placeholder terrain with a distinct block per biome; terrain shaping later, own shaping if vanilla or other mods' terrain cannot be used.
+- User: the graph and saved worlds are not in the jar; they come from datapacks, including a game-folder pack on for every world, so each mod user can use their own graph.
+- User: a short fingerprint of the graph and saved worlds is stored with the world; a mismatch at load stops loading.
+- User: biomes can be marked as allowed spawn biomes (plains in the current graph); spawn in the allowed hex nearest the centre.
+- User: no core limit in the game; the generator runs on one thread per world anyway, so a seed gives the same world on every machine.
+- Proposed, to confirm: the spawn flag is written per biome in the graph file (`"spawn": true`) and held as a graph-level set, like border neighbours; generation runs at ServerAboutToStart, because Minecraft asks the biome source for its biomes while it creates the levels, before LevelEvent.Load; the build setup reuses the old mod's NeoGradle setup and its known fixes (asm version, bundled modules as one mod source); core and builder are bundled into the jar, solver (OR-Tools) is not.
+
+**State of known issues:**
+- Technical risk: whether the biome source can wait for the graph until ServerAboutToStart without Minecraft reading its biome list earlier; checked first in Build with a probe in DEV_TEST.
+- World load takes 35 to 43 s every time on the current graph (the generator's measured time), within the 60 s target.
+
+**Next steps:**
+1. The user validates the NEEDS rows and the diagram.
+2. Build test first: core pieces with tests, then the mod module, then the deploy task and a DEV_TEST run.
+
 ## 2026-12-20 23:45 — Increment 9 (repair after a biome is deleted) — Phase: Report
 
 **Status:** validated
