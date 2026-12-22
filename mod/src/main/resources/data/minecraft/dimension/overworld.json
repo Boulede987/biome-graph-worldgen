@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "biomegraphworldgen:placeholder",
+    "biome_source": {
+      "type": "biomegraphworldgen:graph"
+    }
+  }
+}
