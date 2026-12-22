@@ -1,0 +1,13 @@
+namespace biomegraph.mod {
+class PlaceholderPalette {
+  - styles : Map<BiomeId, ColumnStyle>
+  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
+  - {static} blockState(String) : BlockState
+}
+class ColumnStyle <<record>> {
+  + surface : BlockState
+  + ocean : boolean
+}
+}
+
+biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle

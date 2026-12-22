@@ -1,0 +1,6 @@
+namespace biomegraph.hex {
+class BlockColumn <<record>> {
+  + blockX : int
+  + blockZ : int
+}
+}

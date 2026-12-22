@@ -38,7 +38,11 @@ package "biomegraph.io" as biomegraph_io [[io.svg]] {
 }
 package "biomegraph.layout" as biomegraph_layout [[layout.svg]] {
 }
+package "biomegraph.mod" as biomegraph_mod [[mod.svg]] {
+}
 package "biomegraph.solver" as biomegraph_solver [[solver.svg]] {
+}
+package "biomegraph.terrain" as biomegraph_terrain [[terrain.svg]] {
 }
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
@@ -46,6 +50,7 @@ package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 biomegraph_builder ..> biomegraph_graph
 biomegraph_builder ..> biomegraph_hex
 biomegraph_builder ..> biomegraph_layout
+biomegraph_io ..> biomegraph_graph
 biomegraph_io ..> biomegraph_layout
 biomegraph_layout ..> biomegraph_graph
 biomegraph_layout ..> biomegraph_hex

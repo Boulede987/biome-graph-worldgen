@@ -4,7 +4,8 @@ class GraphIntegrity {
   - {static} PAIRS_FIELD : String
   - {static} REQUIREMENTS_FIELD : String
   - {static} BORDER_FIELD : String
-  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} SPAWN_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>, SortedSet<BiomeId>)
   - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
   - {static} addKnownBiome(Set<BiomeId>, BiomeId)
   - {static} checkPairNames(AllowedPair, Set<BiomeId>)

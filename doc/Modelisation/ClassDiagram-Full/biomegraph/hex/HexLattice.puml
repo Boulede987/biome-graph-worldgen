@@ -44,6 +44,8 @@ class HexLattice {
   + distanceFromOutside(int) : int
   + distance(int, int) : int
   - {static} steps(int, int) : int
+  ~ {static} steps(double, double) : double
+  + {static} cellCount(int) : int
   + outsideEdgeCount(int) : int
   - {static} coordinatesOf(int) : int[][]
   - {static} addRow(List<int[]>, int, int)

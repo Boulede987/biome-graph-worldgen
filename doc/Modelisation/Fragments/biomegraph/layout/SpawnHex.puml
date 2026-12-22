@@ -1,0 +1,7 @@
+namespace biomegraph.layout {
+class SpawnHex {
+  - {static} NONE : int
+  + {static} of(HexGraph, WorldLayout) : int
+  - {static} nearer(HexLattice, int, int, int) : int
+}
+}

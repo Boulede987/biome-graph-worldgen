@@ -1,0 +1,9 @@
+namespace biomegraph.mod {
+class GraphResources {
+  - {static} GRAPH : ResourceLocation
+  - {static} WORLDS : String
+  - {static} WORLD_EXTENSION : String
+  ~ {static} load(ResourceManager) : GraphBundle
+  - {static} text(ResourceLocation, Resource) : String
+}
+}

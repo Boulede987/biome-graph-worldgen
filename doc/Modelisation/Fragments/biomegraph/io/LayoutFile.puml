@@ -1,11 +1,14 @@
 namespace biomegraph.io {
 class LayoutFile {
+  - {static} LINE_END : String
   - {static} RADIUS_PREFIX : String
   - {static} HEADER_LINES : int
   + {static} write(WorldLayout, Path)
   + {static} read(Path) : WorldLayout
+  + {static} read(String, String) : WorldLayout
+  - {static} read(List<String>, String) : WorldLayout
   - {static} readLines(Path) : List<String>
-  - {static} radius(Path, List<String>) : int
-  - {static} biome(Path, String, int) : BiomeId
+  - {static} radius(String, List<String>) : int
+  - {static} biome(String, String, int) : BiomeId
 }
 }

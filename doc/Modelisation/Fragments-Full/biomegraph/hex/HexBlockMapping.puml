@@ -1,0 +1,23 @@
+namespace biomegraph.hex {
+class HexBlockMapping {
+  + {static} STANDARD_HEX_WIDTH_BLOCKS : int
+  - {static} MINIMUM_HEX_WIDTH_BLOCKS : int
+  - {static} ROW_SPACING_PER_WIDTH : double
+  - lattice : HexLattice
+  - hexWidthBlocks : int
+  + {static} standard(int) : HexBlockMapping
+  + cellAt(int, int) : int
+  + centreOf(int) : BlockColumn
+  - rimCellToward(double, double, int, int) : int
+}
+class AxialHex <<record>> {
+  + column : int
+  + row : int
+  ~ {static} rounded(double, double) : AxialHex
+}
+}
+
+biomegraph.hex.HexBlockMapping --> biomegraph.hex.HexLattice
+biomegraph.hex.HexBlockMapping ..> biomegraph.hex.AxialHex
+biomegraph.hex.HexBlockMapping ..> biomegraph.hex.BlockColumn
+biomegraph.hex.AxialHex ..> biomegraph.hex.HexLattice

@@ -1,0 +1,9 @@
+namespace biomegraph.io {
+class FingerprintFile {
+  + {static} NAME : String
+  - {static} PARTIAL_SUFFIX : String
+  - {static} FINGERPRINT_FORM : Pattern
+  + {static} checkOrWrite(Path, String)
+  - {static} write(Path, String)
+}
+}

@@ -453,11 +453,13 @@ class BiomeGraph {
   - biomes : BiomeNode[*]
   - allowedPairs : AllowedPair[*]
   - borderNeighbours : BiomeId[*]
+  - spawnBiomes : BiomeId[*]
   - nodesById : Map<BiomeId, BiomeNode>
   - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
   + biomes() : List<BiomeNode>
   + allowedPairs() : List<AllowedPair>
   + borderNeighbours() : SortedSet<BiomeId>
+  + spawnBiomes() : SortedSet<BiomeId>
   + node(BiomeId) : BiomeNode
   + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
   - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
@@ -493,7 +495,8 @@ class GraphIntegrity {
   - {static} PAIRS_FIELD : String
   - {static} REQUIREMENTS_FIELD : String
   - {static} BORDER_FIELD : String
-  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} SPAWN_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>, SortedSet<BiomeId>)
   - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
   - {static} addKnownBiome(Set<BiomeId>, BiomeId)
   - {static} checkPairNames(AllowedPair, Set<BiomeId>)
@@ -518,12 +521,32 @@ class WidthRange <<record>> {
 }
 }
 namespace biomegraph.hex {
+class BlockColumn <<record>> {
+  + blockX : int
+  + blockZ : int
+}
 class HexagonMap {
   - {static} RING_SIDES : int
   + {static} cellCount(int) : int
   + {static} borderRingSize(int) : int
   + {static} cellsAtDistanceAtLeast(int, int) : int
   - {static} requireNonNegative(int)
+}
+class HexBlockMapping {
+  + {static} STANDARD_HEX_WIDTH_BLOCKS : int
+  - {static} MINIMUM_HEX_WIDTH_BLOCKS : int
+  - {static} ROW_SPACING_PER_WIDTH : double
+  - lattice : HexLattice
+  - hexWidthBlocks : int
+  + {static} standard(int) : HexBlockMapping
+  + cellAt(int, int) : int
+  + centreOf(int) : BlockColumn
+  - rimCellToward(double, double, int, int) : int
+}
+class AxialHex <<record>> {
+  + column : int
+  + row : int
+  ~ {static} rounded(double, double) : AxialHex
 }
 class HexCountRange <<record>> {
   + min : int
@@ -545,6 +568,8 @@ class HexLattice {
   + distanceFromOutside(int) : int
   + distance(int, int) : int
   - {static} steps(int, int) : int
+  ~ {static} steps(double, double) : double
+  + {static} cellCount(int) : int
   + outsideEdgeCount(int) : int
   - {static} coordinatesOf(int) : int[][]
   - {static} addRow(List<int[]>, int, int)
@@ -581,6 +606,29 @@ class Perimeter {
 }
 }
 namespace biomegraph.io {
+class FingerprintFile {
+  + {static} NAME : String
+  - {static} PARTIAL_SUFFIX : String
+  - {static} FINGERPRINT_FORM : Pattern
+  + {static} checkOrWrite(Path, String)
+  - {static} write(Path, String)
+}
+class GraphBundle <<record>> {
+  + graph : BiomeGraph
+  + savedWorlds : SortedMap<String, WorldLayout>
+  + fingerprint : String
+  + {static} fromTexts(String, Map<String, String>) : GraphBundle
+  + savedWorldList() : List<WorldLayout>
+}
+class GraphFingerprint {
+  - {static} ALGORITHM : String
+  - {static} WINDOWS_LINE_END : String
+  - {static} OLD_MAC_LINE_END : String
+  - {static} LINE_END : String
+  + {static} of(String, List<String>) : String
+  - {static} add(MessageDigest, String)
+  - {static} sha256() : MessageDigest
+}
 class GraphReader {
   - {static} PAIR_SIZE : int
   + {static} read(Path) : BiomeGraph
@@ -588,6 +636,9 @@ class GraphReader {
   - {static} parse(String) : Object
   - {static} checkVersion(JsonFields)
   - {static} readBiome(Object) : BiomeNode
+  - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
+  - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
+  - {static} isSpawn(Object) : boolean
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
@@ -609,6 +660,7 @@ class GraphSchema {
   ~ {static} MAX_WIDTH_BLOCKS : String
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
+  ~ {static} SPAWN : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String
@@ -629,7 +681,7 @@ class GraphSchema {
 class GraphWriter {
   + {static} write(BiomeGraph, Path)
   + {static} write(BiomeGraph) : String
-  - {static} biome(BiomeNode) : Map<String, Object>
+  - {static} biome(BiomeNode, boolean) : Map<String, Object>
   - {static} shape(ShapeProfile) : Map<String, Object>
   - {static} pair(AllowedPair) : Map<String, Object>
   - {static} names(Iterable<BiomeId>) : List<String>
@@ -650,13 +702,16 @@ class JsonFields {
   - rejectUnknownKeys(Set<String>)
 }
 class LayoutFile {
+  - {static} LINE_END : String
   - {static} RADIUS_PREFIX : String
   - {static} HEADER_LINES : int
   + {static} write(WorldLayout, Path)
   + {static} read(Path) : WorldLayout
+  + {static} read(String, String) : WorldLayout
+  - {static} read(List<String>, String) : WorldLayout
   - {static} readLines(Path) : List<String>
-  - {static} radius(Path, List<String>) : int
-  - {static} biome(Path, String, int) : BiomeId
+  - {static} radius(String, List<String>) : int
+  - {static} biome(String, String, int) : BiomeId
 }
 class LegacyGraphImporter {
   - {static} GRAPH_SUBJECT : String
@@ -814,6 +869,17 @@ class ShapeLimits {
   + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
+class SpawnHex {
+  - {static} NONE : int
+  + {static} of(HexGraph, WorldLayout) : int
+  - {static} nearer(HexLattice, int, int, int) : int
+}
+class UsableSavedWorlds <<record>> {
+  + usable : WorldLayout[*]
+  + rejected : String[*]
+  + {static} of(HexGraph, SortedMap<String, WorldLayout>) : UsableSavedWorlds
+  - {static} sort(HexGraph, String, WorldLayout, List<WorldLayout>, List<String>)
+}
 class VarietyReport <<record>> {
   + library : LayoutDistance[*]
   + toClosestSaved : LayoutDistance[*]
@@ -829,6 +895,100 @@ class VarietyReport <<record>> {
 class WorldLayout <<record>> {
   + radius : int
   + biomeByCell : BiomeId[*]
+}
+}
+namespace biomegraph.mod {
+class ActiveWorld {
+  - {static} QUART_CENTRE_OFFSET : int
+  - {static} current : ActiveWorld
+  - layout : WorldLayout
+  - mapping : HexBlockMapping
+  - holders : Map<BiomeId, Holder<Biome>>
+  - palette : PlaceholderPalette
+  - spawnColumn : BlockColumn
+  ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
+  ~ {static} onServerStopped(ServerStoppedEvent)
+  ~ {static} current() : ActiveWorld
+  - biomeAtBlock(int, int) : BiomeId
+  - {static} quartCentre(int) : int
+}
+class BiomeGraphMod {
+  + {static} MOD_ID : String
+  - {static} BIOME_SOURCE_NAME : String
+  - {static} CHUNK_GENERATOR_NAME : String
+  - {static} registerWorldgenTypes(RegisterEvent)
+  ~ {static} id(String) : ResourceLocation
+}
+class GraphBiomeSource {
+  ~ {static} CODEC : MapCodec<GraphBiomeSource>
+  # codec() : MapCodec<? extends BiomeSource>
+  # collectPossibleBiomes() : Stream<Holder<Biome>>
+  + getNoiseBiome(int, int, int, Climate.Sampler) : Holder<Biome>
+}
+class GraphFolderPack {
+  ~ {static} FOLDER : String
+  - {static} PACK_ID : String
+  - {static} METADATA : String
+  ~ {static} addPackFinder(AddPackFindersEvent)
+}
+class GraphResources {
+  - {static} GRAPH : ResourceLocation
+  - {static} WORLDS : String
+  - {static} WORLD_EXTENSION : String
+  ~ {static} load(ResourceManager) : GraphBundle
+  - {static} text(ResourceLocation, Resource) : String
+}
+class PlaceholderChunkGenerator {
+  ~ {static} CODEC : MapCodec<PlaceholderChunkGenerator>
+  - {static} MIN_Y : int
+  - {static} GEN_DEPTH : int
+  - {static} SEA_LEVEL : int
+  - {static} LAND_SURFACE_Y : int
+  - {static} OCEAN_FLOOR_Y : int
+  - {static} CHUNK_WIDTH : int
+  # codec() : MapCodec<? extends ChunkGenerator>
+  + validate()
+  + createState(HolderLookup<StructureSet>, RandomState, long) : ChunkGeneratorStructureState
+  + applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)
+  + fillFromNoise(Blender, RandomState, StructureManager, ChunkAccess) : CompletableFuture<ChunkAccess>
+  - {static} fillColumn(ChunkAccess, BlockPos.MutableBlockPos, int, int, BlockState[], Heightmap, Heightmap)
+  - {static} column(int, int) : BlockState[]
+  - {static} blockAt(int, PlaceholderPalette.ColumnStyle) : BlockState
+  - {static} surfaceY(PlaceholderPalette.ColumnStyle) : int
+  - {static} topY(PlaceholderPalette.ColumnStyle) : int
+  + getBaseHeight(int, int, Heightmap.Types, LevelHeightAccessor, RandomState) : int
+  + getBaseColumn(int, int, LevelHeightAccessor, RandomState) : NoiseColumn
+  + addDebugScreenInfo(List<String>, RandomState, BlockPos)
+  + buildSurface(WorldGenRegion, StructureManager, RandomState, ChunkAccess)
+  + applyCarvers(WorldGenRegion, long, RandomState, BiomeManager, StructureManager, ChunkAccess, GenerationStep.Carving)
+  + spawnOriginalMobs(WorldGenRegion)
+  + getGenDepth() : int
+  + getSeaLevel() : int
+  + getMinY() : int
+}
+class PlaceholderPalette {
+  - styles : Map<BiomeId, ColumnStyle>
+  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
+  - {static} blockState(String) : BlockState
+}
+class ColumnStyle <<record>> {
+  + surface : BlockState
+  + ocean : boolean
+}
+class SpawnPlacer {
+  - {static} FACING_ANGLE : float
+  ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
+}
+class WorldStart {
+  - {static} LOGGER : Logger
+  - {static} NANOS_PER_SECOND : double
+  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
+  - {static} usesThisMod(MinecraftServer) : boolean
+  - {static} checkFingerprint(MinecraftServer, String)
+  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
+  - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
 }
 }
 namespace biomegraph.solver {
@@ -1149,6 +1309,18 @@ class Tier2Command {
 class BuildBudget <<record>> {
   + threads : int
   + wallSeconds : double
+}
+}
+namespace biomegraph.terrain {
+class PlaceholderBlocks {
+  - {static} DYE_COLOURS : String[*]
+  - {static} DYED_FAMILIES : String[*]
+  - {static} EXTRA_BLOCKS : String[*]
+  - {static} NAMESPACE : String
+  ~ {static} ALL : String[*]
+  + {static} of(BiomeGraph) : Map<BiomeId, String>
+  - {static} allBlocks() : List<String>
+  - {static} dyed(String) : List<String>
 }
 }
 namespace biomegraph.tier1 {
@@ -1475,10 +1647,19 @@ biomegraph.graph.GraphIntegrity ..> biomegraph.graph.BiomeNode
 biomegraph.graph.GraphIntegrity ..> biomegraph.graph.GraphRuleException
 biomegraph.graph.GraphRuleException --|> RuntimeException
 biomegraph.graph.Requirement *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.hex.HexBlockMapping --> biomegraph.hex.HexLattice
+biomegraph.hex.HexBlockMapping ..> biomegraph.hex.AxialHex
+biomegraph.hex.HexBlockMapping ..> biomegraph.hex.BlockColumn
+biomegraph.hex.AxialHex ..> biomegraph.hex.HexLattice
 biomegraph.hex.HexSymmetry ..> biomegraph.hex.HexLattice
 biomegraph.hex.HexSymmetry ..> biomegraph.hex.Offset
 biomegraph.hex.HexUnits ..> biomegraph.hex.HexCountRange
 biomegraph.hex.HexUnits ..> biomegraph.graph.WidthRange
+biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
+biomegraph.io.GraphBundle ..> biomegraph.io.GraphFingerprint
+biomegraph.io.GraphBundle ..> biomegraph.io.GraphReader
+biomegraph.io.GraphBundle ..> biomegraph.io.LayoutFile
 biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
 biomegraph.io.GraphReader ..> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphReader ..> biomegraph.graph.BiomeId
@@ -1563,9 +1744,54 @@ biomegraph.layout.ShapeLimits ..> biomegraph.graph.ElongatedShape
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.HexCountRange
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.Perimeter
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.ShapeProfile
+biomegraph.layout.SpawnHex ..> biomegraph.graph.BiomeId
+biomegraph.layout.SpawnHex ..> biomegraph.tier1.HexGraph
+biomegraph.layout.SpawnHex ..> biomegraph.hex.HexLattice
+biomegraph.layout.SpawnHex ..> biomegraph.layout.LayoutHash
+biomegraph.layout.SpawnHex ..> biomegraph.layout.WorldLayout
+biomegraph.layout.UsableSavedWorlds *--> "0..*" biomegraph.layout.WorldLayout
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutViolation
 biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.VarietyReport ..> biomegraph.layout.WorldLayout
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.layout.WorldLayout ..> biomegraph.hex.HexLattice
+biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
+biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
+biomegraph.mod.ActiveWorld --> biomegraph.hex.HexBlockMapping
+biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
+biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.GraphBiomeSource
+biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.GraphBiomeSource --|> net.minecraft.world.level.biome.BiomeSource
+biomegraph.mod.GraphBiomeSource ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.GraphResources ..> biomegraph.io.GraphBundle
+biomegraph.mod.GraphResources ..> biomegraph.mod.GraphFolderPack
+biomegraph.mod.PlaceholderChunkGenerator --|> net.minecraft.world.level.chunk.ChunkGenerator
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.ColumnStyle
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle
+biomegraph.mod.PlaceholderPalette --> biomegraph.graph.BiomeId
+biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
+biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
+biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
+biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
+biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
+biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
+biomegraph.mod.WorldStart ..> biomegraph.tier1.HexGraph
+biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
+biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
+biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
+biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
 biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.BorderRingFamily ..> biomegraph.graph.BiomeId
 biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationModel
@@ -1695,6 +1921,8 @@ biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.Tier1Report
 biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Outcome
 biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Search
+biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeGraph
+biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeId
 biomegraph.tier1.BorderCheck ..|> biomegraph.tier1.GraphCheck
 biomegraph.tier1.BorderCheck ..> biomegraph.tier1.HexGraph
 biomegraph.tier1.BorderCheck ..> biomegraph.tier1.Violation

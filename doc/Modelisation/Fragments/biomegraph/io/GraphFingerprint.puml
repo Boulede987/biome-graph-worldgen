@@ -1,0 +1,11 @@
+namespace biomegraph.io {
+class GraphFingerprint {
+  - {static} ALGORITHM : String
+  - {static} WINDOWS_LINE_END : String
+  - {static} OLD_MAC_LINE_END : String
+  - {static} LINE_END : String
+  + {static} of(String, List<String>) : String
+  - {static} add(MessageDigest, String)
+  - {static} sha256() : MessageDigest
+}
+}

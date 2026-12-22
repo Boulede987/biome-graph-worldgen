@@ -34,6 +34,29 @@ skinparam class {
 }
 
 namespace biomegraph.io {
+class FingerprintFile {
+  + {static} NAME : String
+  - {static} PARTIAL_SUFFIX : String
+  - {static} FINGERPRINT_FORM : Pattern
+  + {static} checkOrWrite(Path, String)
+  - {static} write(Path, String)
+}
+class GraphBundle <<record>> {
+  + graph : BiomeGraph
+  + savedWorlds : SortedMap<String, WorldLayout>
+  + fingerprint : String
+  + {static} fromTexts(String, Map<String, String>) : GraphBundle
+  + savedWorldList() : List<WorldLayout>
+}
+class GraphFingerprint {
+  - {static} ALGORITHM : String
+  - {static} WINDOWS_LINE_END : String
+  - {static} OLD_MAC_LINE_END : String
+  - {static} LINE_END : String
+  + {static} of(String, List<String>) : String
+  - {static} add(MessageDigest, String)
+  - {static} sha256() : MessageDigest
+}
 class GraphReader {
   - {static} PAIR_SIZE : int
   + {static} read(Path) : BiomeGraph
@@ -41,6 +64,9 @@ class GraphReader {
   - {static} parse(String) : Object
   - {static} checkVersion(JsonFields)
   - {static} readBiome(Object) : BiomeNode
+  - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
+  - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
+  - {static} isSpawn(Object) : boolean
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
@@ -62,6 +88,7 @@ class GraphSchema {
   ~ {static} MAX_WIDTH_BLOCKS : String
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
+  ~ {static} SPAWN : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String
@@ -82,7 +109,7 @@ class GraphSchema {
 class GraphWriter {
   + {static} write(BiomeGraph, Path)
   + {static} write(BiomeGraph) : String
-  - {static} biome(BiomeNode) : Map<String, Object>
+  - {static} biome(BiomeNode, boolean) : Map<String, Object>
   - {static} shape(ShapeProfile) : Map<String, Object>
   - {static} pair(AllowedPair) : Map<String, Object>
   - {static} names(Iterable<BiomeId>) : List<String>
@@ -103,13 +130,16 @@ class JsonFields {
   - rejectUnknownKeys(Set<String>)
 }
 class LayoutFile {
+  - {static} LINE_END : String
   - {static} RADIUS_PREFIX : String
   - {static} HEADER_LINES : int
   + {static} write(WorldLayout, Path)
   + {static} read(Path) : WorldLayout
+  + {static} read(String, String) : WorldLayout
+  - {static} read(List<String>, String) : WorldLayout
   - {static} readLines(Path) : List<String>
-  - {static} radius(Path, List<String>) : int
-  - {static} biome(Path, String, int) : BiomeId
+  - {static} radius(String, List<String>) : int
+  - {static} biome(String, String, int) : BiomeId
 }
 class LegacyGraphImporter {
   - {static} GRAPH_SUBJECT : String
@@ -217,6 +247,11 @@ class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
 
+biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
+biomegraph.io.GraphBundle ..> biomegraph.io.GraphFingerprint
+biomegraph.io.GraphBundle ..> biomegraph.io.GraphReader
+biomegraph.io.GraphBundle ..> biomegraph.io.LayoutFile
 biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
 biomegraph.io.GraphReader ..> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphReader ..> biomegraph.graph.BiomeId

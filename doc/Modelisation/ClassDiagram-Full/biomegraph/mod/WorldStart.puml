@@ -1,0 +1,60 @@
+@startuml WorldStart
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.mod {
+class WorldStart {
+  - {static} LOGGER : Logger
+  - {static} NANOS_PER_SECOND : double
+  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
+  - {static} usesThisMod(MinecraftServer) : boolean
+  - {static} checkFingerprint(MinecraftServer, String)
+  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
+  - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+}
+}
+
+biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
+biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
+biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
+biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
+biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
+biomegraph.mod.WorldStart ..> biomegraph.tier1.HexGraph
+biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
+biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
+biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
+biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
+
+@enduml

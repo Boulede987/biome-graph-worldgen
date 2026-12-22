@@ -1,0 +1,12 @@
+namespace biomegraph.io {
+class GraphBundle <<record>> {
+  + graph : BiomeGraph
+  + savedWorlds : SortedMap<String, WorldLayout>
+  + fingerprint : String
+  + {static} fromTexts(String, Map<String, String>) : GraphBundle
+  + savedWorldList() : List<WorldLayout>
+}
+}
+
+biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
+biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout

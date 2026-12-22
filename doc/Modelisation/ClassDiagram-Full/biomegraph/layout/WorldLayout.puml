@@ -36,5 +36,6 @@ class WorldLayout <<record>> {
 }
 
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.layout.WorldLayout ..> biomegraph.hex.HexLattice
 
 @enduml

@@ -34,12 +34,32 @@ skinparam class {
 }
 
 namespace biomegraph.hex {
+class BlockColumn <<record>> {
+  + blockX : int
+  + blockZ : int
+}
 class HexagonMap {
   - {static} RING_SIDES : int
   + {static} cellCount(int) : int
   + {static} borderRingSize(int) : int
   + {static} cellsAtDistanceAtLeast(int, int) : int
   - {static} requireNonNegative(int)
+}
+class HexBlockMapping {
+  + {static} STANDARD_HEX_WIDTH_BLOCKS : int
+  - {static} MINIMUM_HEX_WIDTH_BLOCKS : int
+  - {static} ROW_SPACING_PER_WIDTH : double
+  - lattice : HexLattice
+  - hexWidthBlocks : int
+  + {static} standard(int) : HexBlockMapping
+  + cellAt(int, int) : int
+  + centreOf(int) : BlockColumn
+  - rimCellToward(double, double, int, int) : int
+}
+class AxialHex <<record>> {
+  + column : int
+  + row : int
+  ~ {static} rounded(double, double) : AxialHex
 }
 class HexCountRange <<record>> {
   + min : int
@@ -61,6 +81,8 @@ class HexLattice {
   + distanceFromOutside(int) : int
   + distance(int, int) : int
   - {static} steps(int, int) : int
+  ~ {static} steps(double, double) : double
+  + {static} cellCount(int) : int
   + outsideEdgeCount(int) : int
   - {static} coordinatesOf(int) : int[][]
   - {static} addRow(List<int[]>, int, int)

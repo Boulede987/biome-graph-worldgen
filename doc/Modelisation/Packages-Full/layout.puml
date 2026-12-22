@@ -116,6 +116,17 @@ class ShapeLimits {
   + {static} smallestElongatedPerimeter(ElongatedShape, int) : int
   + {static} needsNeighbourRule(ShapeProfile, HexCountRange) : boolean
 }
+class SpawnHex {
+  - {static} NONE : int
+  + {static} of(HexGraph, WorldLayout) : int
+  - {static} nearer(HexLattice, int, int, int) : int
+}
+class UsableSavedWorlds <<record>> {
+  + usable : WorldLayout[*]
+  + rejected : String[*]
+  + {static} of(HexGraph, SortedMap<String, WorldLayout>) : UsableSavedWorlds
+  - {static} sort(HexGraph, String, WorldLayout, List<WorldLayout>, List<String>)
+}
 class VarietyReport <<record>> {
   + library : LayoutDistance[*]
   + toClosestSaved : LayoutDistance[*]
@@ -190,8 +201,18 @@ biomegraph.layout.ShapeLimits ..> biomegraph.graph.ElongatedShape
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.HexCountRange
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.Perimeter
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.ShapeProfile
+biomegraph.layout.SpawnHex ..> biomegraph.graph.BiomeId
+biomegraph.layout.SpawnHex ..> biomegraph.tier1.HexGraph
+biomegraph.layout.SpawnHex ..> biomegraph.hex.HexLattice
+biomegraph.layout.SpawnHex ..> biomegraph.layout.LayoutHash
+biomegraph.layout.SpawnHex ..> biomegraph.layout.WorldLayout
+biomegraph.layout.UsableSavedWorlds *--> "0..*" biomegraph.layout.WorldLayout
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutViolation
 biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.VarietyReport ..> biomegraph.layout.WorldLayout
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.layout.WorldLayout ..> biomegraph.hex.HexLattice
 
 @enduml

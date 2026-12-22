@@ -1,0 +1,10 @@
+namespace biomegraph.mod {
+class GraphBiomeSource {
+  ~ {static} CODEC : MapCodec<GraphBiomeSource>
+  # codec() : MapCodec<? extends BiomeSource>
+  # collectPossibleBiomes() : Stream<Holder<Biome>>
+  + getNoiseBiome(int, int, int, Climate.Sampler) : Holder<Biome>
+}
+}
+
+biomegraph.mod.GraphBiomeSource --|> net.minecraft.world.level.biome.BiomeSource

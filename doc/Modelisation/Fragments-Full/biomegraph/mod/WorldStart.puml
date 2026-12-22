@@ -1,0 +1,28 @@
+namespace biomegraph.mod {
+class WorldStart {
+  - {static} LOGGER : Logger
+  - {static} NANOS_PER_SECOND : double
+  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
+  - {static} usesThisMod(MinecraftServer) : boolean
+  - {static} checkFingerprint(MinecraftServer, String)
+  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
+  - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+}
+}
+
+biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
+biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
+biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
+biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
+biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
+biomegraph.mod.WorldStart ..> biomegraph.tier1.HexGraph
+biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
+biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
+biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
+biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator

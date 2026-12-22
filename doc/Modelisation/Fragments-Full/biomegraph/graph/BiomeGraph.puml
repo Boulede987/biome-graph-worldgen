@@ -4,11 +4,13 @@ class BiomeGraph {
   - biomes : BiomeNode[*]
   - allowedPairs : AllowedPair[*]
   - borderNeighbours : BiomeId[*]
+  - spawnBiomes : BiomeId[*]
   - nodesById : Map<BiomeId, BiomeNode>
   - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
   + biomes() : List<BiomeNode>
   + allowedPairs() : List<AllowedPair>
   + borderNeighbours() : SortedSet<BiomeId>
+  + spawnBiomes() : SortedSet<BiomeId>
   + node(BiomeId) : BiomeNode
   + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
   - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>

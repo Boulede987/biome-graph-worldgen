@@ -1,0 +1,10 @@
+namespace biomegraph.mod {
+class SpawnPlacer {
+  - {static} FACING_ANGLE : float
+  ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
+}
+}
+
+biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
+biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator

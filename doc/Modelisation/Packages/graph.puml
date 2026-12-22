@@ -45,11 +45,13 @@ class BiomeGraph {
   - biomes : BiomeNode[*]
   - allowedPairs : AllowedPair[*]
   - borderNeighbours : BiomeId[*]
+  - spawnBiomes : BiomeId[*]
   - nodesById : Map<BiomeId, BiomeNode>
   - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
   + biomes() : List<BiomeNode>
   + allowedPairs() : List<AllowedPair>
   + borderNeighbours() : SortedSet<BiomeId>
+  + spawnBiomes() : SortedSet<BiomeId>
   + node(BiomeId) : BiomeNode
   + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
   - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
@@ -85,7 +87,8 @@ class GraphIntegrity {
   - {static} PAIRS_FIELD : String
   - {static} REQUIREMENTS_FIELD : String
   - {static} BORDER_FIELD : String
-  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>)
+  - {static} SPAWN_FIELD : String
+  ~ {static} check(List<BiomeNode>, List<AllowedPair>, SortedSet<BiomeId>, SortedSet<BiomeId>)
   - {static} knownBiomes(List<BiomeNode>) : Set<BiomeId>
   - {static} addKnownBiome(Set<BiomeId>, BiomeId)
   - {static} checkPairNames(AllowedPair, Set<BiomeId>)

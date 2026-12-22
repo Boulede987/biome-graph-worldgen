@@ -1,0 +1,8 @@
+namespace biomegraph.mod {
+class GraphFolderPack {
+  ~ {static} FOLDER : String
+  - {static} PACK_ID : String
+  - {static} METADATA : String
+  ~ {static} addPackFinder(AddPackFindersEvent)
+}
+}

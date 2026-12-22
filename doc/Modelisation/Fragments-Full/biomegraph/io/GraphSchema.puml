@@ -12,6 +12,7 @@ class GraphSchema {
   ~ {static} MAX_WIDTH_BLOCKS : String
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
+  ~ {static} SPAWN : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String

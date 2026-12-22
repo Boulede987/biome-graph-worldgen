@@ -1,0 +1,35 @@
+namespace biomegraph.mod {
+class PlaceholderChunkGenerator {
+  ~ {static} CODEC : MapCodec<PlaceholderChunkGenerator>
+  - {static} MIN_Y : int
+  - {static} GEN_DEPTH : int
+  - {static} SEA_LEVEL : int
+  - {static} LAND_SURFACE_Y : int
+  - {static} OCEAN_FLOOR_Y : int
+  - {static} CHUNK_WIDTH : int
+  # codec() : MapCodec<? extends ChunkGenerator>
+  + validate()
+  + createState(HolderLookup<StructureSet>, RandomState, long) : ChunkGeneratorStructureState
+  + applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)
+  + fillFromNoise(Blender, RandomState, StructureManager, ChunkAccess) : CompletableFuture<ChunkAccess>
+  - {static} fillColumn(ChunkAccess, BlockPos.MutableBlockPos, int, int, BlockState[], Heightmap, Heightmap)
+  - {static} column(int, int) : BlockState[]
+  - {static} blockAt(int, PlaceholderPalette.ColumnStyle) : BlockState
+  - {static} surfaceY(PlaceholderPalette.ColumnStyle) : int
+  - {static} topY(PlaceholderPalette.ColumnStyle) : int
+  + getBaseHeight(int, int, Heightmap.Types, LevelHeightAccessor, RandomState) : int
+  + getBaseColumn(int, int, LevelHeightAccessor, RandomState) : NoiseColumn
+  + addDebugScreenInfo(List<String>, RandomState, BlockPos)
+  + buildSurface(WorldGenRegion, StructureManager, RandomState, ChunkAccess)
+  + applyCarvers(WorldGenRegion, long, RandomState, BiomeManager, StructureManager, ChunkAccess, GenerationStep.Carving)
+  + spawnOriginalMobs(WorldGenRegion)
+  + getGenDepth() : int
+  + getSeaLevel() : int
+  + getMinY() : int
+}
+}
+
+biomegraph.mod.PlaceholderChunkGenerator --|> net.minecraft.world.level.chunk.ChunkGenerator
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.ColumnStyle
+biomegraph.mod.PlaceholderChunkGenerator ..> biomegraph.mod.PlaceholderPalette

@@ -1,0 +1,12 @@
+namespace biomegraph.terrain {
+class PlaceholderBlocks {
+  - {static} DYE_COLOURS : String[*]
+  - {static} DYED_FAMILIES : String[*]
+  - {static} EXTRA_BLOCKS : String[*]
+  - {static} NAMESPACE : String
+  ~ {static} ALL : String[*]
+  + {static} of(BiomeGraph) : Map<BiomeId, String>
+  - {static} allBlocks() : List<String>
+  - {static} dyed(String) : List<String>
+}
+}

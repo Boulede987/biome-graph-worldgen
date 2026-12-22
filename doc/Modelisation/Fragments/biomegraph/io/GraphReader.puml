@@ -6,6 +6,9 @@ class GraphReader {
   - {static} parse(String) : Object
   - {static} checkVersion(JsonFields)
   - {static} readBiome(Object) : BiomeNode
+  - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
+  - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
+  - {static} isSpawn(Object) : boolean
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
