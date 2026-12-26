@@ -5,12 +5,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
+import biomegraph.builder.SeedGeneration.Generated;
 import biomegraph.io.GraphReader;
 import biomegraph.io.SavedWorlds;
 import biomegraph.layout.LayoutDistance;
@@ -38,11 +34,6 @@ public final class GenerateCommand {
     private static final int REPAIRS = 4;
     private static final int REQUIRED = SEED_COUNT + 1;
     private static final int WITH_BUDGETS = REPAIRS + 1;
-    /** Seeds run side by side; each seed itself runs on one thread. */
-    private static final int THREADS = 6;
-
-    private record Generated(long seed, GeneratedWorld world, double seconds) {
-    }
 
     private GenerateCommand() {
     }
@@ -62,7 +53,7 @@ public final class GenerateCommand {
                 + graphFile + " has " + savedLayouts.size());
         }
         List<WorldLayout> generatedLayouts = new ArrayList<>();
-        for (Generated result : generateAll(graph, savedLayouts, generator, seedCount)) {
+        for (Generated result : SeedGeneration.generateAll(graph, savedLayouts, generator, seedCount)) {
             requireValid(graph, result);
             printWorld(savedLayouts, result);
             generatedLayouts.add(result.world().layout());
@@ -79,40 +70,6 @@ public final class GenerateCommand {
         BuildSettings repair = new BuildSettings(presetRepair.coolingMovesPerHex(), presetRepair.startTemperature(),
             parsed.positiveLong(REPAIR_MOVES, "repair moves per hex"), presetRepair.reheatTemperatures(), parsed.positiveInt(REPAIRS, "repairs per step"));
         return new VarietySettings(parsed.positiveLong(CHAIN_MOVES, "chain moves per hex"), preset.swapsPerStep(), preset.discRadius(), repair);
-    }
-
-    private static List<Generated> generateAll(HexGraph graph, List<WorldLayout> savedLayouts, WorldGenerator generator, int seedCount)
-        throws InterruptedException {
-        ExecutorService pool = Executors.newFixedThreadPool(THREADS);
-        try {
-            List<Callable<Generated>> tasks = new ArrayList<>();
-            for (long seed = 0; seed < seedCount; seed++) {
-                long playerSeed = seed;
-                tasks.add(() -> timed(graph, savedLayouts, generator, playerSeed));
-            }
-            List<Generated> results = new ArrayList<>();
-            List<Future<Generated>> futures = pool.invokeAll(tasks);
-            for (int seed = 0; seed < futures.size(); seed++) {
-                results.add(resultOf(futures.get(seed), seed));
-            }
-            return results;
-        } finally {
-            pool.shutdownNow();
-        }
-    }
-
-    private static Generated resultOf(Future<Generated> future, int seed) throws InterruptedException {
-        try {
-            return future.get();
-        } catch (ExecutionException failure) {
-            throw new IllegalStateException("player seed " + seed + " failed: " + failure.getCause(), failure.getCause());
-        }
-    }
-
-    private static Generated timed(HexGraph graph, List<WorldLayout> savedLayouts, WorldGenerator generator, long seed) {
-        long startNanos = System.nanoTime();
-        GeneratedWorld world = generator.generate(graph, savedLayouts, seed);
-        return new Generated(seed, world, BuildReport.secondsSince(startNanos));
     }
 
     private static void requireValid(HexGraph graph, Generated result) {

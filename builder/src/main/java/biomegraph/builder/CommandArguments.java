@@ -45,6 +45,23 @@ final class CommandArguments {
         return (int) value;
     }
 
+    double nonNegativeDouble(int index, String name) {
+        double value;
+        try {
+            value = Double.parseDouble(arguments[index]);
+        } catch (NumberFormatException notNumber) {
+            throw new IllegalArgumentException(name + " must be a number, got '" + arguments[index] + "'; " + usage, notNumber);
+        }
+        if (!(value >= 0) || Double.isInfinite(value)) {
+            throw new IllegalArgumentException(name + " must be a finite number >= 0, got " + value + "; " + usage);
+        }
+        return value;
+    }
+
+    int count() {
+        return arguments.length;
+    }
+
     long positiveLong(int index, String name) {
         long value;
         try {

@@ -40,6 +40,14 @@ tasks.register('generate', JavaExec) {
     workingDir = rootProject.projectDir
 }
 
+tasks.register('bendImages', JavaExec) {
+    group = 'application'
+    description = 'Generates player worlds, bends and jitters each at several scales and writes a PNG per seed and scale. Run with: ./gradlew :builder:bendImages --args="graphs/biome-graph.json 5 <output folder>"'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'biomegraph.builder.BendImageCommand'
+    workingDir = rootProject.projectDir
+}
+
 tasks.register('buildProbe', JavaExec) {
     group = 'verification'
     description = 'Builds several seeds of a graph file at one radius and reports the success rate. Run with: ./gradlew :builder:buildProbe --args="graphs/biome-graph.json 40 5"'
