@@ -1,6 +1,29 @@
+## 2026-12-26 12:30 — Increment 11 (bent and jittered hex borders) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the commits and asked to merge into main. Branch increment-11-border-bending merged into main (no push). Increment 11 closed.
+
+**What changed:**
+- Commits: 38ee72e feat(hex): map points between blocks, rim hexes and exact centres; a1aa7cb feat(warp): bend and jitter hex borders, checked against the graph; 3b31466 feat(builder): write images of bent and jittered worlds; f23a87b feat(mod): shape the world's borders at server start; 9817803 docs(worldgen): describe the bent and jittered borders; 55ee620 chore(workflow): record increment 11 spec, build, review and commit.
+- NEEDS: the look row is met in DEV_TEST.
+
+**Decisions made:**
+- User: increment 11 is merged into main; no push.
+
+**State of known issues:**
+- Area bumps are uncapped (option A): 4.6% of sides push past their room, at most 43 blocks.
+- Loading stops only when all five scales break a rule; 100 of 100 generated seeds kept scale 1.0.
+- Every world load costs the generator's time, about 40 s in the dev server, plus about 3 s of shaping.
+
+**Next steps:**
+1. The user names the next increment.
+
 ## 2026-12-26 12:00 — Increment 11 (bent and jittered hex borders) — Phase: Commit
 
-**Status:** awaiting-validation
+**Status:** validated
 
 **Pending documents:** none
 
