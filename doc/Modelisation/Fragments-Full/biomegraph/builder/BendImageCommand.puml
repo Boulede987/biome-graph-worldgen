@@ -1,0 +1,31 @@
+namespace biomegraph.builder {
+class BendImageCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} OUTPUT : int
+  - {static} FIRST_SCALE : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} scales(CommandArguments) : List<Double>
+  - {static} addNew(List<Double>, double)
+  - {static} bendAll(HexGraph, Generated, List<Double>, Path, int[])
+  - {static} bendOne(HexGraph, long, WorldLayout, double, Path) : boolean
+}
+}
+
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.BentMapImage
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.BentWorld
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.BuildReport
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.CommandArguments
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.Generated
+biomegraph.builder.BendImageCommand ..> biomegraph.io.GraphReader
+biomegraph.builder.BendImageCommand ..> biomegraph.tier1.HexGraph
+biomegraph.builder.BendImageCommand ..> biomegraph.layout.LayoutHash
+biomegraph.builder.BendImageCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.SeedGeneration
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.VarietySettings
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.WarpSettings
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.WorldBender
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.WorldGenerator
+biomegraph.builder.BendImageCommand ..> biomegraph.layout.WorldLayout

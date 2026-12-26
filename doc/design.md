@@ -448,7 +448,50 @@ The `mod` module (NeoForge, Minecraft 1.21.1) turns the generator's layout into 
 - **Spawn.** Biomes marked `"spawn": true` in the graph file may hold the spawn (plains in the current graph); an ocean spawn biome is refused. The spawn is the centre of the spawn-biome hex nearest the map centre, first in row order on ties (`SpawnHex`), on top of the ground.
 - **Placeholder terrain.** Flat: bedrock, stone, then one block per graph biome at y 63 (`PlaceholderBlocks`, graph order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
 - **Build.** NeoGradle userdev; core and builder sources compile into the mod (dev runs then load one mod, as the jar does); the solver is never bundled (`verifyNoSolverInJar`). `deployToDevTest -PdevTestInstance=<instance folder>` copies the jar and the graph pack into a test instance, replacing the retired `mineutze-worldgen` jar.
-- **Known limits.** Hex borders are perfect hexagons until border jitter is added (next increment). Every load costs the generator's time.
+- **Known limits.** Every load costs the generator's time. (Hex borders were perfect hexagons here; increment 11 bends and jitters them, see below.)
+
+## Bent and jittered borders (2026-12-25)
+
+Saved and generated worlds stay polygonal; only the Minecraft world is shaped, at server start, after
+generation (package `biomegraph.warp`).
+
+- **Jitter** (`EdgeJitter`, `WavySide`): every hex corner moves by up to 20 blocks, and every side
+  becomes a wavy line through 4 points pushed sideways by up to 28 blocks (the wave; an area bump may
+  push further, see below), faded to nothing at the
+  corners (squared sine) and corner-cut 3 times. Corners and sides are keyed by position, so the hexes
+  sharing one compute the same points. The random wave adds no net area; the area moved corners take
+  from a hex is traded back across its sides by smooth bumps, sized by solving the hex graph's Laplacian
+  with the border ring held at 0 (`AreaBalance`). Every map hex outline keeps the area of a hexagon
+  exactly. Bumps are not capped: a side shortened by its moved corners may need more than its room
+  (4.6% of sides over 20 seeds, median 3.7 and at most 43 blocks beyond it); the user kept this look
+  (option A of the review) since the checks below judge what it does. One ring of border hexes around the map is jittered too; border points read their rim hex by
+  direction (`HexBlockMapping.rimCellAt`), as beyond the map, also past the raster's edge (`BentMap`),
+  so no seam shows there.
+- **Bend** (`BorderWarp`): a sum of 40 divergence-free waves (wavelengths 40 to 1,200 blocks,
+  roughness 0.8), each point carried along the flow in 8 steps; it never folds and keeps area. Strength
+  10 blocks: it moves borders slowly over several hexes and breaks the hex rhythm the jitter leaves.
+- **Raster** (`JitteredHexes`, `CellRasterizer`): the jittered hexes are drawn once on a 2-block grid;
+  each 4-block quart reads the jittered hex at its bent point. The raster is the world's biome map.
+  Where neighbouring outlines cross near a corner, a few samples overlap (the hex drawn last takes them)
+  or are left out: a gap between border hexes is border, a gap next to a map hex breaks that scale
+  (rule GAP), so a weaker scale is tried.
+- **Specks** (`SpeckAbsorber`, `RegionPieces`): a piece cut off a region by the grid, under 5% of a
+  hexagon (27 quarts) and not the region's largest, takes the cell its neighbours read most, counting
+  only neighbours that stay; a speck inside a speck joins in the next round.
+- **Check** (`BendCheck`): no region lost, split or joined, no forbidden contact (the border included),
+  each required contact at least one hex side long, each region's area within 5% of one hexagon plus
+  the grid's rounding along its border (1.5 quarts per square root of its border length in quart
+  edges; measured spread 0.29, largest 1.0 over 910 regions). The shapes keep area exactly; the
+  allowance covers only the 4-block grid cutting a wavy border.
+- **Fallback** (`WorldBender`): bend and jitter are tried scaled together, 1.0, 0.75, 0.5, 0.25, 0;
+  the first legal scale is used; if none is, loading stops with each scale's first broken rule. Any
+  other failure while shaping names the seed, world and scale.
+- **Picked by eye** from images (`./gradlew :builder:bendImages`). The bend alone (strengths 14 to 60)
+  gave swirls and strands; jitter stronger than 28/20 left specks; 10 plus 4/28/20 was kept.
+
+Measured: 20 of 20 generated seeds legal at scale 1.0; bending 4.0 s on average on 6 threads, 3.4 s in
+the dev server (12 threads, seed 1: generation 40.5 s, start done in 44.7 s); the same raster hash in
+two separate runs and in the game.
 
 ## Editor feedback and "not broken"
 

@@ -42,6 +42,33 @@ class Annealer {
   - cool(RegionMap, SplittableRandom, long, double, BooleanSupplier) : long
   - {static} temperatureAt(double, long, long) : double
 }
+class BendImageCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} OUTPUT : int
+  - {static} FIRST_SCALE : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} scales(CommandArguments) : List<Double>
+  - {static} addNew(List<Double>, double)
+  - {static} bendAll(HexGraph, Generated, List<Double>, Path, int[])
+  - {static} bendOne(HexGraph, long, WorldLayout, double, Path) : boolean
+}
+class BentMapImage {
+  - {static} FORMAT : String
+  - {static} OCEAN_WORD : String
+  - {static} GOLDEN_TURN : float
+  - {static} OCEAN_HUE : float
+  - {static} OCEAN_HUE_SPREAD : float
+  - {static} BORDER_DARKENING : float
+  - {static} HALF : float
+  ~ {static} write(HexGraph, WorldLayout, CellRaster, Path)
+  - {static} paintRow(CellRaster, int[], BufferedImage, int)
+  - {static} colourOfCell(HexGraph, WorldLayout) : int[]
+  - {static} colourOf(HexGraph, BiomeId) : int
+  - {static} darker(int) : int
+}
 class BiomeSwap {
   + attempt(RegionMap, SplittableRandom, double) : boolean
   - {static} otherBiome(RegionMap, int, SplittableRandom) : int
@@ -138,21 +165,12 @@ class GenerateCommand {
   - {static} REPAIRS : int
   - {static} REQUIRED : int
   - {static} WITH_BUDGETS : int
-  - {static} THREADS : int
   + {static} main(String[])
   - {static} settings(CommandArguments) : VarietySettings
-  - {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
-  - {static} resultOf(Future<Generated>, int) : Generated
-  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
   - {static} requireValid(HexGraph, Generated)
   - {static} printWorld(List<WorldLayout>, Generated)
   - {static} printReport(VarietyReport)
   - {static} printBetweenGenerated(List<LayoutDistance>)
-}
-class Generated <<record>> {
-  + seed : long
-  + world : GeneratedWorld
-  + seconds : double
 }
 class GeneratedWorld <<record>> {
   + layout : WorldLayout
@@ -361,6 +379,17 @@ class SearchSettings <<record>> {
   + wallSeconds : double
   + buildSettings : BuildSettings
 }
+class SeedGeneration {
+  ~ {static} THREADS : int
+  ~ {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
 interface Tier2Outcome <<interface>> {
 }
 class Tier2Search {
@@ -465,7 +494,6 @@ biomegraph.builder.DiscMoveStep ..|> biomegraph.builder.VarietyStep
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
 biomegraph.builder.GeneratedWorld *--> biomegraph.layout.WorldLayout
 biomegraph.builder.HexTransfer ..|> biomegraph.builder.Move
 biomegraph.builder.HexTransfer *--> biomegraph.builder.RegionConnectivity
@@ -480,6 +508,7 @@ biomegraph.builder.RegionSwapStep ..|> biomegraph.builder.VarietyStep
 biomegraph.builder.Side *--> biomegraph.graph.BiomeId
 biomegraph.builder.RuleCost *--> "0..*" biomegraph.hex.HexCountRange
 biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
 biomegraph.builder.Closest *--> "0..*" biomegraph.layout.LayoutViolation
 biomegraph.builder.Found *--> biomegraph.layout.WorldLayout
 biomegraph.builder.SearchState *--> biomegraph.builder.Closest

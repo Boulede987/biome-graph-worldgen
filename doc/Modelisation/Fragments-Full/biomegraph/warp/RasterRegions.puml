@@ -1,0 +1,22 @@
+namespace biomegraph.warp {
+class RasterRegions {
+  - outside : int
+  - samplesPerRegion : int[*]
+  - piecesPerRegion : int[*]
+  - sharedQuartEdges : Map<RegionPair, Integer>
+  ~ {static} of(RegionPieces) : RasterRegions
+  - {static} countPiece(RegionPieces, int, int[], int[])
+  - {static} tallyRow(CellRaster, RegionPieces, int, Map<RegionPair, Integer>)
+  - {static} tallyPair(int, int, Map<RegionPair, Integer>)
+}
+class RegionPair <<record>> {
+  + low : int
+  + high : int
+  + compareTo(RegionPair) : int
+}
+}
+
+biomegraph.warp.RegionPair ..|> Comparable
+biomegraph.warp.RasterRegions *--> biomegraph.warp.RegionPair
+biomegraph.warp.RasterRegions ..> biomegraph.warp.CellRaster
+biomegraph.warp.RasterRegions ..> biomegraph.warp.RegionPieces

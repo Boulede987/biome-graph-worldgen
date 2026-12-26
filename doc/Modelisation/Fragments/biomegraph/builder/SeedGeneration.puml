@@ -1,0 +1,15 @@
+namespace biomegraph.builder {
+class SeedGeneration {
+  ~ {static} THREADS : int
+  ~ {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
+}
+
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld

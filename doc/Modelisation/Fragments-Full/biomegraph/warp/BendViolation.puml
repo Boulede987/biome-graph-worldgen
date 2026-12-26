@@ -1,0 +1,11 @@
+namespace biomegraph.warp {
+class BendViolation <<record>> {
+  + rule : BendRule
+  + biome : BiomeId
+  + detail : String
+  + toString() : String
+}
+}
+
+biomegraph.warp.BendViolation *--> biomegraph.warp.BendRule
+biomegraph.warp.BendViolation *--> biomegraph.graph.BiomeId

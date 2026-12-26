@@ -1,0 +1,19 @@
+namespace biomegraph.warp {
+class RegionPieces {
+  ~ {static} NO_SAMPLE : int
+  - raster : CellRaster
+  - outside : int
+  - regionOfSample : int[*]
+  - pieceOfSample : int[*]
+  - order : int[*]
+  - pieceFirst : int[*]
+  - pieceCount : int
+  - largestPieceOfRegion : int[*]
+  ~ {static} of(CellRaster, LayoutRegions) : RegionPieces
+  - neighbourAt(int, int) : int
+  - labelAll() : int
+  - keepIfLargest(int)
+  - label(int, int, int) : int
+  - labelNeighbours(int, int, int, int) : int
+}
+}

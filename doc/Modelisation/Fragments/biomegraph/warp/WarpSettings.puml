@@ -1,0 +1,18 @@
+namespace biomegraph.warp {
+class WarpSettings <<record>> {
+  + waveCount : int
+  + shortestWavelengthBlocks : double
+  + longestWavelengthBlocks : double
+  + roughness : double
+  + flowSteps : int
+  + bendStrengthBlocks : double
+  + jitter : JitterSettings
+  + scalesStrongestFirst : Double[*]
+  + {static} WORLD : WarpSettings
+  + withScales(List<Double>) : WarpSettings
+  - {static} requireStrongestFirst(List<Double>)
+  - {static} requireWeakerThanPrevious(List<Double>, int)
+}
+}
+
+biomegraph.warp.WarpSettings *--> biomegraph.warp.JitterSettings

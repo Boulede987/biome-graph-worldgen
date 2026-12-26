@@ -1,0 +1,21 @@
+namespace biomegraph.warp {
+class BorderWarp {
+  - {static} SEED_SALT : long
+  - {static} TURN : double
+  - {static} HALF : double
+  - {static} RUNGE_KUTTA_WEIGHT_SUM : double
+  - waveNumberX : double[*]
+  - waveNumberZ : double[*]
+  - directionX : double[*]
+  - directionZ : double[*]
+  - amplitude : double[*]
+  - phase : double[*]
+  - flowSteps : int
+  - maximumDisplacementBlocks : double
+  ~ {static} of(long, double, WarpSettings) : BorderWarp
+  - drawWave(int, SplittableRandom, double, WarpSettings) : double
+  - rungeKuttaStep(double, double[], double[])
+  - fieldAt(double, double, double[])
+  - waveValue(int, double, double) : double
+}
+}

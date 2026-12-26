@@ -1,0 +1,10 @@
+namespace biomegraph.warp {
+class WorldBender {
+  - {static} JITTER_SALT : long
+  + {static} bend(HexGraph, WorldLayout, long, WarpSettings, int) : BentWorld
+  - {static} attemptWithContext(HexGraph, WorldLayout, long, double, WarpSettings, int) : BentWorld
+  + {static} attempt(HexGraph, WorldLayout, long, double, WarpSettings, int) : BentWorld
+  - {static} gapViolations(JitteredHexes, WorldLayout) : List<BendViolation>
+  - {static} speckQuarts(HexBlockMapping) : int
+}
+}

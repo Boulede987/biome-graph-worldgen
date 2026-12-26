@@ -1,0 +1,11 @@
+namespace biomegraph.warp {
+enum BendRule <<enum>> {
+  LOST
+  SPLIT
+  JOINED
+  FORBIDDEN_CONTACT
+  AREA
+  REQUIRED_CONTACT
+  GAP
+}
+}

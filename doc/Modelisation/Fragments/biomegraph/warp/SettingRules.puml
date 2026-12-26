@@ -1,0 +1,7 @@
+namespace biomegraph.warp {
+class SettingRules {
+  ~ {static} requireFiniteNonNegative(String, double)
+  ~ {static} requireFinitePositive(String, double)
+  ~ {static} requireAtLeast(String, int, int)
+}
+}

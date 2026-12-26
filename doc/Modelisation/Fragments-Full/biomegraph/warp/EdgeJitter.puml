@@ -1,0 +1,53 @@
+namespace biomegraph.warp {
+class EdgeJitter {
+  - {static} CORNER_SALT : long
+  - {static} SIDE_SALT : long
+  - {static} MIX : long
+  - {static} SIDES : int
+  - {static} ROW_HALF_SIDES : int
+  - {static} HALVES : int
+  - {static} KEY_SHIFT : int
+  - {static} LOW_BITS : long
+  - seed : long
+  - settings : JitterSettings
+  - mapping : HexBlockMapping
+  - lattice : HexLattice
+  - sides : Map<SideKey, WavySide>
+  - potentials : double[*]
+  ~ {static} outlines(long, JitterSettings, HexBlockMapping) : List<HexOutline>
+  - build() : List<HexOutline>
+  - addRow(List<HexOutline>, int, int)
+  - cornerImbalances() : double[]
+  - addImbalance(double[], int, int)
+  - outline(int, int) : HexOutline
+  - appendSide(List<double[]>, int, int, int)
+  - side(Corner, Corner, int, int, int, int) : WavySide
+  - wavySide(Corner, Corner, int, int, int, int) : WavySide
+  - {static} onNormalSide(BentPoint, BentPoint, double, double) : boolean
+  - potential(int, int) : double
+  - moved(Corner) : BentPoint
+  - mixed(long, long) : long
+  - {static} corner(int, int, int) : Corner
+  - plainX(Corner) : double
+  - plainZ(Corner) : double
+  - {static} signedArea(double[], double[]) : double
+}
+class Corner <<record>> {
+  + across : int
+  + down : int
+}
+class SideKey <<record>> {
+  + low : long
+  + high : long
+}
+}
+
+biomegraph.warp.EdgeJitter --> biomegraph.hex.HexBlockMapping
+biomegraph.warp.EdgeJitter --> biomegraph.hex.HexLattice
+biomegraph.warp.EdgeJitter --> biomegraph.warp.JitterSettings
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.AreaBalance
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.BentPoint
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.Corner
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.HexOutline
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.SideKey
+biomegraph.warp.EdgeJitter ..> biomegraph.warp.WavySide

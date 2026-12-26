@@ -1,0 +1,25 @@
+namespace biomegraph.warp {
+class CellRasterizer {
+  - {static} MARGIN_QUARTS : int
+  ~ {static} render(HexBlockMapping, BorderWarp, JitteredHexes, int) : CellRaster
+  - {static} runRows(RowSampler, int, int)
+  - {static} awaitAll(List<Future<?>>)
+  - {static} await(Future<?>)
+}
+class RowSampler <<record>> {
+  + mapping : HexBlockMapping
+  + warp : BorderWarp
+  + hexes : JitteredHexes
+  + minQuartX : int
+  + minQuartZ : int
+  + widthQuarts : int
+  + cells : int[*]
+  + insideMap : boolean[*]
+  - sampleRow(int)
+  - sampleQuart(int, int, int)
+}
+}
+
+biomegraph.warp.RowSampler *--> biomegraph.warp.BorderWarp
+biomegraph.warp.RowSampler *--> biomegraph.hex.HexBlockMapping
+biomegraph.warp.RowSampler *--> biomegraph.warp.JitteredHexes

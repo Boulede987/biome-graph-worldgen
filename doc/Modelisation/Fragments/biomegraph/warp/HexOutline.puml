@@ -1,0 +1,8 @@
+namespace biomegraph.warp {
+class HexOutline <<record>> {
+  + cell : int
+  + blockX : double[*]
+  + blockZ : double[*]
+  ~ {static} BORDER : int
+}
+}

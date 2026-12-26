@@ -35,10 +35,9 @@ skinparam class {
 
 namespace biomegraph.mod {
 class ActiveWorld {
-  - {static} QUART_CENTRE_OFFSET : int
   - {static} current : ActiveWorld
   - layout : WorldLayout
-  - mapping : HexBlockMapping
+  - bentMap : BentMap
   - holders : Map<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
@@ -46,7 +45,6 @@ class ActiveWorld {
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
   - biomeAtBlock(int, int) : BiomeId
-  - {static} quartCentre(int) : int
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
@@ -124,7 +122,9 @@ class WorldStart {
   - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
+  - {static} secondsSince(long) : String
 }
 }
 

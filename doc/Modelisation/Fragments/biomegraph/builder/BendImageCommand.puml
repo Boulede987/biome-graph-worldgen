@@ -1,0 +1,15 @@
+namespace biomegraph.builder {
+class BendImageCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} OUTPUT : int
+  - {static} FIRST_SCALE : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} scales(CommandArguments) : List<Double>
+  - {static} addNew(List<Double>, double)
+  - {static} bendAll(HexGraph, Generated, List<Double>, Path, int[])
+  - {static} bendOne(HexGraph, long, WorldLayout, double, Path) : boolean
+}
+}

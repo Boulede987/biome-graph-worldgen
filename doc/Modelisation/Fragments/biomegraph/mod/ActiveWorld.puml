@@ -1,9 +1,8 @@
 namespace biomegraph.mod {
 class ActiveWorld {
-  - {static} QUART_CENTRE_OFFSET : int
   - {static} current : ActiveWorld
   - layout : WorldLayout
-  - mapping : HexBlockMapping
+  - bentMap : BentMap
   - holders : Map<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
@@ -11,6 +10,5 @@ class ActiveWorld {
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
   - biomeAtBlock(int, int) : BiomeId
-  - {static} quartCentre(int) : int
 }
 }

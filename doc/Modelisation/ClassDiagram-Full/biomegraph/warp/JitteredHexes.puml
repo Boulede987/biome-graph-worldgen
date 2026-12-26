@@ -1,0 +1,81 @@
+@startuml JitteredHexes
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.warp {
+class JitteredHexes {
+  ~ {static} GRID_BLOCKS : int
+  - {static} HALF_SAMPLE : double
+  - {static} UNFILLED : int
+  - {static} BEYOND : int
+  ~ {static} NOT_DRAWN : int
+  - {static} FREE_FRAME : int
+  - {static} FIRST_STACK : int
+  - minColumn : int
+  - minRow : int
+  - width : int
+  - depth : int
+  - cells : int[*]
+  - reachBeyondMapBlocks : double
+  - gapsNextToMap : Gap[*]
+  ~ {static} draw(long, JitterSettings, HexBlockMapping) : JitteredHexes
+  ~ {static} drawn(List<HexOutline>, HexBlockMapping) : JitteredHexes
+  - {static} bounds(List<HexOutline>) : double[]
+  - {static} reachBeyondMap(List<HexOutline>, HexBlockMapping) : double
+  - {static} reachOf(HexOutline, HexBlockMapping) : double
+  - fill(HexOutline)
+  - fillRow(HexOutline, int, double[])
+  - {static} crossing(HexOutline, int, int, double) : double
+  - fillSpan(HexOutline, int, double, double)
+  - markBeyond()
+  - markSpan(int, SampleStack)
+  - pushRunStarts(int, int, int, SampleStack)
+  - closeGaps()
+  - closeGap(int)
+  - blockZ(int) : double
+}
+class Gap <<record>> {
+  + blockX : int
+  + blockZ : int
+  + cell : int
+}
+class SampleStack <<static>> {
+  - samples : int[*]
+  - size : int
+}
+}
+
+biomegraph.warp.JitteredHexes ..> biomegraph.warp.EdgeJitter
+biomegraph.warp.JitteredHexes ..> biomegraph.warp.Gap
+biomegraph.warp.JitteredHexes ..> biomegraph.hex.HexBlockMapping
+biomegraph.warp.JitteredHexes ..> biomegraph.warp.HexOutline
+biomegraph.warp.JitteredHexes ..> biomegraph.warp.JitterSettings
+biomegraph.warp.JitteredHexes ..> biomegraph.warp.SampleStack
+
+@enduml

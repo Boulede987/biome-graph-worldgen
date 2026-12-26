@@ -1,0 +1,64 @@
+@startuml CellRasterizer
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.warp {
+class CellRasterizer {
+  - {static} MARGIN_QUARTS : int
+  ~ {static} render(HexBlockMapping, BorderWarp, JitteredHexes, int) : CellRaster
+  - {static} runRows(RowSampler, int, int)
+  - {static} awaitAll(List<Future<?>>)
+  - {static} await(Future<?>)
+}
+class RowSampler <<record>> {
+  + mapping : HexBlockMapping
+  + warp : BorderWarp
+  + hexes : JitteredHexes
+  + minQuartX : int
+  + minQuartZ : int
+  + widthQuarts : int
+  + cells : int[*]
+  + insideMap : boolean[*]
+  - sampleRow(int)
+  - sampleQuart(int, int, int)
+}
+}
+
+biomegraph.warp.RowSampler *--> biomegraph.warp.BorderWarp
+biomegraph.warp.RowSampler *--> biomegraph.hex.HexBlockMapping
+biomegraph.warp.RowSampler *--> biomegraph.warp.JitteredHexes
+biomegraph.warp.CellRasterizer ..> biomegraph.warp.BorderWarp
+biomegraph.warp.CellRasterizer ..> biomegraph.warp.CellRaster
+biomegraph.warp.CellRasterizer ..> biomegraph.hex.HexBlockMapping
+biomegraph.warp.CellRasterizer ..> biomegraph.warp.JitteredHexes
+biomegraph.warp.CellRasterizer ..> biomegraph.warp.RowSampler
+biomegraph.warp.RowSampler ..> biomegraph.warp.BentPoint
+biomegraph.warp.RowSampler ..> biomegraph.warp.CellRaster
+
+@enduml

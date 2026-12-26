@@ -1,0 +1,16 @@
+namespace biomegraph.warp {
+class WavySide {
+  - {static} MINIMUM_INTENSITY : double
+  - {static} CUT_NEAR : double
+  - {static} CUT_FAR : double
+  - {static} FADE_POWER : double
+  - blockX : double[*]
+  - blockZ : double[*]
+  ~ {static} between(BentPoint, BentPoint, JitterSettings, SplittableRandom, double) : WavySide
+  - {static} areaNeutral(double[], double[], double, double, double) : double[]
+  - {static} smooth(double[], int) : double[]
+  - {static} cutOnce(double[]) : double[]
+  - {static} areaUnder(double[], double[]) : double
+  - {static} placed(BentPoint, BentPoint, double, double, double[], double[]) : WavySide
+}
+}

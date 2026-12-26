@@ -1,0 +1,10 @@
+namespace biomegraph.warp {
+class DeterministicSine {
+  - {static} TABLE_SIZE : int
+  - {static} INDEX_MASK : int
+  - {static} TURN : double
+  - {static} TABLE : double[*]
+  ~ {static} sin(double) : double
+  - {static} table() : double[]
+}
+}

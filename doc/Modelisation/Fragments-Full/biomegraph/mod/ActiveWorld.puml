@@ -1,9 +1,8 @@
 namespace biomegraph.mod {
 class ActiveWorld {
-  - {static} QUART_CENTRE_OFFSET : int
   - {static} current : ActiveWorld
   - layout : WorldLayout
-  - mapping : HexBlockMapping
+  - bentMap : BentMap
   - holders : Map<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
@@ -11,13 +10,13 @@ class ActiveWorld {
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
   - biomeAtBlock(int, int) : BiomeId
-  - {static} quartCentre(int) : int
 }
 }
 
+biomegraph.mod.ActiveWorld --> biomegraph.warp.BentMap
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
-biomegraph.mod.ActiveWorld --> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart

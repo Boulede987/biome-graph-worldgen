@@ -33,12 +33,27 @@ class HexBlockMapping {
   + {static} STANDARD_HEX_WIDTH_BLOCKS : int
   - {static} MINIMUM_HEX_WIDTH_BLOCKS : int
   - {static} ROW_SPACING_PER_WIDTH : double
+  - {static} CORNER_DISTANCE_PER_WIDTH : double
+  - {static} HALF : double
   - lattice : HexLattice
   - hexWidthBlocks : int
   + {static} standard(int) : HexBlockMapping
   + cellAt(int, int) : int
+  + cellAt(double, double) : int
+  + rimCellAt(double, double) : int
+  + isInsideMap(double, double) : boolean
+  + extentXBlocks() : double
+  + extentZBlocks() : double
+  + radius() : int
+  + hexWidthBlocks() : int
+  + hexAreaBlocks() : double
+  + hexSideBlocks() : double
+  - rowOf(double) : double
+  - columnOf(double, double) : double
   + centreOf(int) : BlockColumn
-  - rimCellToward(double, double, int, int) : int
+  + centreXBlocks(int, int) : double
+  + centreZBlocks(int) : double
+  - rimCellToward(double, double, double, double) : int
 }
 class AxialHex <<record>> {
   + column : int

@@ -1,0 +1,19 @@
+namespace biomegraph.warp {
+class SpeckAbsorber {
+  - pieces : RegionPieces
+  - speck : boolean[*]
+  - speckCount : int
+  ~ {static} absorb(CellRaster, LayoutRegions, int) : RegionPieces
+  - absorbed() : CellRaster
+  - absorbPiece(int, int[], boolean[]) : boolean
+  - countAround(int, int, Map<Reading, Integer>)
+  - firstSpeckSample() : int
+}
+class Reading <<record>> {
+  + cell : int
+  + inside : boolean
+  + compareTo(Reading) : int
+}
+}
+
+biomegraph.warp.Reading ..|> Comparable

@@ -1,0 +1,11 @@
+namespace biomegraph.warp {
+class AreaBalance {
+  - {static} NEIGHBOURS : int
+  - {static} RELATIVE_TOLERANCE : double
+  - {static} ITERATIONS_PER_CELL : int
+  ~ {static} potentials(HexLattice, double[]) : double[]
+  - {static} multiply(HexLattice, double[], double[])
+  - {static} neighbourSum(HexLattice, double[], int) : double
+  - {static} dot(double[], double[]) : double
+}
+}

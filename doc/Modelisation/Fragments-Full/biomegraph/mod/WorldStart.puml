@@ -8,11 +8,14 @@ class WorldStart {
   - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
+  - {static} secondsSince(long) : String
 }
 }
 
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
 biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
@@ -25,4 +28,6 @@ biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
 biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
+biomegraph.mod.WorldStart ..> biomegraph.warp.WarpSettings
+biomegraph.mod.WorldStart ..> biomegraph.warp.WorldBender
 biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator

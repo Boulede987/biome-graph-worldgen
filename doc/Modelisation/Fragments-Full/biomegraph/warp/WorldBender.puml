@@ -1,0 +1,29 @@
+namespace biomegraph.warp {
+class WorldBender {
+  - {static} JITTER_SALT : long
+  + {static} bend(HexGraph, WorldLayout, long, WarpSettings, int) : BentWorld
+  - {static} attemptWithContext(HexGraph, WorldLayout, long, double, WarpSettings, int) : BentWorld
+  + {static} attempt(HexGraph, WorldLayout, long, double, WarpSettings, int) : BentWorld
+  - {static} gapViolations(JitteredHexes, WorldLayout) : List<BendViolation>
+  - {static} speckQuarts(HexBlockMapping) : int
+}
+}
+
+biomegraph.warp.WorldBender ..> biomegraph.warp.BendCheck
+biomegraph.warp.WorldBender ..> biomegraph.warp.BendRule
+biomegraph.warp.WorldBender ..> biomegraph.warp.BendViolation
+biomegraph.warp.WorldBender ..> biomegraph.warp.BentMap
+biomegraph.warp.WorldBender ..> biomegraph.warp.BentWorld
+biomegraph.warp.WorldBender ..> biomegraph.warp.BorderWarp
+biomegraph.warp.WorldBender ..> biomegraph.warp.CellRaster
+biomegraph.warp.WorldBender ..> biomegraph.warp.CellRasterizer
+biomegraph.warp.WorldBender ..> biomegraph.hex.HexBlockMapping
+biomegraph.warp.WorldBender ..> biomegraph.tier1.HexGraph
+biomegraph.warp.WorldBender ..> biomegraph.hex.HexLattice
+biomegraph.warp.WorldBender ..> biomegraph.warp.JitteredHexes
+biomegraph.warp.WorldBender ..> biomegraph.layout.LayoutHash
+biomegraph.warp.WorldBender ..> biomegraph.layout.LayoutRegions
+biomegraph.warp.WorldBender ..> biomegraph.warp.RegionPieces
+biomegraph.warp.WorldBender ..> biomegraph.warp.SpeckAbsorber
+biomegraph.warp.WorldBender ..> biomegraph.warp.WarpSettings
+biomegraph.warp.WorldBender ..> biomegraph.layout.WorldLayout

@@ -35,10 +35,9 @@ skinparam class {
 
 namespace biomegraph.mod {
 class ActiveWorld {
-  - {static} QUART_CENTRE_OFFSET : int
   - {static} current : ActiveWorld
   - layout : WorldLayout
-  - mapping : HexBlockMapping
+  - bentMap : BentMap
   - holders : Map<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
@@ -46,7 +45,6 @@ class ActiveWorld {
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
   - biomeAtBlock(int, int) : BiomeId
-  - {static} quartCentre(int) : int
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
@@ -124,7 +122,9 @@ class WorldStart {
   - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
+  - {static} secondsSince(long) : String
 }
 }
 class biomegraph.builder.GeneratedWorld <<external>> [[builder.svg]] {
@@ -155,12 +155,21 @@ class biomegraph.terrain.PlaceholderBlocks <<external>> [[terrain.svg]] {
 }
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
+class biomegraph.warp.BentMap <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.BentWorld <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.WarpSettings <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.WorldBender <<external>> [[warp.svg]] {
+}
 
+biomegraph.mod.ActiveWorld --> biomegraph.warp.BentMap
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
-biomegraph.mod.ActiveWorld --> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
 biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.GraphBiomeSource
 biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.PlaceholderChunkGenerator
@@ -178,6 +187,7 @@ biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
 biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
@@ -190,6 +200,8 @@ biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
 biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
+biomegraph.mod.WorldStart ..> biomegraph.warp.WarpSettings
+biomegraph.mod.WorldStart ..> biomegraph.warp.WorldBender
 biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
 
 @enduml

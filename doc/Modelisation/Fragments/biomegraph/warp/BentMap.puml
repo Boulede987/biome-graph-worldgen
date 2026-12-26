@@ -1,0 +1,9 @@
+namespace biomegraph.warp {
+class BentMap {
+  - raster : CellRaster
+  - warp : BorderWarp
+  - mapping : HexBlockMapping
+  + cellAtBlock(int, int) : int
+  + raster() : CellRaster
+}
+}

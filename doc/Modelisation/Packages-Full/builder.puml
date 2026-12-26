@@ -42,6 +42,33 @@ class Annealer {
   - cool(RegionMap, SplittableRandom, long, double, BooleanSupplier) : long
   - {static} temperatureAt(double, long, long) : double
 }
+class BendImageCommand {
+  - {static} USAGE : String
+  - {static} GRAPH : int
+  - {static} SEED_COUNT : int
+  - {static} OUTPUT : int
+  - {static} FIRST_SCALE : int
+  - {static} REQUIRED : int
+  + {static} main(String[])
+  - {static} scales(CommandArguments) : List<Double>
+  - {static} addNew(List<Double>, double)
+  - {static} bendAll(HexGraph, Generated, List<Double>, Path, int[])
+  - {static} bendOne(HexGraph, long, WorldLayout, double, Path) : boolean
+}
+class BentMapImage {
+  - {static} FORMAT : String
+  - {static} OCEAN_WORD : String
+  - {static} GOLDEN_TURN : float
+  - {static} OCEAN_HUE : float
+  - {static} OCEAN_HUE_SPREAD : float
+  - {static} BORDER_DARKENING : float
+  - {static} HALF : float
+  ~ {static} write(HexGraph, WorldLayout, CellRaster, Path)
+  - {static} paintRow(CellRaster, int[], BufferedImage, int)
+  - {static} colourOfCell(HexGraph, WorldLayout) : int[]
+  - {static} colourOf(HexGraph, BiomeId) : int
+  - {static} darker(int) : int
+}
 class BiomeSwap {
   + attempt(RegionMap, SplittableRandom, double) : boolean
   - {static} otherBiome(RegionMap, int, SplittableRandom) : int
@@ -138,21 +165,12 @@ class GenerateCommand {
   - {static} REPAIRS : int
   - {static} REQUIRED : int
   - {static} WITH_BUDGETS : int
-  - {static} THREADS : int
   + {static} main(String[])
   - {static} settings(CommandArguments) : VarietySettings
-  - {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
-  - {static} resultOf(Future<Generated>, int) : Generated
-  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
   - {static} requireValid(HexGraph, Generated)
   - {static} printWorld(List<WorldLayout>, Generated)
   - {static} printReport(VarietyReport)
   - {static} printBetweenGenerated(List<LayoutDistance>)
-}
-class Generated <<record>> {
-  + seed : long
-  + world : GeneratedWorld
-  + seconds : double
 }
 class GeneratedWorld <<record>> {
   + layout : WorldLayout
@@ -361,6 +379,17 @@ class SearchSettings <<record>> {
   + wallSeconds : double
   + buildSettings : BuildSettings
 }
+class SeedGeneration {
+  ~ {static} THREADS : int
+  ~ {static} generateAll(HexGraph, List<WorldLayout>, WorldGenerator, int) : List<Generated>
+  - {static} resultOf(Future<Generated>, int) : Generated
+  - {static} timed(HexGraph, List<WorldLayout>, WorldGenerator, long) : Generated
+}
+class Generated <<record>> {
+  + seed : long
+  + world : GeneratedWorld
+  + seconds : double
+}
 interface Tier2Outcome <<interface>> {
 }
 class Tier2Search {
@@ -484,10 +513,37 @@ class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
 }
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
+class biomegraph.warp.BentWorld <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.CellRaster <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.WarpSettings <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.WorldBender <<external>> [[warp.svg]] {
+}
 
 biomegraph.builder.Annealer *--> biomegraph.builder.MoveMix
 biomegraph.builder.Annealer ..> biomegraph.builder.BuildSettings
 biomegraph.builder.Annealer ..> biomegraph.builder.RegionMap
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.BentMapImage
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.BentWorld
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.BuildReport
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.CommandArguments
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.Generated
+biomegraph.builder.BendImageCommand ..> biomegraph.io.GraphReader
+biomegraph.builder.BendImageCommand ..> biomegraph.tier1.HexGraph
+biomegraph.builder.BendImageCommand ..> biomegraph.layout.LayoutHash
+biomegraph.builder.BendImageCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.SeedGeneration
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.VarietySettings
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.WarpSettings
+biomegraph.builder.BendImageCommand ..> biomegraph.warp.WorldBender
+biomegraph.builder.BendImageCommand ..> biomegraph.builder.WorldGenerator
+biomegraph.builder.BendImageCommand ..> biomegraph.layout.WorldLayout
+biomegraph.builder.BentMapImage ..> biomegraph.graph.BiomeId
+biomegraph.builder.BentMapImage ..> biomegraph.warp.CellRaster
+biomegraph.builder.BentMapImage ..> biomegraph.tier1.HexGraph
+biomegraph.builder.BentMapImage ..> biomegraph.layout.WorldLayout
 biomegraph.builder.BiomeSwap ..|> biomegraph.builder.Move
 biomegraph.builder.BiomeSwap ..> biomegraph.builder.RegionMap
 biomegraph.builder.BuildCommand ..> biomegraph.builder.BuildReport
@@ -520,8 +576,6 @@ biomegraph.builder.DiscMoveStep ..> biomegraph.layout.WorldLayout
 biomegraph.builder.Failed ..|> biomegraph.builder.BuildResult
 biomegraph.builder.Failed *--> biomegraph.builder.BuildStats
 biomegraph.builder.Failed *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
-biomegraph.builder.GenerateCommand ..> biomegraph.builder.BuildReport
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.BuildSettings
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.CommandArguments
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.Generated
@@ -533,6 +587,7 @@ biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutHash
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutValidator
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutViolation
 biomegraph.builder.GenerateCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.GenerateCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.VarietyReport
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.VarietySettings
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.WorldGenerator
@@ -596,6 +651,13 @@ biomegraph.builder.RuleCost ..> biomegraph.builder.RegionMap
 biomegraph.builder.RuleCost ..> biomegraph.graph.Requirement
 biomegraph.builder.RuleCost ..> biomegraph.layout.ShapeLimits
 biomegraph.builder.SearchSettings *--> biomegraph.builder.BuildSettings
+biomegraph.builder.Generated *--> biomegraph.builder.GeneratedWorld
+biomegraph.builder.SeedGeneration ..> biomegraph.builder.BuildReport
+biomegraph.builder.SeedGeneration ..> biomegraph.builder.Generated
+biomegraph.builder.SeedGeneration ..> biomegraph.builder.GeneratedWorld
+biomegraph.builder.SeedGeneration ..> biomegraph.tier1.HexGraph
+biomegraph.builder.SeedGeneration ..> biomegraph.builder.WorldGenerator
+biomegraph.builder.SeedGeneration ..> biomegraph.layout.WorldLayout
 biomegraph.builder.Closest *--> "0..*" biomegraph.layout.LayoutViolation
 biomegraph.builder.Found *--> biomegraph.layout.WorldLayout
 biomegraph.builder.SearchState *--> biomegraph.builder.Closest

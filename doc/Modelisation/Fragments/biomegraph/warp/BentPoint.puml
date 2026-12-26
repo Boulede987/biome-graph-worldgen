@@ -1,0 +1,6 @@
+namespace biomegraph.warp {
+class BentPoint <<record>> {
+  + blockX : double
+  + blockZ : double
+}
+}

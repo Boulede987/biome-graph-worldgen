@@ -46,12 +46,15 @@ package "biomegraph.terrain" as biomegraph_terrain [[terrain.svg]] {
 }
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
+package "biomegraph.warp" as biomegraph_warp [[warp.svg]] {
+}
 
 biomegraph_builder ..> biomegraph_graph
 biomegraph_builder ..> biomegraph_hex
 biomegraph_builder ..> biomegraph_io
 biomegraph_builder ..> biomegraph_layout
 biomegraph_builder ..> biomegraph_tier1
+biomegraph_builder ..> biomegraph_warp
 biomegraph_hex ..> biomegraph_graph
 biomegraph_io ..> biomegraph_graph
 biomegraph_io ..> biomegraph_hex
@@ -67,6 +70,7 @@ biomegraph_mod ..> biomegraph_io
 biomegraph_mod ..> biomegraph_layout
 biomegraph_mod ..> biomegraph_terrain
 biomegraph_mod ..> biomegraph_tier1
+biomegraph_mod ..> biomegraph_warp
 biomegraph_solver ..> biomegraph_builder
 biomegraph_solver ..> biomegraph_graph
 biomegraph_solver ..> biomegraph_hex
@@ -77,5 +81,9 @@ biomegraph_terrain ..> biomegraph_graph
 biomegraph_tier1 ..> biomegraph_graph
 biomegraph_tier1 ..> biomegraph_hex
 biomegraph_tier1 ..> biomegraph_io
+biomegraph_warp ..> biomegraph_graph
+biomegraph_warp ..> biomegraph_hex
+biomegraph_warp ..> biomegraph_layout
+biomegraph_warp ..> biomegraph_tier1
 
 @enduml

@@ -38,7 +38,9 @@ class WorldStart {
   - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(MinecraftServer, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
+  - {static} secondsSince(long) : String
 }
 }
 

@@ -13,7 +13,8 @@ class HexLattice {
   + cellAt(int, int) : int
   + distanceFromOutside(int) : int
   + distance(int, int) : int
-  - {static} steps(int, int) : int
+  + {static} steps(int, int) : int
+  + {static} stepAt(int) : int[]
   ~ {static} steps(double, double) : double
   + {static} cellCount(int) : int
   + outsideEdgeCount(int) : int

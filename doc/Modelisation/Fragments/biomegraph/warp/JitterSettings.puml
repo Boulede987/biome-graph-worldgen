@@ -1,0 +1,10 @@
+namespace biomegraph.warp {
+class JitterSettings <<record>> {
+  + wavePointsPerSide : int
+  + sideAmplitudeBlocks : double
+  + cornerMoveBlocks : double
+  + smoothingRounds : int
+  + {static} WORLD : JitterSettings
+  + scaled(double) : JitterSettings
+}
+}
