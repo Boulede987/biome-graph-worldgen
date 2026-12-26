@@ -21,9 +21,9 @@ import biomegraph.graph.GraphEdits;
 import biomegraph.hex.HexLattice;
 import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
-import biomegraph.io.SavedWorld;
-import biomegraph.io.SavedWorlds;
-import biomegraph.io.SavedWorldsReport;
+import biomegraph.io.LibraryWorld;
+import biomegraph.io.LibraryWorlds;
+import biomegraph.io.LibraryWorldsReport;
 import biomegraph.layout.RandomLayouts;
 import biomegraph.layout.TurnedLayouts;
 import biomegraph.layout.WitnessGraphs;
@@ -44,19 +44,19 @@ class Tier2CommandTest {
     private static final BiomeId GONE = BiomeId.parse("test:gone");
 
     @Test
-    void everySavedWorldUsingADeletedBiomeIsRepairedInPlace(@TempDir Path folder) throws IOException {
+    void everyLibraryWorldUsingADeletedBiomeIsRepairedInPlace(@TempDir Path folder) throws IOException {
         WorldLayout world = RandomLayouts.grow(RADIUS, BIOMES, WORLD_SEED);
         BiomeGraph loose = WitnessGraphs.loose(world, WORLD_SEED);
         Path graphFile = folder.resolve("coast.json");
-        Path first = SavedWorlds.save(world, graphFile);
-        Path second = SavedWorlds.save(TurnedLayouts.turned(world, ONE_TURN), graphFile);
+        Path first = LibraryWorlds.save(world, graphFile);
+        Path second = LibraryWorlds.save(TurnedLayouts.turned(world, ONE_TURN), graphFile);
         GraphWriter.write(GraphEdits.apply(loose, world, GraphEdits.Kind.REMOVE_BIOME, WORLD_SEED), graphFile);
 
         int exitCode = run(graphFile);
 
-        SavedWorldsReport after = check(graphFile);
+        LibraryWorldsReport after = check(graphFile);
         assertEquals(SUCCESS_EXIT_CODE, exitCode);
-        assertEquals(List.of(true, true), after.worlds().stream().map(SavedWorld::valid).toList());
+        assertEquals(List.of(true, true), after.worlds().stream().map(LibraryWorld::valid).toList());
         assertFalse(Files.exists(first), "the first world's old file is still there");
         assertFalse(Files.exists(second), "the second world's old file is still there");
     }
@@ -65,15 +65,15 @@ class Tier2CommandTest {
     void aWorldWithNoBiomeLeftIsDeletedAndAWorldOfItsRadiusBuiltInstead(@TempDir Path folder) throws IOException {
         WorldLayout world = RandomLayouts.grow(RADIUS, BIOMES, WORLD_SEED);
         Path graphFile = folder.resolve("coast.json");
-        Path allGone = SavedWorlds.save(new WorldLayout(RADIUS, Collections.nCopies(HexLattice.of(RADIUS).cellCount(), GONE)), graphFile);
+        Path allGone = LibraryWorlds.save(new WorldLayout(RADIUS, Collections.nCopies(HexLattice.of(RADIUS).cellCount(), GONE)), graphFile);
         GraphWriter.write(WitnessGraphs.loose(world, WORLD_SEED), graphFile);
 
         int exitCode = run(graphFile);
 
-        SavedWorldsReport after = check(graphFile);
+        LibraryWorldsReport after = check(graphFile);
         assertEquals(SUCCESS_EXIT_CODE, exitCode);
         assertFalse(Files.exists(allGone), "the world of deleted biomes is still there");
-        assertEquals(List.of(true), after.worlds().stream().map(SavedWorld::valid).toList());
+        assertEquals(List.of(true), after.worlds().stream().map(LibraryWorld::valid).toList());
         assertTrue(after.worlds().stream().allMatch(saved -> saved.layout().radius() == RADIUS));
     }
 
@@ -81,7 +81,7 @@ class Tier2CommandTest {
         return Tier2Command.run(new String[] {graphFile.toString(), Integer.toString(RADIUS), THREADS, BUILD_SECONDS});
     }
 
-    private static SavedWorldsReport check(Path graphFile) throws IOException {
-        return SavedWorlds.check(HexGraph.of(GraphReader.read(graphFile)), graphFile);
+    private static LibraryWorldsReport check(Path graphFile) throws IOException {
+        return LibraryWorlds.check(HexGraph.of(GraphReader.read(graphFile)), graphFile);
     }
 }

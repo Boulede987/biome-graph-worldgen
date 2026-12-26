@@ -34,7 +34,7 @@ test {
 
 tasks.register('generate', JavaExec) {
     group = 'application'
-    description = 'Generates player worlds from a graph\'s saved worlds and reports their variety. Run with: ./gradlew :builder:generate --args="graphs/biome-graph.json 20"'
+    description = 'Generates player worlds from a graph\'s library worlds and reports their variety. Run with: ./gradlew :builder:generate --args="graphs/biome-graph.json 20"'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'biomegraph.builder.GenerateCommand'
     workingDir = rootProject.projectDir
@@ -58,7 +58,7 @@ tasks.register('buildProbe', JavaExec) {
 
 tasks.register('repairProbe', JavaExec) {
     group = 'verification'
-    description = 'Repairs a saved world under a graph with several seeds. Run with: ./gradlew :builder:repairProbe --args="graphs/biome-graph.json graphs/worlds/biome-graph/biome-graph-r40-1.txt 3"'
+    description = 'Repairs a library world under a graph with several seeds. Run with: ./gradlew :builder:repairProbe --args="graphs/biome-graph.json graphs/worlds/biome-graph/biome-graph-r40-1.txt 3"'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'biomegraph.builder.RepairCommand'
     workingDir = rootProject.projectDir
@@ -74,7 +74,7 @@ tasks.register('witnessRateProbe', JavaExec) {
 
 tasks.register('editRepairProbe', JavaExec) {
     group = 'verification'
-    description = 'Repairs the current graph\'s saved worlds after random edits (6 threads, 2 minutes per trial).'
+    description = 'Repairs the current graph\'s library worlds after random edits (6 threads, 2 minutes per trial).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'biomegraph.builder.EditRepairProbe'
     workingDir = rootProject.projectDir

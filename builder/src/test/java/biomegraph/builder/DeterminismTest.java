@@ -19,7 +19,7 @@ import biomegraph.graph.GraphEdits;
 import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
 import biomegraph.io.LayoutFile;
-import biomegraph.io.SavedWorlds;
+import biomegraph.io.LibraryWorlds;
 import biomegraph.layout.RandomLayouts;
 import biomegraph.layout.TurnedLayouts;
 import biomegraph.layout.WitnessGraphs;
@@ -77,10 +77,10 @@ class DeterminismTest {
         WorldLayout world = RandomLayouts.grow(GENERATED_RADIUS, WORLD_BIOMES, WORLD_SEED);
         Path graphFile = folder.resolve("generated.json");
         GraphWriter.write(WitnessGraphs.loose(world, WORLD_SEED), graphFile);
-        SavedWorlds.save(world, graphFile);
-        SavedWorlds.save(TurnedLayouts.turned(world, 1), graphFile);
+        LibraryWorlds.save(world, graphFile);
+        LibraryWorlds.save(TurnedLayouts.turned(world, 1), graphFile);
         HexGraph graph = HexGraph.of(GraphReader.read(graphFile));
-        assertEquals(2, SavedWorlds.check(graph, graphFile).validLayouts().size(), "both saved worlds must be valid");
+        assertEquals(2, LibraryWorlds.check(graph, graphFile).validLayouts().size(), "both library worlds must be valid");
         String[] arguments = {graphFile.toString(), GENERATED_SEEDS, GENERATED_CHAIN_MOVES, GENERATED_REPAIR_MOVES, GENERATED_REPAIRS};
 
         List<String> first = generatedHashes(run(GenerateCommand.class, arguments));

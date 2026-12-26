@@ -13,12 +13,12 @@ import biomegraph.hex.HexLattice;
 import biomegraph.layout.WorldLayout;
 
 /**
- * A saved world in UTF-8: a {@code radius <R>} line, then one biome id per hex in {@link HexLattice}
+ * A library world in UTF-8: a {@code radius <R>} line, then one biome id per hex in {@link HexLattice}
  * order, as {@link BiomeId#toString()} writes it and {@link BiomeId#parse} reads it. No blank line.
  */
 public final class LayoutFile {
 
-    /** One line end on every system, so a saved world has the same bytes wherever it was written. */
+    /** One line end on every system, so a library world has the same bytes wherever it was written. */
     private static final String LINE_END = "\n";
     private static final String RADIUS_PREFIX = "radius ";
     private static final int HEADER_LINES = 1;

@@ -24,7 +24,7 @@ import biomegraph.layout.WitnessGraphs;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
-class SavedWorldsTest {
+class LibraryWorldsTest {
 
     private static final int RADIUS = 6;
     private static final int BIOMES = 5;
@@ -38,28 +38,28 @@ class SavedWorldsTest {
     void aGraphKeepsItsWorldsInAFolderNamedAfterIt(@TempDir Path folder) {
         Path graphFile = folder.resolve("coast.json");
 
-        assertEquals(folder.resolve("worlds").resolve("coast").toAbsolutePath(), SavedWorlds.folderFor(graphFile));
+        assertEquals(folder.resolve("worlds").resolve("coast").toAbsolutePath(), LibraryWorlds.folderFor(graphFile));
     }
 
     @Test
     void aFileThatIsNotAGraphHasNoWorldsFolder(@TempDir Path folder) {
-        assertThrows(IllegalArgumentException.class, () -> SavedWorlds.folderFor(folder.resolve("coast.txt")));
+        assertThrows(IllegalArgumentException.class, () -> LibraryWorlds.folderFor(folder.resolve("coast.txt")));
     }
 
     @Test
-    void aGraphWithNoSavedWorldDoesNotShip(@TempDir Path folder) throws IOException {
-        SavedWorldsReport report = SavedWorlds.check(HexGraph.of(GRAPH), folder.resolve("coast.json"));
+    void aGraphWithNoLibraryWorldDoesNotShip(@TempDir Path folder) throws IOException {
+        LibraryWorldsReport report = LibraryWorlds.check(HexGraph.of(GRAPH), folder.resolve("coast.json"));
 
         assertTrue(report.worlds().isEmpty());
         assertFalse(report.shippable());
     }
 
     @Test
-    void aSavedValidWorldMakesTheGraphShippable(@TempDir Path folder) throws IOException {
+    void aLibraryValidWorldMakesTheGraphShippable(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        SavedWorlds.save(WORLD, graphFile);
+        LibraryWorlds.save(WORLD, graphFile);
 
-        SavedWorldsReport report = SavedWorlds.check(HexGraph.of(GRAPH), graphFile);
+        LibraryWorldsReport report = LibraryWorlds.check(HexGraph.of(GRAPH), graphFile);
 
         assertEquals(1, report.validCount());
         assertTrue(report.shippable());
@@ -69,10 +69,10 @@ class SavedWorldsTest {
     @Test
     void aWorldTheEditedGraphForbidsIsReportedWithItsBrokenRules(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        SavedWorlds.save(WORLD, graphFile);
+        LibraryWorlds.save(WORLD, graphFile);
         BiomeGraph edited = GraphEdits.apply(GRAPH, WORLD, GraphEdits.Kind.FORBID_USED_PAIR, EDIT_SEED);
 
-        SavedWorldsReport report = SavedWorlds.check(HexGraph.of(edited), graphFile);
+        LibraryWorldsReport report = LibraryWorlds.check(HexGraph.of(edited), graphFile);
 
         assertFalse(report.shippable());
         assertFalse(report.worlds().get(0).violations().isEmpty());
@@ -81,12 +81,12 @@ class SavedWorldsTest {
     @Test
     void aWorldUsingADeletedBiomeIsReportedInvalidNamingIt(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        SavedWorlds.save(WORLD, graphFile);
+        LibraryWorlds.save(WORLD, graphFile);
         BiomeGraph edited = GraphEdits.apply(GRAPH, WORLD, GraphEdits.Kind.REMOVE_BIOME, EDIT_SEED);
         HexGraph editedHexes = HexGraph.of(edited);
         List<BiomeId> removed = GRAPH.biomes().stream().map(BiomeNode::id).filter(id -> !editedHexes.contains(id)).toList();
 
-        SavedWorldsReport report = SavedWorlds.check(editedHexes, graphFile);
+        LibraryWorldsReport report = LibraryWorlds.check(editedHexes, graphFile);
 
         assertFalse(report.shippable());
         assertEquals(removed, report.worlds().get(0).violations().stream().map(LayoutViolation::biome).toList());
@@ -96,22 +96,22 @@ class SavedWorldsTest {
     @Test
     void aRepairedWorldReplacesTheFileItWasRepairedFrom(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        Path old = SavedWorlds.save(WORLD, graphFile);
+        Path old = LibraryWorlds.save(WORLD, graphFile);
         WorldLayout repaired = RandomLayouts.grow(RADIUS, BIOMES, OTHER_WORLD_SEED);
 
-        Path replacement = SavedWorlds.replace(old, repaired, graphFile);
+        Path replacement = LibraryWorlds.replace(old, repaired, graphFile);
 
         assertFalse(Files.exists(old));
         assertEquals(repaired, LayoutFile.read(replacement));
-        assertEquals(List.of(replacement), SavedWorlds.check(HexGraph.of(GRAPH), graphFile).worlds().stream().map(SavedWorld::file).toList());
+        assertEquals(List.of(replacement), LibraryWorlds.check(HexGraph.of(GRAPH), graphFile).worlds().stream().map(LibraryWorld::file).toList());
     }
 
     @Test
     void replacingAWorldWithItselfKeepsItsFile(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        Path old = SavedWorlds.save(WORLD, graphFile);
+        Path old = LibraryWorlds.save(WORLD, graphFile);
 
-        Path replacement = SavedWorlds.replace(old, WORLD, graphFile);
+        Path replacement = LibraryWorlds.replace(old, WORLD, graphFile);
 
         assertEquals(old, replacement);
         assertTrue(Files.exists(old));
@@ -123,17 +123,17 @@ class SavedWorldsTest {
         Path elsewhere = folder.resolve("stray.txt");
         LayoutFile.write(WORLD, elsewhere);
 
-        assertThrows(IllegalArgumentException.class, () -> SavedWorlds.replace(elsewhere, WORLD, graphFile));
+        assertThrows(IllegalArgumentException.class, () -> LibraryWorlds.replace(elsewhere, WORLD, graphFile));
         assertTrue(Files.exists(elsewhere));
     }
 
     @Test
     void oneValidWorldAmongInvalidOnesIsEnoughToShip(@TempDir Path folder) throws IOException {
         Path graphFile = folder.resolve("coast.json");
-        SavedWorlds.save(WORLD, graphFile);
-        SavedWorlds.save(RandomLayouts.grow(RADIUS, BIOMES, OTHER_WORLD_SEED), graphFile);
+        LibraryWorlds.save(WORLD, graphFile);
+        LibraryWorlds.save(RandomLayouts.grow(RADIUS, BIOMES, OTHER_WORLD_SEED), graphFile);
 
-        SavedWorldsReport report = SavedWorlds.check(HexGraph.of(GRAPH), graphFile);
+        LibraryWorldsReport report = LibraryWorlds.check(HexGraph.of(GRAPH), graphFile);
 
         assertEquals(2, report.worlds().size());
         assertEquals(1, report.validCount());

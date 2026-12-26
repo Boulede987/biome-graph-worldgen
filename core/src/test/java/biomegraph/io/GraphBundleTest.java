@@ -26,14 +26,14 @@ class GraphBundleTest {
     private static final String LAND_TEXT = "radius 0\n" + LAND + "\n";
 
     @Test
-    void savedWorldsAreOrderedByNameWhateverOrderTheyArriveIn() {
+    void libraryWorldsAreOrderedByNameWhateverOrderTheyArriveIn() {
         Map<String, String> arrival = new LinkedHashMap<>();
         arrival.put("pack:worlds/b.txt", LAND_TEXT);
         arrival.put("pack:worlds/a.txt", SEA_TEXT);
 
         GraphBundle bundle = GraphBundle.fromTexts(GRAPH_TEXT, arrival);
 
-        assertEquals(List.of(new WorldLayout(0, List.of(SEA)), new WorldLayout(0, List.of(LAND))), bundle.savedWorldList());
+        assertEquals(List.of(new WorldLayout(0, List.of(SEA)), new WorldLayout(0, List.of(LAND))), bundle.libraryWorldList());
         assertEquals(GRAPH, bundle.graph());
     }
 
@@ -49,7 +49,7 @@ class GraphBundleTest {
     }
 
     @Test
-    void aBadSavedWorldIsNamedInTheError() {
+    void aBadLibraryWorldIsNamedInTheError() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
             () -> GraphBundle.fromTexts(GRAPH_TEXT, Map.of("pack:worlds/bad.txt", "radius 0\n")));
 

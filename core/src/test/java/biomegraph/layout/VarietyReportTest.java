@@ -110,7 +110,7 @@ class VarietyReportTest {
         VarietyReport report = VarietyReport.of(List.of(FIRST, SECOND), List.of(FIRST, THIRD));
 
         assertEquals(List.of(LayoutDistance.closest(FIRST, List.of(FIRST, SECOND)), LayoutDistance.closest(THIRD, List.of(FIRST, SECOND))),
-            report.toClosestSaved());
+            report.toClosestLibrary());
         assertEquals(List.of(LayoutDistance.between(FIRST, THIRD)), report.betweenGenerated());
     }
 }

@@ -23,14 +23,14 @@ final class SeedGeneration {
     private SeedGeneration() {
     }
 
-    static List<Generated> generateAll(HexGraph graph, List<WorldLayout> savedLayouts, WorldGenerator generator, int seedCount)
+    static List<Generated> generateAll(HexGraph graph, List<WorldLayout> libraryLayouts, WorldGenerator generator, int seedCount)
         throws InterruptedException {
         ExecutorService pool = Executors.newFixedThreadPool(THREADS);
         try {
             List<Callable<Generated>> tasks = new ArrayList<>();
             for (long seed = 0; seed < seedCount; seed++) {
                 long playerSeed = seed;
-                tasks.add(() -> timed(graph, savedLayouts, generator, playerSeed));
+                tasks.add(() -> timed(graph, libraryLayouts, generator, playerSeed));
             }
             List<Generated> results = new ArrayList<>();
             List<Future<Generated>> futures = pool.invokeAll(tasks);
@@ -51,9 +51,9 @@ final class SeedGeneration {
         }
     }
 
-    private static Generated timed(HexGraph graph, List<WorldLayout> savedLayouts, WorldGenerator generator, long seed) {
+    private static Generated timed(HexGraph graph, List<WorldLayout> libraryLayouts, WorldGenerator generator, long seed) {
         long startNanos = System.nanoTime();
-        GeneratedWorld world = generator.generate(graph, savedLayouts, seed);
+        GeneratedWorld world = generator.generate(graph, libraryLayouts, seed);
         return new Generated(seed, world, BuildReport.secondsSince(startNanos));
     }
 }

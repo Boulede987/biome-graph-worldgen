@@ -9,7 +9,7 @@ import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
 /**
- * {@code RepairCommand <graph file> <world file> <seed count>}: repairs a saved world under a graph,
+ * {@code RepairCommand <graph file> <world file> <seed count>}: repairs a library world under a graph,
  * possibly edited since the world was valid, with seeds 0..count-1, one at a time and with no time
  * cap, and prints each outcome. Measurement only; the editor check repairs on several threads.
  */

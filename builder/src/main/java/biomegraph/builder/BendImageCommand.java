@@ -8,7 +8,7 @@ import java.util.Locale;
 
 import biomegraph.builder.SeedGeneration.Generated;
 import biomegraph.io.GraphReader;
-import biomegraph.io.SavedWorlds;
+import biomegraph.io.LibraryWorlds;
 import biomegraph.layout.LayoutHash;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
@@ -41,10 +41,10 @@ public final class BendImageCommand {
         Path output = parsed.folder(OUTPUT);
         List<Double> scales = scales(parsed);
         HexGraph graph = HexGraph.of(GraphReader.read(graphFile));
-        List<WorldLayout> savedLayouts = SavedWorlds.check(graph, graphFile).validLayouts();
+        List<WorldLayout> libraryLayouts = LibraryWorlds.check(graph, graphFile).validLayouts();
         WorldGenerator generator = new WorldGenerator(VarietySettings.WORLD_CREATION);
         int[] passes = new int[scales.size()];
-        for (Generated generated : SeedGeneration.generateAll(graph, savedLayouts, generator, seedCount)) {
+        for (Generated generated : SeedGeneration.generateAll(graph, libraryLayouts, generator, seedCount)) {
             bendAll(graph, generated, scales, output, passes);
         }
         for (int index = 0; index < scales.size(); index++) {

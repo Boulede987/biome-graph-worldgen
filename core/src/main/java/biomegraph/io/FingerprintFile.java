@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * The {@link GraphFingerprint} a world was created with, kept in its folder. The map is regenerated at
- * every load, so a changed graph or saved world would silently give chunks that no longer match.
+ * every load, so a changed graph or library world would silently give chunks that no longer match.
  */
 public final class FingerprintFile {
 
@@ -34,7 +34,7 @@ public final class FingerprintFile {
                 + "\"); restore it, or create a new world");
         }
         if (!createdWith.equals(fingerprint)) {
-            throw new IllegalStateException("the biome graph or its saved worlds changed since the world in " + worldFolder.toAbsolutePath().normalize()
+            throw new IllegalStateException("the biome graph or its library worlds changed since the world in " + worldFolder.toAbsolutePath().normalize()
                 + " was created (fingerprint " + createdWith + ", now " + fingerprint + "); restore them or create a new world");
         }
     }

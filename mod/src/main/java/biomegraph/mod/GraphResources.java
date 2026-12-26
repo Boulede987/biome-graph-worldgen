@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-/** Reads the graph and its saved worlds from the world's datapacks. */
+/** Reads the graph and its library worlds from the world's datapacks. */
 final class GraphResources {
 
     private static final ResourceLocation GRAPH = BiomeGraphMod.id("biomegraph/graph.json");

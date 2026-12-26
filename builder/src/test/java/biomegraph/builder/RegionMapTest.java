@@ -63,7 +63,7 @@ class RegionMapTest {
 
     @ParameterizedTest
     @ValueSource(longs = {1, 2, 3})
-    void everyCounterMatchesARecountOnAnEditedSavedWorld(long seed) {
+    void everyCounterMatchesARecountOnAnEditedLibraryWorld(long seed) {
         WorldLayout world = RandomLayouts.grow(WITNESS_RADIUS, WITNESS_BIOMES, seed);
         BiomeGraph edited = GraphEdits.random(WitnessGraphs.loose(world, seed), world, EDIT_CHANGES, seed);
         SplittableRandom random = new SplittableRandom(seed);

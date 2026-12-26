@@ -83,11 +83,11 @@ tasks.named('check') {
 /*
  * Deploys to a Prism Launcher instance given as -PdevTestInstance=<instance folder>, so no machine path is
  * written in the build: the mod jar to its mods folder (replacing earlier copies of this mod and the
- * retired mineutze-worldgen jar), and the current graph with its saved worlds to the game-folder pack.
+ * retired mineutze-worldgen jar), and the current graph with its library worlds to the game-folder pack.
  */
 tasks.register('deployToDevTest') {
     group = 'distribution'
-    description = 'Copies the mod jar and graphs/biome-graph.json with its saved worlds into a test instance (-PdevTestInstance=<folder>).'
+    description = 'Copies the mod jar and graphs/biome-graph.json with its library worlds into a test instance (-PdevTestInstance=<folder>).'
     dependsOn jar, 'verifyNoSolverInJar'
     doLast {
         if (!project.hasProperty('devTestInstance')) {
@@ -109,7 +109,7 @@ tasks.register('deployToDevTest') {
             throw new GradleException("no graph at ${graphFile}")
         }
         if (fileTree(worldsFolder) { include '*.txt' }.isEmpty()) {
-            throw new GradleException("no saved world (*.txt) in ${worldsFolder}; a graph without a saved world cannot make a world")
+            throw new GradleException("no library world (*.txt) in ${worldsFolder}; a graph without a library world cannot make a world")
         }
         // Only the files this task writes are replaced: the folder may hold the user's own files.
         def packFolder = new File(gameFolder, 'biomegraph')
@@ -125,6 +125,6 @@ tasks.register('deployToDevTest') {
             include '*.txt'
             into new File(dataFolder, 'worlds')
         }
-        new File(packFolder, 'pack.mcmeta').text = '{"pack": {"pack_format": 48, "description": "Biome graph and saved worlds"}}\n'
+        new File(packFolder, 'pack.mcmeta').text = '{"pack": {"pack_format": 48, "description": "Biome graph and library worlds"}}\n'
     }
 }

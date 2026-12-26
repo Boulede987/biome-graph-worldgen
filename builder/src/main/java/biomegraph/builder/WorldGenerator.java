@@ -8,9 +8,9 @@ import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
 /**
- * A player seed's world: a saved valid world picked by the seed, then varied by a chain of small
+ * A player seed's world: a valid library world picked by the seed, then varied by a chain of small
  * repaired steps. One random stream, on one thread, and move budgets only, so a seed gives the same
- * world on every machine, as long as the saved worlds are given in the same order.
+ * world on every machine, as long as the library worlds are given in the same order.
  */
 public final class WorldGenerator {
 
@@ -20,15 +20,15 @@ public final class WorldGenerator {
         this.settings = Objects.requireNonNull(settings, "settings");
     }
 
-    public GeneratedWorld generate(HexGraph graph, List<WorldLayout> savedValidWorlds, long playerSeed) {
+    public GeneratedWorld generate(HexGraph graph, List<WorldLayout> libraryValidWorlds, long playerSeed) {
         Objects.requireNonNull(graph, "graph");
-        if (savedValidWorlds.isEmpty()) {
-            throw new IllegalArgumentException("player seed " + playerSeed + ": no saved valid world to start from, so the graph is not shippable");
+        if (libraryValidWorlds.isEmpty()) {
+            throw new IllegalArgumentException("player seed " + playerSeed + ": no valid library world to start from, so the graph is not shippable");
         }
-        requireOneRadius(savedValidWorlds);
+        requireOneRadius(libraryValidWorlds);
         SplittableRandom random = new SplittableRandom(playerSeed);
-        int startIndex = random.nextInt(savedValidWorlds.size());
-        ChainResult chain = new VarietyChain(settings).run(graph, savedValidWorlds.get(startIndex), random);
+        int startIndex = random.nextInt(libraryValidWorlds.size());
+        ChainResult chain = new VarietyChain(settings).run(graph, libraryValidWorlds.get(startIndex), random);
         return new GeneratedWorld(chain.layout(), startIndex, chain.keptSteps(), chain.droppedSteps(), chain.movesMade());
     }
 
@@ -36,7 +36,7 @@ public final class WorldGenerator {
         int radius = worlds.get(0).radius();
         for (int index = 1; index < worlds.size(); index++) {
             if (worlds.get(index).radius() != radius) {
-                throw new IllegalArgumentException("saved world " + index + " has radius " + worlds.get(index).radius() + ", saved world 0 has " + radius);
+                throw new IllegalArgumentException("library world " + index + " has radius " + worlds.get(index).radius() + ", library world 0 has " + radius);
             }
         }
     }

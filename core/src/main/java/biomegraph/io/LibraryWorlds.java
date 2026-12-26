@@ -17,16 +17,16 @@ import biomegraph.tier1.HexGraph;
  * {@code <dir>/worlds/<name>/}, one {@link LayoutFile} per world. A graph ships only when at least
  * one of them is valid under it.
  */
-public final class SavedWorlds {
+public final class LibraryWorlds {
 
     private static final String WORLDS_FOLDER = "worlds";
     private static final String GRAPH_EXTENSION = ".json";
     private static final String WORLD_EXTENSION = ".txt";
     private static final String WORLD_PREFIX = "world-";
-    /** Enough hash digits to tell saved worlds apart in a folder. */
+    /** Enough hash digits to tell library worlds apart in a folder. */
     private static final int NAME_HASH_DIGITS = 16;
 
-    private SavedWorlds() {
+    private LibraryWorlds() {
     }
 
     public static Path folderFor(Path graphFile) {
@@ -38,15 +38,15 @@ public final class SavedWorlds {
         return directory.resolve(WORLDS_FOLDER).resolve(name.substring(0, name.length() - GRAPH_EXTENSION.length()));
     }
 
-    /** Every saved world of the graph, in file name order, each with the rules it breaks; none when the folder is missing. */
-    public static SavedWorldsReport check(HexGraph graph, Path graphFile) throws IOException {
+    /** Every library world of the graph, in file name order, each with the rules it breaks; none when the folder is missing. */
+    public static LibraryWorldsReport check(HexGraph graph, Path graphFile) throws IOException {
         Path folder = folderFor(graphFile);
-        List<SavedWorld> worlds = new ArrayList<>();
+        List<LibraryWorld> worlds = new ArrayList<>();
         for (Path file : worldFiles(folder)) {
             WorldLayout layout = LayoutFile.read(file);
-            worlds.add(new SavedWorld(file, layout, LayoutValidator.violations(graph, layout)));
+            worlds.add(new LibraryWorld(file, layout, LayoutValidator.violations(graph, layout)));
         }
-        return new SavedWorldsReport(folder, worlds);
+        return new LibraryWorldsReport(folder, worlds);
     }
 
     /** Writes the world into the graph's folder, named by its hash; returns the file. */
@@ -58,15 +58,15 @@ public final class SavedWorlds {
     }
 
     /**
-     * Saves a repaired world in place of the one saved world it was repaired from; returns the new
+     * Saves a repaired world in place of the one library world it was repaired from; returns the new
      * file. The old one is deleted unless the repair kept the world unchanged. A repair equal to
-     * another saved world shares its file, leaving one world fewer.
+     * another library world shares its file, leaving one world fewer.
      */
     public static Path replace(Path oldFile, WorldLayout repaired, Path graphFile) throws IOException {
         Path folder = folderFor(graphFile);
         Path old = oldFile.toAbsolutePath().normalize();
         if (!folder.equals(old.getParent())) {
-            throw new IllegalArgumentException(oldFile + " is not a saved world of " + graphFile + "; its worlds are in " + folder);
+            throw new IllegalArgumentException(oldFile + " is not a library world of " + graphFile + "; its worlds are in " + folder);
         }
         Path saved = save(repaired, graphFile);
         if (!saved.equals(old)) {

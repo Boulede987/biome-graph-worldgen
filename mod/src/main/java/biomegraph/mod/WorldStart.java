@@ -20,7 +20,7 @@ import biomegraph.io.FingerprintFile;
 import biomegraph.io.GraphBundle;
 import biomegraph.layout.LayoutHash;
 import biomegraph.layout.SpawnHex;
-import biomegraph.layout.UsableSavedWorlds;
+import biomegraph.layout.UsableLibraryWorlds;
 import biomegraph.terrain.PlaceholderBlocks;
 import biomegraph.tier1.HexGraph;
 import biomegraph.warp.BentWorld;
@@ -56,8 +56,8 @@ final class WorldStart {
         HexGraph graph = HexGraph.of(bundle.graph());
         Map<BiomeId, Holder<Biome>> holders = resolveBiomes(server, bundle);
         requireLandSpawnBiomes(bundle, holders);
-        UsableSavedWorlds usable = UsableSavedWorlds.of(graph, bundle.savedWorlds());
-        usable.rejected().forEach(rejected -> LOGGER.warn("[biomegraphworldgen] saved world {} breaks the graph and is not used; repair it with the editor check",
+        UsableLibraryWorlds usable = UsableLibraryWorlds.of(graph, bundle.libraryWorlds());
+        usable.rejected().forEach(rejected -> LOGGER.warn("[biomegraphworldgen] library world {} breaks the graph and is not used; repair it with the editor check",
             rejected));
         long seed = server.getWorldData().worldGenOptions().seed();
         GeneratedWorld generated = generate(seed, graph, usable);
@@ -103,10 +103,10 @@ final class WorldStart {
         }
     }
 
-    private static GeneratedWorld generate(long seed, HexGraph graph, UsableSavedWorlds usable) {
+    private static GeneratedWorld generate(long seed, HexGraph graph, UsableLibraryWorlds usable) {
         long start = System.nanoTime();
         GeneratedWorld generated = new WorldGenerator(VarietySettings.WORLD_CREATION).generate(graph, usable.usable(), seed);
-        LOGGER.info("[biomegraphworldgen] seed {}: world {} from saved world {}, {} steps kept, {} dropped, in {} s", seed,
+        LOGGER.info("[biomegraphworldgen] seed {}: world {} from library world {}, {} steps kept, {} dropped, in {} s", seed,
             LayoutHash.of(generated.layout()), generated.startIndex(), generated.keptSteps(), generated.droppedSteps(),
             secondsSince(start));
         return generated;

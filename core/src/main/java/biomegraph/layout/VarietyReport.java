@@ -7,38 +7,38 @@ import java.util.function.ToDoubleFunction;
 import java.util.stream.DoubleStream;
 
 /**
- * How varied generated worlds are. The saved worlds measured against each other give the graph's
+ * How varied generated worlds are. The library worlds measured against each other give the graph's
  * own range. Generated worlds count as varied when, on both shares (shared pairs and same place),
- * their median distance to the closest saved world is no more alike than the most alike pair of saved
+ * their median distance to the closest library world is no more alike than the most alike pair of saved
  * worlds. The distances between generated worlds are reported only.
  */
-public record VarietyReport(List<LayoutDistance> library, List<LayoutDistance> toClosestSaved, List<LayoutDistance> betweenGenerated) {
+public record VarietyReport(List<LayoutDistance> library, List<LayoutDistance> toClosestLibrary, List<LayoutDistance> betweenGenerated) {
 
     public static final int SMALLEST_LIBRARY = 2;
 
     public VarietyReport {
         library = List.copyOf(library);
-        toClosestSaved = List.copyOf(toClosestSaved);
+        toClosestLibrary = List.copyOf(toClosestLibrary);
         betweenGenerated = List.copyOf(betweenGenerated);
         if (library.isEmpty()) {
-            throw new IllegalArgumentException("the library's own range needs at least one pair of saved worlds");
+            throw new IllegalArgumentException("the library's own range needs at least one pair of library worlds");
         }
     }
 
     public static VarietyReport of(List<WorldLayout> saved, List<WorldLayout> generated) {
         if (saved.size() < SMALLEST_LIBRARY) {
-            throw new IllegalArgumentException("the library's own range needs at least " + SMALLEST_LIBRARY + " saved worlds, got " + saved.size());
+            throw new IllegalArgumentException("the library's own range needs at least " + SMALLEST_LIBRARY + " library worlds, got " + saved.size());
         }
         List<LayoutDistance> toClosest = generated.stream().map(world -> LayoutDistance.closest(world, saved)).toList();
         return new VarietyReport(pairwise(saved), toClosest, pairwise(generated));
     }
 
     public boolean medianWithinLibraryRange() {
-        if (toClosestSaved.isEmpty()) {
+        if (toClosestLibrary.isEmpty()) {
             throw new IllegalStateException("no generated world to judge");
         }
-        return median(toClosestSaved, LayoutDistance::sharedPairsPercent) <= highest(library, LayoutDistance::sharedPairsPercent)
-            && median(toClosestSaved, LayoutDistance::samePlacePercent) <= highest(library, LayoutDistance::samePlacePercent);
+        return median(toClosestLibrary, LayoutDistance::sharedPairsPercent) <= highest(library, LayoutDistance::sharedPairsPercent)
+            && median(toClosestLibrary, LayoutDistance::samePlacePercent) <= highest(library, LayoutDistance::samePlacePercent);
     }
 
     public static double median(List<LayoutDistance> distances, ToDoubleFunction<LayoutDistance> share) {

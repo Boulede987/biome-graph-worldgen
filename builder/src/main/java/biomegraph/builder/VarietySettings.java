@@ -9,7 +9,7 @@ import java.util.Objects;
  */
 public record VarietySettings(long chainMovesPerHex, int swapsPerStep, int discRadius, BuildSettings stepRepair) {
 
-    /** Probe 2026-12-16: steps of 3 region swaps, or of a radius-10 disc, reached the saved worlds' own variety at R 40. */
+    /** Probe 2026-12-16: steps of 3 region swaps, or of a radius-10 disc, reached the library worlds' own variety at R 40. */
     private static final int WORLD_CREATION_SWAPS = 3;
     private static final int WORLD_CREATION_DISC_RADIUS = 10;
     /** Measured 2026-12-19 on the development machine, 6 seeds side by side: 36 000 per hex at R 40 takes 45 to 58 s. */

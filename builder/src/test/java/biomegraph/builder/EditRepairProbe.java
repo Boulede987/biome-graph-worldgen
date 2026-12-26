@@ -7,18 +7,18 @@ import java.util.Locale;
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.GraphEdits;
 import biomegraph.io.GraphReader;
-import biomegraph.io.SavedWorlds;
-import biomegraph.io.SavedWorldsReport;
+import biomegraph.io.LibraryWorlds;
+import biomegraph.io.LibraryWorldsReport;
 import biomegraph.layout.LayoutValidator;
 import biomegraph.layout.WorldLayout;
 import biomegraph.tier1.HexGraph;
 
 /**
  * Measurement for the NEEDS row on edit repair: random edits of 1 to 5 changes to the current graph,
- * each repaired from all its saved worlds by the editor check's repair (6 threads, 2 minutes per
- * trial). Each trial prints how many rules the edit broke in the closest saved world, since an edit
+ * each repaired from all its library worlds by the editor check's repair (6 threads, 2 minutes per
+ * trial). Each trial prints how many rules the edit broke in the closest library world, since an edit
  * that breaks nothing is repaired at once. Run with {@code ./gradlew :builder:editRepairProbe}; with
- * the argument {@code delete}, each trial first deletes a biome its saved world uses, then makes 0 to 4
+ * the argument {@code delete}, each trial first deletes a biome its library world uses, then makes 0 to 4
  * other random changes, and repairs from that world alone, as the editor check does.
  */
 public final class EditRepairProbe {
@@ -42,9 +42,9 @@ public final class EditRepairProbe {
 
     public static void main(String[] arguments) throws Exception {
         BiomeGraph graph = GraphReader.read(GRAPH_FILE);
-        SavedWorldsReport saved = SavedWorlds.check(HexGraph.of(graph), GRAPH_FILE);
+        LibraryWorldsReport saved = LibraryWorlds.check(HexGraph.of(graph), GRAPH_FILE);
         if (!saved.shippable()) {
-            throw new IllegalStateException("no saved valid world in " + saved.folder() + " to repair from");
+            throw new IllegalStateException("no valid library world in " + saved.folder() + " to repair from");
         }
         long start = System.nanoTime();
         int repaired = 0;

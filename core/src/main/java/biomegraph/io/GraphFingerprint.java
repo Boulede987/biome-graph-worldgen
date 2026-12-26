@@ -7,7 +7,7 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * SHA-256 of a graph file and its saved world files, in the order the generator receives them. A
+ * SHA-256 of a graph file and its library world files, in the order the generator receives them. A
  * world stores it at creation; a different one at load means its chunks no longer match the map.
  * Line endings are made uniform first: a git checkout or an editor may change them, not the map.
  */

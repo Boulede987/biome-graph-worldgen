@@ -26,7 +26,7 @@ class WorldGeneratorTest {
     private static final long WORLD_SEED = 2;
     private static final long ANY_SEED = 4;
     private static final int PLAYER_SEEDS = 8;
-    /** Enough seeds that each of the three saved worlds is picked by several. */
+    /** Enough seeds that each of the three library worlds is picked by several. */
     private static final int START_SEEDS = 60;
     private static final int ONE_TURN = 1;
     private static final int MIRRORED_TURN = 7;
@@ -40,11 +40,11 @@ class WorldGeneratorTest {
     private static final int STEP_REHEATS = 2;
     private static final VarietySettings SMALL_CHAIN = new VarietySettings(CHAIN_MOVES_PER_HEX, SWAPS_PER_STEP, DISC_RADIUS,
         new BuildSettings(0, BuildSettings.END_TEMPERATURE, STEP_REHEAT_MOVES_PER_HEX, List.of(0.5, 1.0), STEP_REHEATS));
-    /** No step fits, so the world is the saved world the seed picked. */
+    /** No step fits, so the world is the library world the seed picked. */
     private static final VarietySettings NO_CHAIN = new VarietySettings(0, SWAPS_PER_STEP, DISC_RADIUS, SMALL_CHAIN.stepRepair());
 
     @Test
-    void theSavedWorldsAreValid() {
+    void theLibraryWorldsAreValid() {
         for (WorldLayout saved : SAVED) {
             assertEquals(List.of(), LayoutValidator.violations(GRAPH, saved));
         }
@@ -69,7 +69,7 @@ class WorldGeneratorTest {
     }
 
     @Test
-    void seedsStartFromEverySavedWorld() {
+    void seedsStartFromEveryLibraryWorld() {
         WorldGenerator generator = new WorldGenerator(NO_CHAIN);
         Set<Integer> starts = new HashSet<>();
 
@@ -95,7 +95,7 @@ class WorldGeneratorTest {
     }
 
     @Test
-    void aGraphWithNoSavedWorldIsRejected() {
+    void aGraphWithNoLibraryWorldIsRejected() {
         WorldGenerator generator = new WorldGenerator(SMALL_CHAIN);
 
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> generator.generate(GRAPH, List.of(), ANY_SEED));
@@ -104,7 +104,7 @@ class WorldGeneratorTest {
     }
 
     @Test
-    void savedWorldsOfDifferentRadiiAreRejected() {
+    void libraryWorldsOfDifferentRadiiAreRejected() {
         WorldLayout smaller = RandomLayouts.grow(RADIUS - 1, BIOMES, WORLD_SEED);
         WorldGenerator generator = new WorldGenerator(SMALL_CHAIN);
 

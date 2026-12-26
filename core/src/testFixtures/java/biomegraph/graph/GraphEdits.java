@@ -12,7 +12,7 @@ import biomegraph.hex.HexUnits;
 import biomegraph.layout.WorldLayout;
 
 /**
- * Small edits of a graph that a saved world satisfies, to measure repair after an edit. Random edits
+ * Small edits of a graph that a library world satisfies, to measure repair after an edit. Random edits
  * are of the four RANDOM_KINDS; REMOVE_BIOME is applied by name. The same seed gives the same edits.
  */
 public final class GraphEdits {

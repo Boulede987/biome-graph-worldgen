@@ -6,10 +6,10 @@ import java.util.List;
 import biomegraph.layout.LayoutViolation;
 import biomegraph.layout.WorldLayout;
 
-/** One saved world and the rules of the current graph it breaks. */
-public record SavedWorld(Path file, WorldLayout layout, List<LayoutViolation> violations) {
+/** One library world and the rules of the current graph it breaks. */
+public record LibraryWorld(Path file, WorldLayout layout, List<LayoutViolation> violations) {
 
-    public SavedWorld {
+    public LibraryWorld {
         violations = List.copyOf(violations);
     }
 

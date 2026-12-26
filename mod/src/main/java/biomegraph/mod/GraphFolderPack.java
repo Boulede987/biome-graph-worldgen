@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.AddPackFindersEvent;
 
 /**
  * Turns {@code <game folder>/biomegraph/} into a datapack on for every world, so a mod user or a
- * modpack supplies its own graph and saved worlds without a jar per graph. A world's own datapack
+ * modpack supplies its own graph and library worlds without a jar per graph. A world's own datapack
  * placed above it still overrides it.
  */
 final class GraphFolderPack {
