@@ -1,3 +1,128 @@
+## 2026-12-26 15:00 — Increment 12 (player worlds keep their world map) — Phase: Commit
+
+**Status:** awaiting-validation
+
+**Pending documents:** none
+
+**Phase & Gate:** Commits made on branch increment-12-loading-progress; not merged, not pushed. Gate: the user validates the commits.
+
+**What changed:**
+- 6970388 refactor: rename saved worlds to library worlds (rename-only tree; core tests and builder and solver test compilation checked in a separate worktree).
+- d3f92af feat(worldgen): keep each player world's world map in its save.
+- 3402a72 docs(worldgen): document stored world maps and the vocabulary (design.md; regenerated diagrams; stale diagrams of removed and renamed classes deleted; preview files removed).
+- This workflow commit.
+
+**Decisions made:**
+- The world map code goes in one commit across core and mod: BentWorld's change alone would leave the mod uncompilable.
+
+**State of known issues:**
+- Leftover dev-server folders mod/runs/server/probe-world-5, probe-world-5-missing and probe-world-6 (not tracked).
+
+**Next steps:**
+1. The user validates the commits.
+2. Report, then a merge into main only if the user asks.
+
+## 2026-12-26 14:30 — Increment 12 (player worlds keep their world map) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** core/src/main/java/biomegraph/io/WorldMapFile.java, core/src/main/java/biomegraph/warp/CellRaster.java, mod/src/main/java/biomegraph/mod/ActiveWorld.java, mod/src/main/java/biomegraph/mod/WorldStart.java, doc/design.md ("Player worlds keep their world map")
+
+**Phase & Gate:** Review findings applied, uncommitted. Gate: the user validates the Review.
+
+**What changed:**
+- Three reviews (correctness of the diff; standards of the core files; standards of the mod files and design.md). Findings checked against the code; the user agreed to fixes A1-A10, B1-B3 and the tidiness fixes.
+- A1: the active world (palette included) is built before the map is stored, so a map the mod cannot use is never kept.
+- A2: a damaged file names itself for a bad biome name, a radius past 100 or a raster past 2^25 quarts, checked before allocating.
+- A3: CellRaster rejects zero, negative and overflowing sizes.
+- A4: ActiveWorld start, stop and preparing share one lock, so a stopping server's map cannot become the next server's.
+- A5: a biome without a holder fails loud, naming the biome (ActiveWorld, PlaceholderPalette).
+- A6: holders kept in biome name order (vanilla orders features by the biome list; Map.copyOf order varied per JVM run since increment 10).
+- A7: WorldMapStore uses Files.notExists, so an unknown file state fails loud instead of overwriting.
+- A8, B2: the write is forced to disk before the move, and a failed write deletes its part file.
+- A9: PlaceholderBlocks rejects a biome listed twice.
+- A10: tests for a wrong magic number in compressed data, a radius outside the limits, raster sizes outside the limits, a spawn hex outside the layout, a failed write leaving no file, and raster sizes.
+- B1: FORMAT_VERSION documents that it also covers the hex cell order and the placeholder block order; WorldMapFileTest pins the cell order (hex centres at radius 40), PlaceholderBlocksTest the block order.
+- Tidiness: loop bodies extracted, `in` renamed, header constants named, a Runnable timed step, shorter comments, the log names the library world file instead of its index (UsableLibraryWorlds gains usableNames), "player world" wording, design.md world map definition names the spawn hex.
+- 550 tests in 71 classes pass. Dev server, new player world probe-world-6, seed 1: same layout 63ba4981… from library world biome-graph-r40-3.txt and raster aac5e61a…, generation 38.6 s; reopen done in 0.5 s; no part file left. DEV_TEST redeployed with this build.
+
+**Decisions made:**
+- User (B3): world creation still requires every graph biome to be registered, not only those the new map uses.
+- Dropped: QUART_AREA_BLOCKS and isInsideMap(int) are used elsewhere; splitting ActiveWorld, WorldStart, WorldMapFile or the CellRaster fingerprint into more classes; the spawn at the hex centre after bending (increment 10 and 11 behaviour, checked in DEV_TEST).
+
+**State of known issues:**
+- Graph independence is shown by structure (reading takes no graph) rather than a test per kind of graph edit.
+- Leftover dev-server folders mod/runs/server/probe-world-5, probe-world-5-missing and probe-world-6 (not tracked).
+
+**Next steps:**
+1. The user validates the Review.
+2. Commit: the rename as its own commit, then the world map, the mod start-up, docs with regenerated diagrams (preview files removed), and workflow files.
+
+## 2026-12-26 13:50 — Increment 12 (player worlds keep their world map) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (increment 12 rows), doc/design.md ("Vocabulary", "Player worlds keep their world map"), core/src/main/java/biomegraph/warp/WorldMap.java, core/src/main/java/biomegraph/io/WorldMapFile.java, mod/src/main/java/biomegraph/mod/WorldMapStore.java, mod/src/main/java/biomegraph/mod/ActiveWorld.java, mod/src/main/java/biomegraph/mod/WorldStart.java
+
+**Phase & Gate:** Build done on branch increment-12-loading-progress, uncommitted. Gate: the user checks DEV_TEST (seed 666 crashes with the message; a normal seed shows vanilla's loading screen and opens; reopening is quick) and validates the Build.
+
+**What changed:**
+- Rename to the vocabulary: SavedWorld, SavedWorlds, SavedWorldsReport, UsableSavedWorlds and their tests become LibraryWorld..., with variables, messages and docs (34 files).
+- New WorldMap (layout, raster, spawn hex; nearest edge quart beyond the raster; biomes in name order) replacing BentMap; BentWorld holds the raster; CellRaster gains a public factory and bounds.
+- New WorldMapFile (deflated, magic and version, biome names, atomic write) and WorldMapStore (one file per dimension in the player world).
+- ActiveWorld makes or reads the map on first demand, while the server creates its levels; WorldStart reads the stored map or generates, shapes and stores it, logging each stage with its time.
+- PlaceholderBlocks takes the map's biome list. FingerprintFile, GraphFingerprint and GraphBundle's fingerprint removed with their tests.
+- Tests: WorldMapTest (5), WorldMapFileTest (7); PlaceholderBlocksTest, GraphBundleTest updated. 541 tests in 71 classes pass.
+- Dev server, seed 1: creation 44.4 s with "world map stored" (405 KB, same hashes as increment 11); reopen 0.5 s with "world map read"; reopen after graph.json changed: same hashes; copy with a renamed biome: stops naming it.
+- DEV_TEST: jar deployed with one local line making seed 666 fail ("LOCAL DEV_TEST FAILURE PROBE, NOT COMMITTED"), to be removed before the Commit phase.
+
+**Decisions made:**
+- User: the failure screen is dropped; a crash with a clear log is enough. Found from the 1.21.1 client source: the client waits without drawing until the server creates its levels, so work at ServerAboutToStart froze the window and a failure hung it; vanilla has no screen for a server failing at start-up.
+- Following from it: the world map is made on first demand, inside level creation, after the client shows vanilla's loading screen; a failure then crashes the game with vanilla's crash report.
+- The spawn hex is stored in the world map, so a player world whose creation stopped before Minecraft saved its spawn still spawns on the hex chosen at creation (not in the diagram).
+- WorldMap is built from BentWorld's raster in the mod, not held by BentWorld: the bender does not know the spawn hex (deviation from the diagram).
+- Biome order for the file and the placeholder blocks: name order.
+
+**State of known issues:**
+- The local failing line in WorldStart.created must be removed before the Commit phase and DEV_TEST redeployed.
+- Graph independence is shown by structure (reading takes no graph) rather than a test per kind of graph edit.
+- Leftover dev-server folders mod/runs/server/probe-world-5 and probe-world-5-missing (not tracked).
+
+**Next steps:**
+1. The user checks DEV_TEST and validates the Build.
+2. Remove the failing line, redeploy, then Review.
+
+## 2026-12-26 13:00 — Increment 12 (player worlds keep their world map) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (six increment 12 rows; two increment 10 rows marked replaced), doc/Modelisation/Packages/mod.preview.puml, doc/Modelisation/Packages/mod_preview.svg, doc/Modelisation/Packages/mod_preview.png
+
+**Phase & Gate:** Spec drafted on branch increment-12-loading-progress (roadmap committed c905d57). Gate: the user validates the needs rows, the diagram and the file list.
+
+**What changed:**
+- Opened as roadmap item 1, loading-screen progress. The user narrowed it: no screen of the mod's own, vanilla's loading screen is kept, stage detail goes to the log, only on player-world creation (log is enough on servers).
+- Asked why every load regenerates the world, the user decided that a player world keeps its world map, stored in its folder: made once at creation, read on every later load.
+- NEEDS: six rows (vocabulary; stored world map; map independent of graph and code; loading stops only on a missing biome or a bad file; failure on vanilla's error screen; stage logging). The increment 10 rows "generation at every server start" and "changed graph stops loading" are marked replaced.
+- Diagram: mod package extended with WorldMapStore, WorldMap (core warp), WorldMapFile (core io), changed ActiveWorld, WorldStart, PlaceholderPalette, BentWorld, CellRaster; FingerprintFile and GraphFingerprint removed; SavedWorlds and UsableSavedWorlds renamed.
+
+**Decisions made:**
+- User: vocabulary: player world (a Minecraft save), library world (a layout in the graph pack, formerly saved world), world map (a player world's final biome map). Code, messages and docs renamed to it, in a commit of its own; the graph pack's `worlds/` folder keeps its name.
+- User: the whole world map is stored, layout and shaped raster, so neither a graph change nor a mod update changes an existing player world.
+- User (option b): loading stops only when the stored map names a biome no loaded mod or datapack registers, or the file is bad; a changed graph pack no longer stops loading (new dimension graphs will come). The fingerprint file goes.
+- User (option a): beyond the stored raster each block reads the raster's nearest edge quart; outer ocean borders run straight from the raster's edge, nothing is recomputed from code.
+- User: failures show in full on vanilla's error screen with its back-to-menu button; checked in DEV_TEST with a local build made to fail on one seed, never committed.
+- User: no migration of player worlds made before this increment (the mod is unreleased); a player world without a map file is treated as new.
+- One map file per dimension, compressed, with a format version; biomes stored by name; placeholder blocks follow the stored map's biome order.
+
+**State of known issues:**
+- How a start-up failure reaches vanilla's error screen is not yet known; found in Build.
+- Map file size not measured (layout 4,921 hexes, raster about 2,100 by 1,800 quarts before compression).
+
+**Next steps:**
+1. The user validates the needs rows and the diagram.
+2. Build: rename to the vocabulary (own commit), WorldMap and WorldMapFile, WorldMapStore and the start-up path, the failure screen, tests, dev server checks, deploy to DEV_TEST.
+
 ## 2026-12-26 12:30 — Increment 11 (bent and jittered hex borders) — Phase: Report
 
 **Status:** validated
