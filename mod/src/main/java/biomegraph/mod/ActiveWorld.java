@@ -7,8 +7,8 @@ import biomegraph.graph.BiomeId;
 import biomegraph.hex.BlockColumn;
 import biomegraph.hex.HexBlockMapping;
 import biomegraph.layout.WorldLayout;
+import biomegraph.warp.BentMap;
 import net.minecraft.core.Holder;
-import net.minecraft.core.QuartPos;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -19,23 +19,20 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  */
 final class ActiveWorld {
 
-    /** A quart is 4 blocks wide; biomes and placeholder blocks both take the hex at its centre. */
-    private static final int QUART_CENTRE_OFFSET = 2;
-
     private static volatile ActiveWorld current;
 
     private final WorldLayout layout;
-    private final HexBlockMapping mapping;
+    private final BentMap bentMap;
     private final Map<BiomeId, Holder<Biome>> holders;
     private final PlaceholderPalette palette;
     private final BlockColumn spawnColumn;
 
-    ActiveWorld(WorldLayout layout, Map<BiomeId, Holder<Biome>> holders, PlaceholderPalette palette, int spawnCell) {
+    ActiveWorld(WorldLayout layout, BentMap bentMap, Map<BiomeId, Holder<Biome>> holders, PlaceholderPalette palette, int spawnCell) {
         this.layout = layout;
-        this.mapping = HexBlockMapping.standard(layout.radius());
+        this.bentMap = bentMap;
         this.holders = Map.copyOf(holders);
         this.palette = palette;
-        this.spawnColumn = mapping.centreOf(spawnCell);
+        this.spawnColumn = HexBlockMapping.standard(layout.radius()).centreOf(spawnCell);
     }
 
     static void onServerAboutToStart(ServerAboutToStartEvent event) {
@@ -63,7 +60,7 @@ final class ActiveWorld {
     }
 
     int cellAtBlock(int blockX, int blockZ) {
-        return mapping.cellAt(quartCentre(blockX), quartCentre(blockZ));
+        return bentMap.cellAtBlock(blockX, blockZ);
     }
 
     Collection<Holder<Biome>> biomeHolders() {
@@ -76,9 +73,5 @@ final class ActiveWorld {
 
     private BiomeId biomeAtBlock(int blockX, int blockZ) {
         return layout.biomeByCell().get(cellAtBlock(blockX, blockZ));
-    }
-
-    private static int quartCentre(int block) {
-        return QuartPos.toBlock(QuartPos.fromBlock(block)) + QUART_CENTRE_OFFSET;
     }
 }

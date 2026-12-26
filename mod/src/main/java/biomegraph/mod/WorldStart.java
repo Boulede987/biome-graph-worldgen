@@ -23,6 +23,9 @@ import biomegraph.layout.SpawnHex;
 import biomegraph.layout.UsableSavedWorlds;
 import biomegraph.terrain.PlaceholderBlocks;
 import biomegraph.tier1.HexGraph;
+import biomegraph.warp.BentWorld;
+import biomegraph.warp.WarpSettings;
+import biomegraph.warp.WorldBender;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -56,9 +59,11 @@ final class WorldStart {
         UsableSavedWorlds usable = UsableSavedWorlds.of(graph, bundle.savedWorlds());
         usable.rejected().forEach(rejected -> LOGGER.warn("[biomegraphworldgen] saved world {} breaks the graph and is not used; repair it with the editor check",
             rejected));
-        GeneratedWorld generated = generate(server, graph, usable);
+        long seed = server.getWorldData().worldGenOptions().seed();
+        GeneratedWorld generated = generate(seed, graph, usable);
+        BentWorld bent = bend(seed, graph, generated);
         PlaceholderPalette palette = PlaceholderPalette.of(PlaceholderBlocks.of(bundle.graph()), holders);
-        return Optional.of(new ActiveWorld(generated.layout(), holders, palette, SpawnHex.of(graph, generated.layout())));
+        return Optional.of(new ActiveWorld(generated.layout(), bent.map(), holders, palette, SpawnHex.of(graph, generated.layout())));
     }
 
     private static boolean usesThisMod(MinecraftServer server) {
@@ -98,13 +103,26 @@ final class WorldStart {
         }
     }
 
-    private static GeneratedWorld generate(MinecraftServer server, HexGraph graph, UsableSavedWorlds usable) {
-        long seed = server.getWorldData().worldGenOptions().seed();
+    private static GeneratedWorld generate(long seed, HexGraph graph, UsableSavedWorlds usable) {
         long start = System.nanoTime();
         GeneratedWorld generated = new WorldGenerator(VarietySettings.WORLD_CREATION).generate(graph, usable.usable(), seed);
         LOGGER.info("[biomegraphworldgen] seed {}: world {} from saved world {}, {} steps kept, {} dropped, in {} s", seed,
             LayoutHash.of(generated.layout()), generated.startIndex(), generated.keptSteps(), generated.droppedSteps(),
-            String.format(Locale.ROOT, "%.1f", (System.nanoTime() - start) / NANOS_PER_SECOND));
+            secondsSince(start));
         return generated;
+    }
+
+    /** All cores: the player waits for the world, and the bend checks every quart of the map. */
+    private static BentWorld bend(long seed, HexGraph graph, GeneratedWorld generated) {
+        long start = System.nanoTime();
+        BentWorld bent = WorldBender.bend(graph, generated.layout(), seed, WarpSettings.WORLD, Runtime.getRuntime().availableProcessors());
+        bent.strongerScalesRejected().forEach(rejected -> LOGGER.warn("[biomegraphworldgen] seed {}: border shaping fell back past {}", seed, rejected));
+        LOGGER.info("[biomegraphworldgen] seed {}: borders bent and jittered at scale {}, raster {}, in {} s", seed, bent.scale(), bent.map().raster().fingerprint(),
+            secondsSince(start));
+        return bent;
+    }
+
+    private static String secondsSince(long startNanos) {
+        return String.format(Locale.ROOT, "%.1f", (System.nanoTime() - startNanos) / NANOS_PER_SECOND);
     }
 }
