@@ -42,7 +42,6 @@ class WorldBender {
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendCheck
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendRule
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendViolation
-biomegraph.warp.WorldBender ..> biomegraph.warp.BentMap
 biomegraph.warp.WorldBender ..> biomegraph.warp.BentWorld
 biomegraph.warp.WorldBender ..> biomegraph.warp.BorderWarp
 biomegraph.warp.WorldBender ..> biomegraph.warp.CellRaster

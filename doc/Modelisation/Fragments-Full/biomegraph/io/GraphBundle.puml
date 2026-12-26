@@ -1,15 +1,13 @@
 namespace biomegraph.io {
 class GraphBundle <<record>> {
   + graph : BiomeGraph
-  + savedWorlds : SortedMap<String, WorldLayout>
-  + fingerprint : String
+  + libraryWorlds : SortedMap<String, WorldLayout>
   + {static} fromTexts(String, Map<String, String>) : GraphBundle
-  + savedWorldList() : List<WorldLayout>
+  + libraryWorldList() : List<WorldLayout>
 }
 }
 
 biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
-biomegraph.io.GraphBundle ..> biomegraph.io.GraphFingerprint
 biomegraph.io.GraphBundle ..> biomegraph.io.GraphReader
 biomegraph.io.GraphBundle ..> biomegraph.io.LayoutFile

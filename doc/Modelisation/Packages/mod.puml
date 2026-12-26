@@ -35,16 +35,17 @@ skinparam class {
 
 namespace biomegraph.mod {
 class ActiveWorld {
+  - {static} LIFECYCLE : Object
+  - {static} pendingServer : MinecraftServer
   - {static} current : ActiveWorld
-  - layout : WorldLayout
-  - bentMap : BentMap
-  - holders : Map<BiomeId, Holder<Biome>>
+  - worldMap : WorldMap
+  - holders : SortedMap<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
-  - biomeAtBlock(int, int) : BiomeId
+  - {static} prepareOnce() : ActiveWorld
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
@@ -103,7 +104,8 @@ class PlaceholderChunkGenerator {
 class PlaceholderPalette {
   - styles : Map<BiomeId, ColumnStyle>
   ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} blockState(String) : BlockState
+  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
+  - {static} blockState(BiomeId, String) : BlockState
 }
 class ColumnStyle <<record>> {
   + surface : BlockState
@@ -113,18 +115,31 @@ class SpawnPlacer {
   - {static} FACING_ANGLE : float
   ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
 }
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
+}
 class WorldStart {
   - {static} LOGGER : Logger
+  - {static} LOG_PREFIX : String
   - {static} NANOS_PER_SECOND : double
-  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
-  - {static} usesThisMod(MinecraftServer) : boolean
-  - {static} checkFingerprint(MinecraftServer, String)
-  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  ~ {static} usesThisMod(MinecraftServer) : boolean
+  ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} logRejected(String)
+  - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} requireLandSpawn(BiomeId, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(long, HexGraph, UsableLibraryWorlds) : GeneratedWorld
   - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
-  - {static} secondsSince(long) : String
+  - {static} timed(String, Supplier<T>) : T
+  - {static} timedStep(String, Runnable)
+  - {static} logged(String, WorldMap) : WorldMap
 }
 }
 

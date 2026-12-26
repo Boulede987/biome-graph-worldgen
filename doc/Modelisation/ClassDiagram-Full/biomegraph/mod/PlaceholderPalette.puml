@@ -32,7 +32,8 @@ namespace biomegraph.mod {
 class PlaceholderPalette {
   - styles : Map<BiomeId, ColumnStyle>
   ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} blockState(String) : BlockState
+  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
+  - {static} blockState(BiomeId, String) : BlockState
 }
 class ColumnStyle <<record>> {
   + surface : BlockState

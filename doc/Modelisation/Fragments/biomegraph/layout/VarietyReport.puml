@@ -1,7 +1,7 @@
 namespace biomegraph.layout {
 class VarietyReport <<record>> {
   + library : LayoutDistance[*]
-  + toClosestSaved : LayoutDistance[*]
+  + toClosestLibrary : LayoutDistance[*]
   + betweenGenerated : LayoutDistance[*]
   + {static} SMALLEST_LIBRARY : int
   + {static} of(List<WorldLayout>, List<WorldLayout>) : VarietyReport

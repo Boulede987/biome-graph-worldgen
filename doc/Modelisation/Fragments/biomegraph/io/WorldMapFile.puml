@@ -1,0 +1,27 @@
+namespace biomegraph.io {
+class WorldMapFile {
+  ~ {static} MAGIC : int
+  + {static} FORMAT_VERSION : int
+  ~ {static} MAX_RADIUS : int
+  ~ {static} MAX_RASTER_SAMPLES : int
+  - {static} PARTIAL_SUFFIX : String
+  + {static} write(Path, WorldMap)
+  + {static} read(Path) : WorldMap
+  + {static} write(OutputStream, WorldMap)
+  + {static} read(InputStream, String) : WorldMap
+  - {static} writeForced(Path, WorldMap)
+  - {static} requireWithinLimits(WorldMap)
+  - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
+  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeRaster(DataOutputStream, CellRaster)
+  - {static} writeRasterRow(DataOutputStream, CellRaster, int)
+  - {static} writeSample(DataOutputStream, CellRaster, int, int)
+  - {static} readMap(DataInputStream, String) : WorldMap
+  - {static} readLayout(DataInputStream) : WorldLayout
+  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readRaster(DataInputStream) : CellRaster
+  - {static} readSample(DataInputStream, int[], boolean[], int)
+  - {static} sampleCount(int, int) : long
+  - {static} damaged(String, String) : IllegalStateException
+}
+}

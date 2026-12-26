@@ -1,6 +1,6 @@
 namespace biomegraph.warp {
 class BentWorld <<record>> {
-  + map : BentMap
+  + raster : CellRaster
   + scale : double
   + violations : BendViolation[*]
   + strongerScalesRejected : String[*]
@@ -9,4 +9,4 @@ class BentWorld <<record>> {
 }
 
 biomegraph.warp.BentWorld *--> "0..*" biomegraph.warp.BendViolation
-biomegraph.warp.BentWorld *--> biomegraph.warp.BentMap
+biomegraph.warp.BentWorld *--> biomegraph.warp.CellRaster

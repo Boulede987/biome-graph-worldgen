@@ -47,10 +47,10 @@ class Tier2Command {
   - {static} SECONDS_ARGUMENT : int
   + {static} main(String[])
   ~ {static} run(String[]) : int
-  - {static} printSaved(SavedWorldsReport)
-  - {static} state(SavedWorld) : String
-  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
-  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
+  - {static} printLibrary(LibraryWorldsReport)
+  - {static} state(LibraryWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, LibraryWorldsReport, BuildBudget) : LibraryWorldsReport
+  - {static} repaired(HexGraph, Path, LibraryWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)

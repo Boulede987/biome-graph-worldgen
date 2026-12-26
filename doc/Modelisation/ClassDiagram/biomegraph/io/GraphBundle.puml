@@ -31,10 +31,9 @@ skinparam class {
 namespace biomegraph.io {
 class GraphBundle <<record>> {
   + graph : BiomeGraph
-  + savedWorlds : SortedMap<String, WorldLayout>
-  + fingerprint : String
+  + libraryWorlds : SortedMap<String, WorldLayout>
   + {static} fromTexts(String, Map<String, String>) : GraphBundle
-  + savedWorldList() : List<WorldLayout>
+  + libraryWorldList() : List<WorldLayout>
 }
 }
 

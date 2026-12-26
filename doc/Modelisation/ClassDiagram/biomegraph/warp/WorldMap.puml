@@ -1,4 +1,4 @@
-@startuml FingerprintFile
+@startuml WorldMap
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,13 +28,19 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.io {
-class FingerprintFile {
-  + {static} NAME : String
-  - {static} PARTIAL_SUFFIX : String
-  - {static} FINGERPRINT_FORM : Pattern
-  + {static} checkOrWrite(Path, String)
-  - {static} write(Path, String)
+namespace biomegraph.warp {
+class WorldMap {
+  - layout : WorldLayout
+  - raster : CellRaster
+  - spawnCell : int
+  + cellAtBlock(int, int) : int
+  + biomeAtBlock(int, int) : BiomeId
+  + biomes() : List<BiomeId>
+  + layout() : WorldLayout
+  + raster() : CellRaster
+  + spawnCell() : int
+  - {static} requireLayoutCells(CellRaster, int)
+  - {static} requireLayoutCell(CellRaster, int, int)
 }
 }
 

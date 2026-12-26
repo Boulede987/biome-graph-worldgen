@@ -17,10 +17,10 @@ class Tier2Command {
   - {static} SECONDS_ARGUMENT : int
   + {static} main(String[])
   ~ {static} run(String[]) : int
-  - {static} printSaved(SavedWorldsReport)
-  - {static} state(SavedWorld) : String
-  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
-  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
+  - {static} printLibrary(LibraryWorldsReport)
+  - {static} state(LibraryWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, LibraryWorldsReport, BuildBudget) : LibraryWorldsReport
+  - {static} repaired(HexGraph, Path, LibraryWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)
@@ -44,12 +44,12 @@ biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
 biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorld
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorlds
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
 biomegraph.solver.Tier2Command ..> biomegraph.layout.RuleKind
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorld
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker

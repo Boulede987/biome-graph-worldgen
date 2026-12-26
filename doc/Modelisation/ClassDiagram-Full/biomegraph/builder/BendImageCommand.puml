@@ -52,7 +52,7 @@ biomegraph.builder.BendImageCommand ..> biomegraph.builder.Generated
 biomegraph.builder.BendImageCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BendImageCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BendImageCommand ..> biomegraph.layout.LayoutHash
-biomegraph.builder.BendImageCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.BendImageCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.VarietySettings
 biomegraph.builder.BendImageCommand ..> biomegraph.warp.WarpSettings

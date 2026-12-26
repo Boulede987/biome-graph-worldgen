@@ -76,19 +76,12 @@ class BendViolation <<record>> {
   + detail : String
   + toString() : String
 }
-class BentMap {
-  - raster : CellRaster
-  - warp : BorderWarp
-  - mapping : HexBlockMapping
-  + cellAtBlock(int, int) : int
-  + raster() : CellRaster
-}
 class BentPoint <<record>> {
   + blockX : double
   + blockZ : double
 }
 class BentWorld <<record>> {
-  + map : BentMap
+  + raster : CellRaster
   + scale : double
   + violations : BendViolation[*]
   + strongerScalesRejected : String[*]
@@ -118,21 +111,26 @@ class CellRaster {
   + {static} QUART_AREA_BLOCKS : int
   - {static} QUART_CENTRE_OFFSET : int
   - {static} HASH : String
+  - {static} HEADER_INTS : int
   - minQuartX : int
   - minQuartZ : int
   - widthQuarts : int
   - depthQuarts : int
   - cells : int[*]
   - insideMap : boolean[*]
+  + {static} of(int, int, int, int, int[], boolean[]) : CellRaster
   + {static} quartOf(int) : int
   + {static} quartCentre(int) : int
   + covers(int, int) : boolean
   + cellAt(int, int) : int
   + fingerprint() : String
+  + minQuartX() : int
+  + minQuartZ() : int
   + widthQuarts() : int
   + depthQuarts() : int
   + cellOfQuart(int, int) : int
   + isInsideMapAtQuart(int, int) : boolean
+  - putSample(ByteBuffer, int)
   - {static} sha256() : MessageDigest
 }
 class CellRasterizer {
@@ -345,6 +343,19 @@ class WorldBender {
   - {static} gapViolations(JitteredHexes, WorldLayout) : List<BendViolation>
   - {static} speckQuarts(HexBlockMapping) : int
 }
+class WorldMap {
+  - layout : WorldLayout
+  - raster : CellRaster
+  - spawnCell : int
+  + cellAtBlock(int, int) : int
+  + biomeAtBlock(int, int) : BiomeId
+  + biomes() : List<BiomeId>
+  + layout() : WorldLayout
+  + raster() : CellRaster
+  + spawnCell() : int
+  - {static} requireLayoutCells(CellRaster, int)
+  - {static} requireLayoutCell(CellRaster, int, int)
+}
 }
 class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
 }
@@ -358,7 +369,7 @@ biomegraph.warp.Regions *--> biomegraph.layout.LayoutRegions
 biomegraph.warp.BendViolation *--> biomegraph.warp.BendRule
 biomegraph.warp.BendViolation *--> biomegraph.graph.BiomeId
 biomegraph.warp.BentWorld *--> "0..*" biomegraph.warp.BendViolation
-biomegraph.warp.BentWorld *--> biomegraph.warp.BentMap
+biomegraph.warp.BentWorld *--> biomegraph.warp.CellRaster
 biomegraph.warp.RowSampler *--> biomegraph.warp.BorderWarp
 biomegraph.warp.RowSampler *--> biomegraph.hex.HexBlockMapping
 biomegraph.warp.RowSampler *--> biomegraph.warp.JitteredHexes

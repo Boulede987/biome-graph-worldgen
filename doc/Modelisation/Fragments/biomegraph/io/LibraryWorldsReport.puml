@@ -1,7 +1,7 @@
 namespace biomegraph.io {
-class SavedWorldsReport <<record>> {
+class LibraryWorldsReport <<record>> {
   + folder : Path
-  + worlds : SavedWorld[*]
+  + worlds : LibraryWorld[*]
   + shippable() : boolean
   + layouts() : List<WorldLayout>
   + validLayouts() : List<WorldLayout>
@@ -9,4 +9,4 @@ class SavedWorldsReport <<record>> {
 }
 }
 
-biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld

@@ -1,0 +1,22 @@
+namespace biomegraph.io {
+class LibraryWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : LibraryWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  + {static} replace(Path, WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+}
+
+biomegraph.io.LibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorldsReport
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.WorldLayout

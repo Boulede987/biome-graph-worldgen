@@ -34,21 +34,26 @@ class CellRaster {
   + {static} QUART_AREA_BLOCKS : int
   - {static} QUART_CENTRE_OFFSET : int
   - {static} HASH : String
+  - {static} HEADER_INTS : int
   - minQuartX : int
   - minQuartZ : int
   - widthQuarts : int
   - depthQuarts : int
   - cells : int[*]
   - insideMap : boolean[*]
+  + {static} of(int, int, int, int, int[], boolean[]) : CellRaster
   + {static} quartOf(int) : int
   + {static} quartCentre(int) : int
   + covers(int, int) : boolean
   + cellAt(int, int) : int
   + fingerprint() : String
+  + minQuartX() : int
+  + minQuartZ() : int
   + widthQuarts() : int
   + depthQuarts() : int
   + cellOfQuart(int, int) : int
   + isInsideMapAtQuart(int, int) : boolean
+  - putSample(ByteBuffer, int)
   - {static} sha256() : MessageDigest
 }
 }

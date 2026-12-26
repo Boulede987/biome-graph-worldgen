@@ -34,28 +34,11 @@ skinparam class {
 }
 
 namespace biomegraph.io {
-class FingerprintFile {
-  + {static} NAME : String
-  - {static} PARTIAL_SUFFIX : String
-  - {static} FINGERPRINT_FORM : Pattern
-  + {static} checkOrWrite(Path, String)
-  - {static} write(Path, String)
-}
 class GraphBundle <<record>> {
   + graph : BiomeGraph
-  + savedWorlds : SortedMap<String, WorldLayout>
-  + fingerprint : String
+  + libraryWorlds : SortedMap<String, WorldLayout>
   + {static} fromTexts(String, Map<String, String>) : GraphBundle
-  + savedWorldList() : List<WorldLayout>
-}
-class GraphFingerprint {
-  - {static} ALGORITHM : String
-  - {static} WINDOWS_LINE_END : String
-  - {static} OLD_MAC_LINE_END : String
-  - {static} LINE_END : String
-  + {static} of(String, List<String>) : String
-  - {static} add(MessageDigest, String)
-  - {static} sha256() : MessageDigest
+  + libraryWorldList() : List<WorldLayout>
 }
 class GraphReader {
   - {static} PAIR_SIZE : int
@@ -166,6 +149,32 @@ class LegacyRequirementText {
   - {static} splitTerms(Pattern, String) : List<String>
   - {static} term(String, String) : BiomeId
 }
+class LibraryWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
+}
+class LibraryWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : LibraryWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  + {static} replace(Path, WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+class LibraryWorldsReport <<record>> {
+  + folder : Path
+  + worlds : LibraryWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
+  + validCount() : long
+}
 class MinimalJson {
   - {static} INDENT : String
   + {static} parse(String) : Object
@@ -187,31 +196,30 @@ class MinimalJsonParser {
   - json : String
   - position : int
 }
-class SavedWorld <<record>> {
-  + file : Path
-  + layout : WorldLayout
-  + violations : LayoutViolation[*]
-  + valid() : boolean
-}
-class SavedWorlds {
-  - {static} WORLDS_FOLDER : String
-  - {static} GRAPH_EXTENSION : String
-  - {static} WORLD_EXTENSION : String
-  - {static} WORLD_PREFIX : String
-  - {static} NAME_HASH_DIGITS : int
-  + {static} folderFor(Path) : Path
-  + {static} check(HexGraph, Path) : SavedWorldsReport
-  + {static} save(WorldLayout, Path) : Path
-  + {static} replace(Path, WorldLayout, Path) : Path
-  - {static} worldFiles(Path) : List<Path>
-}
-class SavedWorldsReport <<record>> {
-  + folder : Path
-  + worlds : SavedWorld[*]
-  + shippable() : boolean
-  + layouts() : List<WorldLayout>
-  + validLayouts() : List<WorldLayout>
-  + validCount() : long
+class WorldMapFile {
+  ~ {static} MAGIC : int
+  + {static} FORMAT_VERSION : int
+  ~ {static} MAX_RADIUS : int
+  ~ {static} MAX_RASTER_SAMPLES : int
+  - {static} PARTIAL_SUFFIX : String
+  + {static} write(Path, WorldMap)
+  + {static} read(Path) : WorldMap
+  + {static} write(OutputStream, WorldMap)
+  + {static} read(InputStream, String) : WorldMap
+  - {static} writeForced(Path, WorldMap)
+  - {static} requireWithinLimits(WorldMap)
+  - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
+  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeRaster(DataOutputStream, CellRaster)
+  - {static} writeRasterRow(DataOutputStream, CellRaster, int)
+  - {static} writeSample(DataOutputStream, CellRaster, int, int)
+  - {static} readMap(DataInputStream, String) : WorldMap
+  - {static} readLayout(DataInputStream) : WorldLayout
+  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readRaster(DataInputStream) : CellRaster
+  - {static} readSample(DataInputStream, int[], boolean[], int)
+  - {static} sampleCount(int, int) : long
+  - {static} damaged(String, String) : IllegalStateException
 }
 }
 class biomegraph.graph.AllowedPair <<external>> [[graph.svg]] {
@@ -246,10 +254,13 @@ class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
 }
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
 }
+class biomegraph.warp.CellRaster <<external>> [[warp.svg]] {
+}
+class biomegraph.warp.WorldMap <<external>> [[warp.svg]] {
+}
 
 biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
-biomegraph.io.GraphBundle ..> biomegraph.io.GraphFingerprint
 biomegraph.io.GraphBundle ..> biomegraph.io.GraphReader
 biomegraph.io.GraphBundle ..> biomegraph.io.LayoutFile
 biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
@@ -292,17 +303,22 @@ biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.WidthRange
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.BiomeId
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.GraphRuleException
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.Requirement
+biomegraph.io.LibraryWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.LibraryWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorldsReport
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorldsReport ..> biomegraph.layout.WorldLayout
 biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser
-biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
-biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
-biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
-biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout
-biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
-biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout
+biomegraph.io.WorldMapFile ..> biomegraph.graph.BiomeId
+biomegraph.io.WorldMapFile ..> biomegraph.warp.CellRaster
+biomegraph.io.WorldMapFile ..> biomegraph.hex.HexLattice
+biomegraph.io.WorldMapFile ..> biomegraph.layout.WorldLayout
+biomegraph.io.WorldMapFile ..> biomegraph.warp.WorldMap
 
 @enduml

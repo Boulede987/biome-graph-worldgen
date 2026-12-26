@@ -40,7 +40,8 @@ class PlaceholderBlocks {
   - {static} EXTRA_BLOCKS : String[*]
   - {static} NAMESPACE : String
   ~ {static} ALL : String[*]
-  + {static} of(BiomeGraph) : Map<BiomeId, String>
+  + {static} of(List<BiomeId>) : Map<BiomeId, String>
+  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
   - {static} allBlocks() : List<String>
   - {static} dyed(String) : List<String>
 }

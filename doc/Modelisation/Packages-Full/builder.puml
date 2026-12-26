@@ -493,7 +493,7 @@ class biomegraph.io.GraphReader <<external>> [[io.svg]] {
 }
 class biomegraph.io.LayoutFile <<external>> [[io.svg]] {
 }
-class biomegraph.io.SavedWorlds <<external>> [[io.svg]] {
+class biomegraph.io.LibraryWorlds <<external>> [[io.svg]] {
 }
 class biomegraph.layout.LayoutDistance <<external>> [[layout.svg]] {
 }
@@ -533,7 +533,7 @@ biomegraph.builder.BendImageCommand ..> biomegraph.builder.Generated
 biomegraph.builder.BendImageCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BendImageCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BendImageCommand ..> biomegraph.layout.LayoutHash
-biomegraph.builder.BendImageCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.BendImageCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.VarietySettings
 biomegraph.builder.BendImageCommand ..> biomegraph.warp.WarpSettings
@@ -586,7 +586,7 @@ biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutDistance
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutHash
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutValidator
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutViolation
-biomegraph.builder.GenerateCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.GenerateCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.VarietyReport
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.VarietySettings

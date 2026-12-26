@@ -1,4 +1,4 @@
-@startuml GraphFingerprint
+@startuml WorldMapStore
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,17 +28,17 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.io {
-class GraphFingerprint {
-  - {static} ALGORITHM : String
-  - {static} WINDOWS_LINE_END : String
-  - {static} OLD_MAC_LINE_END : String
-  - {static} LINE_END : String
-  + {static} of(String, List<String>) : String
-  - {static} add(MessageDigest, String)
-  - {static} sha256() : MessageDigest
+namespace biomegraph.mod {
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
 }
 }
 
+biomegraph.mod.WorldMapStore ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldMapStore ..> biomegraph.io.WorldMapFile
 
 @enduml

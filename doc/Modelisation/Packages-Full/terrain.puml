@@ -40,17 +40,15 @@ class PlaceholderBlocks {
   - {static} EXTRA_BLOCKS : String[*]
   - {static} NAMESPACE : String
   ~ {static} ALL : String[*]
-  + {static} of(BiomeGraph) : Map<BiomeId, String>
+  + {static} of(List<BiomeId>) : Map<BiomeId, String>
+  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
   - {static} allBlocks() : List<String>
   - {static} dyed(String) : List<String>
 }
 }
-class biomegraph.graph.BiomeGraph <<external>> [[graph.svg]] {
-}
 class biomegraph.graph.BiomeId <<external>> [[graph.svg]] {
 }
 
-biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeGraph
 biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeId
 
 @enduml

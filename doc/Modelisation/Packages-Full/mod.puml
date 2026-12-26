@@ -35,16 +35,17 @@ skinparam class {
 
 namespace biomegraph.mod {
 class ActiveWorld {
+  - {static} LIFECYCLE : Object
+  - {static} pendingServer : MinecraftServer
   - {static} current : ActiveWorld
-  - layout : WorldLayout
-  - bentMap : BentMap
-  - holders : Map<BiomeId, Holder<Biome>>
+  - worldMap : WorldMap
+  - holders : SortedMap<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
-  - biomeAtBlock(int, int) : BiomeId
+  - {static} prepareOnce() : ActiveWorld
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
@@ -103,7 +104,8 @@ class PlaceholderChunkGenerator {
 class PlaceholderPalette {
   - styles : Map<BiomeId, ColumnStyle>
   ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} blockState(String) : BlockState
+  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
+  - {static} blockState(BiomeId, String) : BlockState
 }
 class ColumnStyle <<record>> {
   + surface : BlockState
@@ -113,18 +115,31 @@ class SpawnPlacer {
   - {static} FACING_ANGLE : float
   ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
 }
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
+}
 class WorldStart {
   - {static} LOGGER : Logger
+  - {static} LOG_PREFIX : String
   - {static} NANOS_PER_SECOND : double
-  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
-  - {static} usesThisMod(MinecraftServer) : boolean
-  - {static} checkFingerprint(MinecraftServer, String)
-  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  ~ {static} usesThisMod(MinecraftServer) : boolean
+  ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} logRejected(String)
+  - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} requireLandSpawn(BiomeId, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(long, HexGraph, UsableLibraryWorlds) : GeneratedWorld
   - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
-  - {static} secondsSince(long) : String
+  - {static} timed(String, Supplier<T>) : T
+  - {static} timedStep(String, Runnable)
+  - {static} logged(String, WorldMap) : WorldMap
 }
 }
 class biomegraph.builder.GeneratedWorld <<external>> [[builder.svg]] {
@@ -139,23 +154,19 @@ class biomegraph.hex.BlockColumn <<external>> [[hex.svg]] {
 }
 class biomegraph.hex.HexBlockMapping <<external>> [[hex.svg]] {
 }
-class biomegraph.io.FingerprintFile <<external>> [[io.svg]] {
-}
 class biomegraph.io.GraphBundle <<external>> [[io.svg]] {
+}
+class biomegraph.io.WorldMapFile <<external>> [[io.svg]] {
 }
 class biomegraph.layout.LayoutHash <<external>> [[layout.svg]] {
 }
 class biomegraph.layout.SpawnHex <<external>> [[layout.svg]] {
 }
-class biomegraph.layout.UsableSavedWorlds <<external>> [[layout.svg]] {
-}
-class biomegraph.layout.WorldLayout <<external>> [[layout.svg]] {
+class biomegraph.layout.UsableLibraryWorlds <<external>> [[layout.svg]] {
 }
 class biomegraph.terrain.PlaceholderBlocks <<external>> [[terrain.svg]] {
 }
 class biomegraph.tier1.HexGraph <<external>> [[tier1.svg]] {
-}
-class biomegraph.warp.BentMap <<external>> [[warp.svg]] {
 }
 class biomegraph.warp.BentWorld <<external>> [[warp.svg]] {
 }
@@ -163,12 +174,13 @@ class biomegraph.warp.WarpSettings <<external>> [[warp.svg]] {
 }
 class biomegraph.warp.WorldBender <<external>> [[warp.svg]] {
 }
+class biomegraph.warp.WorldMap <<external>> [[warp.svg]] {
+}
 
-biomegraph.mod.ActiveWorld --> biomegraph.warp.BentMap
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
 biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
-biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld --> biomegraph.warp.WorldMap
 biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
 biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.GraphBiomeSource
@@ -186,10 +198,11 @@ biomegraph.mod.PlaceholderPalette --> biomegraph.graph.BiomeId
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.WorldMapStore ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldMapStore ..> biomegraph.io.WorldMapFile
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
-biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
 biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
 biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
@@ -198,10 +211,12 @@ biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
 biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
 biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
-biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableLibraryWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WarpSettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WorldBender
 biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
+biomegraph.mod.WorldStart ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldStart ..> biomegraph.mod.WorldMapStore
 
 @enduml

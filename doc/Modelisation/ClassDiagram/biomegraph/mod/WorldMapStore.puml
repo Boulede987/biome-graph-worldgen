@@ -1,4 +1,4 @@
-@startuml SavedWorldsReport
+@startuml WorldMapStore
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,18 +28,15 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.io {
-class SavedWorldsReport <<record>> {
-  + folder : Path
-  + worlds : SavedWorld[*]
-  + shippable() : boolean
-  + layouts() : List<WorldLayout>
-  + validLayouts() : List<WorldLayout>
-  + validCount() : long
+namespace biomegraph.mod {
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
 }
 }
 
-biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
-biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout
 
 @enduml

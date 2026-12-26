@@ -1,4 +1,4 @@
-@startuml SavedWorld
+@startuml LibraryWorldsReport
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -29,15 +29,16 @@ skinparam class {
 }
 
 namespace biomegraph.io {
-class SavedWorld <<record>> {
-  + file : Path
-  + layout : WorldLayout
-  + violations : LayoutViolation[*]
-  + valid() : boolean
+class LibraryWorldsReport <<record>> {
+  + folder : Path
+  + worlds : LibraryWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
+  + validCount() : long
 }
 }
 
-biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld
 
 @enduml

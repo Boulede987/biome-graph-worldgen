@@ -1,0 +1,9 @@
+namespace biomegraph.mod {
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
+}
+}

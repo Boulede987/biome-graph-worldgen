@@ -1,0 +1,14 @@
+namespace biomegraph.layout {
+class UsableLibraryWorlds <<record>> {
+  + usable : WorldLayout[*]
+  + usableNames : String[*]
+  + rejected : String[*]
+  + {static} of(HexGraph, SortedMap<String, WorldLayout>) : UsableLibraryWorlds
+  - {static} sort(HexGraph, String, WorldLayout, List<WorldLayout>, List<String>, List<String>)
+}
+}
+
+biomegraph.layout.UsableLibraryWorlds *--> "0..*" biomegraph.layout.WorldLayout
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.layout.LayoutViolation

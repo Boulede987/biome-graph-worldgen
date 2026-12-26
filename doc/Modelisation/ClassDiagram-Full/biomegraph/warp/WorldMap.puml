@@ -1,4 +1,4 @@
-@startuml SavedWorlds
+@startuml WorldMap
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,20 +28,24 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.io {
-class SavedWorlds {
-  - {static} WORLDS_FOLDER : String
-  - {static} GRAPH_EXTENSION : String
-  - {static} WORLD_EXTENSION : String
-  - {static} WORLD_PREFIX : String
-  - {static} NAME_HASH_DIGITS : int
-  + {static} folderFor(Path) : Path
-  + {static} check(HexGraph, Path) : SavedWorldsReport
-  + {static} save(WorldLayout, Path) : Path
-  + {static} replace(Path, WorldLayout, Path) : Path
-  - {static} worldFiles(Path) : List<Path>
+namespace biomegraph.warp {
+class WorldMap {
+  - layout : WorldLayout
+  - raster : CellRaster
+  - spawnCell : int
+  + cellAtBlock(int, int) : int
+  + biomeAtBlock(int, int) : BiomeId
+  + biomes() : List<BiomeId>
+  + layout() : WorldLayout
+  + raster() : CellRaster
+  + spawnCell() : int
+  - {static} requireLayoutCells(CellRaster, int)
+  - {static} requireLayoutCell(CellRaster, int, int)
 }
 }
 
+biomegraph.warp.WorldMap --> biomegraph.warp.CellRaster
+biomegraph.warp.WorldMap --> biomegraph.layout.WorldLayout
+biomegraph.warp.WorldMap ..> biomegraph.graph.BiomeId
 
 @enduml

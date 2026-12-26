@@ -18,6 +18,15 @@ Two separate questions drive the design:
 1. **Satisfiability:** does at least one valid world exist for this graph?
 2. **Generator completeness:** does the generator find a valid world for every seed, within the time budget?
 
+## Vocabulary (2026-12-26)
+
+- **Player world:** a Minecraft save, made by the player from a seed.
+- **Library world:** a layout shipped in the graph pack (`worlds/` folder), which the generator starts
+  from. Called "saved world" before increment 12; older entries of this document and of the workflow
+  files keep that name.
+- **World map:** a player world's final biome map, its layout plus the shaped borders and the spawn
+  hex, as its chunks read it.
+
 ## Decisions
 
 | Topic | Decision |
@@ -199,23 +208,23 @@ draws from one `SplittableRandom` (acceptance uses `StrictMath`), so a seed buil
 every run and on every machine. The search stops at zero cost; the independent validator then checks
 the world, and a zero-cost world it rejects is a bug and throws.
 
-**Repair.** The same search started from a saved world instead of a random patch map, with no
-cooling, only reheats. Repair seed s starts from saved world s mod (number of saved worlds).
+**Repair.** The same search started from a library world instead of a random patch map, with no
+cooling, only reheats. Repair seed s starts from library world s mod (number of library worlds).
 Biomes deleted from the graph are replaced first: each patch of a deleted biome takes, as a whole,
 the biome still in the graph that shares the most edges with it (ties in graph order); a patch whose
 neighbours are all deleted waits for the next pass. A neighbour's biome is used rather than ocean,
 which may be allowed beside none of the patch's neighbours. The validator reports a deleted biome as
 its own rule (DELETED_BIOME, with its hex count) and checks nothing else in that world.
 
-**Saved worlds.** A graph file `<dir>/<name>.json` keeps its valid worlds in `<dir>/worlds/<name>/`,
+**Library worlds.** A graph file `<dir>/<name>.json` keeps its valid worlds in `<dir>/worlds/<name>/`,
 one `world-<hash>.txt` per world (radius line, then one biome id per hex). A graph with no saved valid
-world is not shippable. The editor check (`tier2` command) reads the graph and its saved worlds:
+world is not shippable. The editor check (`tier2` command) reads the graph and its library worlds:
 
-1. Each invalid saved world is repaired from itself (6 threads, 120 s cap each), and its repair
+1. Each invalid library world is repaired from itself (6 threads, 120 s cap each), and its repair
    replaces its file. A world the repair cannot fix, or one using only deleted biomes, is deleted and
    a world of its radius is built from an open map in its place (60 s cap). The folder then holds
    worlds for the current graph only, and no later check pays again for a world it cannot fix.
-2. At least one saved world valid: shippable, done.
+2. At least one library world valid: shippable, done.
 3. None: build from scratch at the chosen radius (6 threads, 60 s cap); a built world is saved.
 4. Neither repair nor build finds a world: the conflict search below runs.
 
@@ -359,10 +368,10 @@ region, so that cost needs raising (done in increment 8: touching copies are pri
 search, all rules on from the start. Then aim moves at the last broken contacts, which random moves
 rarely hit (a guess, untested), and look for the smallest radius that works.
 
-#### Varying a saved world per seed (2026-12-14)
+#### Varying a library world per seed (2026-12-14)
 
-**Direction accepted by the user:** worlds may start from saved valid worlds, as long as every seed
-gives a different valid one. The slow search runs in the editor; world creation varies a saved world.
+**Direction accepted by the user:** worlds may start from valid library worlds, as long as every seed
+gives a different valid one. The slow search runs in the editor; world creation varies a library world.
 Measured with the scratch search on the three valid 66-biome worlds at R = 40.
 
 - **Enough worlds for every seed.** Disjoint pairs of neighbouring regions trading border hexes that
@@ -381,7 +390,7 @@ Measured with the scratch search on the three valid 66-biome worlds at R = 40.
 **Editing a graph.** Pairs a world uses were forbidden at random and the world repaired, at most 3
 minutes on one thread: 9 of 9 valid with 1 pair forbidden (21 s at most), 7 of 9 with 5 (44 s at
 most), 0 of 18 with 20 or 40. The failures may be graphs that became impossible. Allowing a pair keeps
-every saved world valid. Edits to sizes, shapes, requirements or the biome list are not measured.
+every library world valid. Edits to sizes, shapes, requirements or the biome list are not measured.
 
 **Open:** the first world of a new graph still takes the slow search (2 of 14 runs at 12 minutes),
 against a target of minutes at worst.
@@ -403,13 +412,13 @@ Zero failures over N seeds bounds the failure rate below 3/N at 95% confidence. 
 ## Generator
 
 The generator does not search from scratch: building a first world for the 66-biome graph takes
-minutes, and a seed could fail. It starts from one of the graph's saved valid worlds, picked by the
+minutes, and a seed could fail. It starts from one of the graph's valid library worlds, picked by the
 player's seed, and varies it with a chain of small steps (increment 7, measured first by a scratch
 probe on 2026-12-16).
 
 **Runtime flow:**
 
-1. Load the graph and its saved valid worlds; a graph without one is not shippable.
+1. Load the graph and its valid library worlds; a graph without one is not shippable.
 2. The seed picks the starting world.
 3. Repeat while the next step cannot overrun the chain's total move budget: change the world (the
    biomes of 3 region pairs are swapped, or a radius-10 disc is turned or mirrored about its centre),
@@ -421,10 +430,10 @@ Budgets count moves only: 36 000 moves per hex for the chain, at most 200 × 10 
 (about 50 s at R 40 on the development machine, one thread). Each step is also charged one move per
 hex, so steps that need no repair still use up the total.
 
-**Variety.** Each generated world is compared with the closest saved world: the share of touching
+**Variety.** Each generated world is compared with the closest library world: the share of touching
 biome pairs in common, and the share of hexes with the same biome in the same place at the best of
-the 12 orientations. The saved worlds measured against each other give the graph's own range; the
-generated worlds' median should stay within it. More saved worlds give more variety between player
+the 12 orientations. The library worlds measured against each other give the graph's own range; the
+generated worlds' median should stay within it. More library worlds give more variety between player
 worlds; a library-growth command is planned for a later increment.
 
 **Determinism rules:**
@@ -439,20 +448,20 @@ worlds; a library-growth command is planned for a later increment.
 
 The `mod` module (NeoForge, Minecraft 1.21.1) turns the generator's layout into a playable Overworld. The terrain is a placeholder that shows the layout; shaping comes later.
 
-- **When the map is made.** At `ServerAboutToStartEvent`, before any level exists: Minecraft asks the biome source for its biome list while it creates the levels. The generator runs from the player seed at every server start (about 40 s on the current graph); no layout is cached, as vanilla regenerates its noise. The single-player world screens validate the chunk generator before any server exists; `PlaceholderChunkGenerator.validate` does nothing (no feature is placed), so the biome list is read only once the map exists.
-- **Which worlds.** The mod's `data/minecraft/dimension/overworld.json` names the graph biome source and the placeholder generator. A world whose overworld uses another generator gets no map, needs no graph and no fingerprint.
-- **Where the graph comes from.** Datapacks, never the jar, so each user or modpack brings its own graph: `data/biomegraphworldgen/biomegraph/graph.json` and saved worlds under `data/biomegraphworldgen/biomegraph/worlds/*.txt`. The mod adds `<game folder>/biomegraph/` (with its own `pack.mcmeta`) as a pack on for every world, at the bottom, so a world's own datapack overrides it. Saved worlds are taken in resource-name order (`GraphBundle`), as the generator picks its start world by index. Saved worlds that break the graph are skipped and named in the log (`UsableSavedWorlds`). No graph stops loading with a message saying where to put one.
-- **Fingerprint.** SHA-256 of the graph and saved-world texts in that order, line endings made uniform (`GraphFingerprint`), stored in the world folder at creation (`FingerprintFile`, written atomically). A different fingerprint at load stops loading: the map is regenerated every time, so a changed graph would give chunks that no longer match.
-- **Blocks to hexes.** `HexBlockMapping`: pointy-top hexes 100 blocks wide, the centre hex on block (0, 0). Each column takes the hex at the centre of its 4-block quart, for biomes and blocks alike. Beyond the map edge, a block takes the rim hex where its line to the centre crosses the rim; the rim is border ocean, so the world ends in endless ocean.
-- **Biomes.** Every graph biome must be registered by a loaded mod or datapack; checked at server start.
+- **When the map is made.** Replaced in increment 12 (see "Player worlds keep their world map" below); originally at `ServerAboutToStartEvent`, at every server start. The single-player world screens validate the chunk generator before any server exists; `PlaceholderChunkGenerator.validate` does nothing (no feature is placed), so the biome list is read only once the map exists.
+- **Which worlds.** The mod's `data/minecraft/dimension/overworld.json` names the graph biome source and the placeholder generator. A world whose overworld uses another generator gets no map and needs no graph.
+- **Where the graph comes from.** Datapacks, never the jar, so each user or modpack brings its own graph: `data/biomegraphworldgen/biomegraph/graph.json` and library worlds under `data/biomegraphworldgen/biomegraph/worlds/*.txt`. The mod adds `<game folder>/biomegraph/` (with its own `pack.mcmeta`) as a pack on for every world, at the bottom, so a world's own datapack overrides it. Library worlds are taken in resource-name order (`GraphBundle`), as the generator picks its start world by index. Library worlds that break the graph are skipped and named in the log (`UsableLibraryWorlds`). No graph stops loading with a message saying where to put one.
+- **Fingerprint.** Removed in increment 12: a stored world map no longer depends on the graph.
+- **Blocks to hexes.** `HexBlockMapping`: pointy-top hexes 100 blocks wide, the centre hex on block (0, 0). Each column takes the hex at the centre of its 4-block quart, for biomes and blocks alike. Beyond the map edge, a block takes the rim hex where its line to the centre crosses the rim; the rim is border ocean, so the world ends in endless ocean. (Since increment 12 this rule fills only the stored raster's margin; past the raster, blocks read its nearest edge quart.)
+- **Biomes.** Every biome of the graph (at creation) or of the stored world map (on every load) must be registered by a loaded mod or datapack.
 - **Spawn.** Biomes marked `"spawn": true` in the graph file may hold the spawn (plains in the current graph); an ocean spawn biome is refused. The spawn is the centre of the spawn-biome hex nearest the map centre, first in row order on ties (`SpawnHex`), on top of the ground.
-- **Placeholder terrain.** Flat: bedrock, stone, then one block per graph biome at y 63 (`PlaceholderBlocks`, graph order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
+- **Placeholder terrain.** Flat: bedrock, stone, then one block per world-map biome at y 63 (`PlaceholderBlocks`, biome name order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
 - **Build.** NeoGradle userdev; core and builder sources compile into the mod (dev runs then load one mod, as the jar does); the solver is never bundled (`verifyNoSolverInJar`). `deployToDevTest -PdevTestInstance=<instance folder>` copies the jar and the graph pack into a test instance, replacing the retired `mineutze-worldgen` jar.
-- **Known limits.** Every load costs the generator's time. (Hex borders were perfect hexagons here; increment 11 bends and jitters them, see below.)
+- **Known limits.** (Increment 12 removed the generator's cost on every load.) (Hex borders were perfect hexagons here; increment 11 bends and jitters them, see below.)
 
 ## Bent and jittered borders (2026-12-25)
 
-Saved and generated worlds stay polygonal; only the Minecraft world is shaped, at server start, after
+Library worlds and generated layouts stay polygonal; only the player world's map is shaped, after
 generation (package `biomegraph.warp`).
 
 - **Jitter** (`EdgeJitter`, `WavySide`): every hex corner moves by up to 20 blocks, and every side
@@ -493,6 +502,42 @@ Measured: 20 of 20 generated seeds legal at scale 1.0; bending 4.0 s on average 
 the dev server (12 threads, seed 1: generation 40.5 s, start done in 44.7 s); the same raster hash in
 two separate runs and in the game.
 
+## Player worlds keep their world map (increment 12, 2026-12-26)
+
+Opened as roadmap item 1 (progress on the loading screen); the Spec turned it into storing the world
+map, since regenerating on every load would let a mod update change the map under chunks already
+built.
+
+- **What is stored.** The whole world map (`WorldMap`): the layout, the shaped raster and the spawn
+  hex, in `<player world>/biomegraph/<namespace>/<dimension>.worldmap` (`WorldMapStore`), one file per
+  dimension. `WorldMapFile`: deflated, a magic number and format version, biome names, each hex's biome
+  index, the spawn hex, the raster bounds and each quart's cell and inside flag; written aside and
+  forced to disk and moved in one step; a failed write leaves no file. Seed 1: 405 KB. The format version
+  also covers the hex cell order and the placeholder block order, which the file leaves implicit; tests
+  pin both. A damaged header (radius past 100, raster past 2^25 quarts) is reported before allocating.
+- **When.** On first demand, while the server creates its levels (`ActiveWorld.current()`), not at
+  `ServerAboutToStartEvent`. Read from the 1.21.1 client source: `Minecraft.doWorldLoad` waits in a
+  `Thread.yield()` loop, drawing nothing, until the server makes its chunk progress listener, which
+  it does just before creating the levels. Work done before that froze the window for the 40 s, and a
+  failure there left the client waiting forever. After it, vanilla's loading screen shows and a
+  failure closes the game with vanilla's crash report.
+- **Load.** A stored map is read (0.5 s for the whole server start, seed 1) and neither the graph nor
+  the generator runs. A missing map file means a new player world: the graph is read, the layout
+  generated, the borders shaped, the map stored. No migration of player worlds made earlier (the mod is
+  unreleased).
+- **What stops a load.** A biome of the stored map that no loaded mod or datapack registers; a cut or
+  foreign file; an unknown format version. Each message names the biome or the file. A changed graph
+  pack does not stop a load (new dimension graphs will come).
+- **Beyond the raster.** Each block reads the raster's nearest edge quart, so nothing is recomputed
+  from code. Outer ocean borders run straight outward from the raster's edge.
+- **Biome order.** The map lists its biomes in name order, for the file and the placeholder blocks, so
+  no graph edit can recolour a player world.
+- **Failure screen.** Dropped (user): vanilla has no screen for a server failing during start-up, and
+  a change to the client would be outside the mod's scope. A failure crashes the game with the full
+  message in the log and the crash report.
+- **Log.** Each stage logs its start and its end with its time: reading the stored world map, reading
+  the biome graph, generating the layout, shaping the borders, storing the world map.
+
 ## Roadmap (2026-12-26)
 
 What the mod does not cover yet, ordered by what each piece needs from the others (user: "if it can't
@@ -500,9 +545,8 @@ physically be built correctly, it doesn't matter which one is wanted first"). Ea
 increments, each run through the usual Spec, Build, Review, Commit and Report workflow; its needs are
 settled in its own Spec, not here.
 
-1. **World-creation progress on screen.** The vanilla loading screen says nothing during the
-   generator's 40 s and the 3 s of shaping. Hook the client's loading screen to report generation and
-   shaping progress. Depends on nothing; every later DEV_TEST check waits on it.
+1. **World-creation progress on screen.** Done differently in increment 12: no screen of the mod's
+   own; the world map is stored, and made after the client shows vanilla's loading screen.
 2. **Terrain approach study.** Decide how the 3D terrain is made before making it. To discuss in
    detail at that point. Starting facts (Minecraft 1.18 and later, to verify in the study): a biome
    does not carry a terrain shape. The terrain comes from noise fields (continentalness, erosion,

@@ -27,7 +27,7 @@ biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutDistance
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutHash
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutValidator
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutViolation
-biomegraph.builder.GenerateCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.GenerateCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.VarietyReport
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.VarietySettings

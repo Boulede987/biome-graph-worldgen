@@ -30,24 +30,24 @@ skinparam class {
 
 namespace biomegraph.mod {
 class ActiveWorld {
+  - {static} LIFECYCLE : Object
+  - {static} pendingServer : MinecraftServer
   - {static} current : ActiveWorld
-  - layout : WorldLayout
-  - bentMap : BentMap
-  - holders : Map<BiomeId, Holder<Biome>>
+  - worldMap : WorldMap
+  - holders : SortedMap<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
-  - biomeAtBlock(int, int) : BiomeId
+  - {static} prepareOnce() : ActiveWorld
 }
 }
 
-biomegraph.mod.ActiveWorld --> biomegraph.warp.BentMap
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
 biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
-biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld --> biomegraph.warp.WorldMap
 biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
 

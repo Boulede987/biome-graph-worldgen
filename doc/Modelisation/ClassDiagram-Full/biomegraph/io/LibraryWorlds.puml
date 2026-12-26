@@ -1,4 +1,4 @@
-@startuml SavedWorlds
+@startuml LibraryWorlds
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -29,26 +29,26 @@ skinparam class {
 }
 
 namespace biomegraph.io {
-class SavedWorlds {
+class LibraryWorlds {
   - {static} WORLDS_FOLDER : String
   - {static} GRAPH_EXTENSION : String
   - {static} WORLD_EXTENSION : String
   - {static} WORLD_PREFIX : String
   - {static} NAME_HASH_DIGITS : int
   + {static} folderFor(Path) : Path
-  + {static} check(HexGraph, Path) : SavedWorldsReport
+  + {static} check(HexGraph, Path) : LibraryWorldsReport
   + {static} save(WorldLayout, Path) : Path
   + {static} replace(Path, WorldLayout, Path) : Path
   - {static} worldFiles(Path) : List<Path>
 }
 }
 
-biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
-biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
-biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorldsReport
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.WorldLayout
 
 @enduml

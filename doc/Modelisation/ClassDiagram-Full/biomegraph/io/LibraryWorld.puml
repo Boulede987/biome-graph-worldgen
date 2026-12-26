@@ -1,4 +1,4 @@
-@startuml BentMap
+@startuml LibraryWorld
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,15 +28,16 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.warp {
-class BentMap {
-  - raster : CellRaster
-  - warp : BorderWarp
-  - mapping : HexBlockMapping
-  + cellAtBlock(int, int) : int
-  + raster() : CellRaster
+namespace biomegraph.io {
+class LibraryWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
 }
 }
 
+biomegraph.io.LibraryWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.LibraryWorld *--> biomegraph.layout.WorldLayout
 
 @enduml

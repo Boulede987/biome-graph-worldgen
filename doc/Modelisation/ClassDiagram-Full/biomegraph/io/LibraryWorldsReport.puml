@@ -1,4 +1,4 @@
-@startuml FingerprintFile
+@startuml LibraryWorldsReport
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -29,14 +29,17 @@ skinparam class {
 }
 
 namespace biomegraph.io {
-class FingerprintFile {
-  + {static} NAME : String
-  - {static} PARTIAL_SUFFIX : String
-  - {static} FINGERPRINT_FORM : Pattern
-  + {static} checkOrWrite(Path, String)
-  - {static} write(Path, String)
+class LibraryWorldsReport <<record>> {
+  + folder : Path
+  + worlds : LibraryWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
+  + validCount() : long
 }
 }
 
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorldsReport ..> biomegraph.layout.WorldLayout
 
 @enduml

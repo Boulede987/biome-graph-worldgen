@@ -651,28 +651,11 @@ class Perimeter {
 }
 }
 namespace biomegraph.io {
-class FingerprintFile {
-  + {static} NAME : String
-  - {static} PARTIAL_SUFFIX : String
-  - {static} FINGERPRINT_FORM : Pattern
-  + {static} checkOrWrite(Path, String)
-  - {static} write(Path, String)
-}
 class GraphBundle <<record>> {
   + graph : BiomeGraph
-  + savedWorlds : SortedMap<String, WorldLayout>
-  + fingerprint : String
+  + libraryWorlds : SortedMap<String, WorldLayout>
   + {static} fromTexts(String, Map<String, String>) : GraphBundle
-  + savedWorldList() : List<WorldLayout>
-}
-class GraphFingerprint {
-  - {static} ALGORITHM : String
-  - {static} WINDOWS_LINE_END : String
-  - {static} OLD_MAC_LINE_END : String
-  - {static} LINE_END : String
-  + {static} of(String, List<String>) : String
-  - {static} add(MessageDigest, String)
-  - {static} sha256() : MessageDigest
+  + libraryWorldList() : List<WorldLayout>
 }
 class GraphReader {
   - {static} PAIR_SIZE : int
@@ -783,6 +766,32 @@ class LegacyRequirementText {
   - {static} splitTerms(Pattern, String) : List<String>
   - {static} term(String, String) : BiomeId
 }
+class LibraryWorld <<record>> {
+  + file : Path
+  + layout : WorldLayout
+  + violations : LayoutViolation[*]
+  + valid() : boolean
+}
+class LibraryWorlds {
+  - {static} WORLDS_FOLDER : String
+  - {static} GRAPH_EXTENSION : String
+  - {static} WORLD_EXTENSION : String
+  - {static} WORLD_PREFIX : String
+  - {static} NAME_HASH_DIGITS : int
+  + {static} folderFor(Path) : Path
+  + {static} check(HexGraph, Path) : LibraryWorldsReport
+  + {static} save(WorldLayout, Path) : Path
+  + {static} replace(Path, WorldLayout, Path) : Path
+  - {static} worldFiles(Path) : List<Path>
+}
+class LibraryWorldsReport <<record>> {
+  + folder : Path
+  + worlds : LibraryWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
+  + validCount() : long
+}
 class MinimalJson {
   - {static} INDENT : String
   + {static} parse(String) : Object
@@ -804,31 +813,30 @@ class MinimalJsonParser {
   - json : String
   - position : int
 }
-class SavedWorld <<record>> {
-  + file : Path
-  + layout : WorldLayout
-  + violations : LayoutViolation[*]
-  + valid() : boolean
-}
-class SavedWorlds {
-  - {static} WORLDS_FOLDER : String
-  - {static} GRAPH_EXTENSION : String
-  - {static} WORLD_EXTENSION : String
-  - {static} WORLD_PREFIX : String
-  - {static} NAME_HASH_DIGITS : int
-  + {static} folderFor(Path) : Path
-  + {static} check(HexGraph, Path) : SavedWorldsReport
-  + {static} save(WorldLayout, Path) : Path
-  + {static} replace(Path, WorldLayout, Path) : Path
-  - {static} worldFiles(Path) : List<Path>
-}
-class SavedWorldsReport <<record>> {
-  + folder : Path
-  + worlds : SavedWorld[*]
-  + shippable() : boolean
-  + layouts() : List<WorldLayout>
-  + validLayouts() : List<WorldLayout>
-  + validCount() : long
+class WorldMapFile {
+  ~ {static} MAGIC : int
+  + {static} FORMAT_VERSION : int
+  ~ {static} MAX_RADIUS : int
+  ~ {static} MAX_RASTER_SAMPLES : int
+  - {static} PARTIAL_SUFFIX : String
+  + {static} write(Path, WorldMap)
+  + {static} read(Path) : WorldMap
+  + {static} write(OutputStream, WorldMap)
+  + {static} read(InputStream, String) : WorldMap
+  - {static} writeForced(Path, WorldMap)
+  - {static} requireWithinLimits(WorldMap)
+  - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
+  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeRaster(DataOutputStream, CellRaster)
+  - {static} writeRasterRow(DataOutputStream, CellRaster, int)
+  - {static} writeSample(DataOutputStream, CellRaster, int, int)
+  - {static} readMap(DataInputStream, String) : WorldMap
+  - {static} readLayout(DataInputStream) : WorldLayout
+  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readRaster(DataInputStream) : CellRaster
+  - {static} readSample(DataInputStream, int[], boolean[], int)
+  - {static} sampleCount(int, int) : long
+  - {static} damaged(String, String) : IllegalStateException
 }
 }
 namespace biomegraph.layout {
@@ -919,15 +927,16 @@ class SpawnHex {
   + {static} of(HexGraph, WorldLayout) : int
   - {static} nearer(HexLattice, int, int, int) : int
 }
-class UsableSavedWorlds <<record>> {
+class UsableLibraryWorlds <<record>> {
   + usable : WorldLayout[*]
+  + usableNames : String[*]
   + rejected : String[*]
-  + {static} of(HexGraph, SortedMap<String, WorldLayout>) : UsableSavedWorlds
-  - {static} sort(HexGraph, String, WorldLayout, List<WorldLayout>, List<String>)
+  + {static} of(HexGraph, SortedMap<String, WorldLayout>) : UsableLibraryWorlds
+  - {static} sort(HexGraph, String, WorldLayout, List<WorldLayout>, List<String>, List<String>)
 }
 class VarietyReport <<record>> {
   + library : LayoutDistance[*]
-  + toClosestSaved : LayoutDistance[*]
+  + toClosestLibrary : LayoutDistance[*]
   + betweenGenerated : LayoutDistance[*]
   + {static} SMALLEST_LIBRARY : int
   + {static} of(List<WorldLayout>, List<WorldLayout>) : VarietyReport
@@ -944,16 +953,17 @@ class WorldLayout <<record>> {
 }
 namespace biomegraph.mod {
 class ActiveWorld {
+  - {static} LIFECYCLE : Object
+  - {static} pendingServer : MinecraftServer
   - {static} current : ActiveWorld
-  - layout : WorldLayout
-  - bentMap : BentMap
-  - holders : Map<BiomeId, Holder<Biome>>
+  - worldMap : WorldMap
+  - holders : SortedMap<BiomeId, Holder<Biome>>
   - palette : PlaceholderPalette
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
-  - biomeAtBlock(int, int) : BiomeId
+  - {static} prepareOnce() : ActiveWorld
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
@@ -1012,7 +1022,8 @@ class PlaceholderChunkGenerator {
 class PlaceholderPalette {
   - styles : Map<BiomeId, ColumnStyle>
   ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} blockState(String) : BlockState
+  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
+  - {static} blockState(BiomeId, String) : BlockState
 }
 class ColumnStyle <<record>> {
   + surface : BlockState
@@ -1022,18 +1033,31 @@ class SpawnPlacer {
   - {static} FACING_ANGLE : float
   ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
 }
+class WorldMapStore {
+  - {static} FOLDER : String
+  - {static} EXTENSION : String
+  ~ {static} fileOf(Path, ResourceKey<Level>) : Path
+  ~ {static} read(Path) : Optional<WorldMap>
+  ~ {static} write(Path, WorldMap)
+}
 class WorldStart {
   - {static} LOGGER : Logger
+  - {static} LOG_PREFIX : String
   - {static} NANOS_PER_SECOND : double
-  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
-  - {static} usesThisMod(MinecraftServer) : boolean
-  - {static} checkFingerprint(MinecraftServer, String)
-  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  ~ {static} usesThisMod(MinecraftServer) : boolean
+  ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} logRejected(String)
+  - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} requireLandSpawn(BiomeId, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(long, HexGraph, UsableLibraryWorlds) : GeneratedWorld
   - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
-  - {static} secondsSince(long) : String
+  - {static} timed(String, Supplier<T>) : T
+  - {static} timedStep(String, Runnable)
+  - {static} logged(String, WorldMap) : WorldMap
 }
 }
 namespace biomegraph.solver {
@@ -1338,10 +1362,10 @@ class Tier2Command {
   - {static} SECONDS_ARGUMENT : int
   + {static} main(String[])
   ~ {static} run(String[]) : int
-  - {static} printSaved(SavedWorldsReport)
-  - {static} state(SavedWorld) : String
-  - {static} repairOrReplaceInvalid(HexGraph, Path, SavedWorldsReport, BuildBudget) : SavedWorldsReport
-  - {static} repaired(HexGraph, Path, SavedWorld, SearchSettings) : boolean
+  - {static} printLibrary(LibraryWorldsReport)
+  - {static} state(LibraryWorld) : String
+  - {static} repairOrReplaceInvalid(HexGraph, Path, LibraryWorldsReport, BuildBudget) : LibraryWorldsReport
+  - {static} repaired(HexGraph, Path, LibraryWorld, SearchSettings) : boolean
   - {static} buildWorld(HexGraph, Path, int, int, double) : boolean
   - {static} keepOrReport(Tier2Outcome, Path) : boolean
   - {static} printClosestViolations(NoWitness)
@@ -1363,7 +1387,8 @@ class PlaceholderBlocks {
   - {static} EXTRA_BLOCKS : String[*]
   - {static} NAMESPACE : String
   ~ {static} ALL : String[*]
-  + {static} of(BiomeGraph) : Map<BiomeId, String>
+  + {static} of(List<BiomeId>) : Map<BiomeId, String>
+  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
   - {static} allBlocks() : List<String>
   - {static} dyed(String) : List<String>
 }
@@ -1550,19 +1575,12 @@ class BendViolation <<record>> {
   + detail : String
   + toString() : String
 }
-class BentMap {
-  - raster : CellRaster
-  - warp : BorderWarp
-  - mapping : HexBlockMapping
-  + cellAtBlock(int, int) : int
-  + raster() : CellRaster
-}
 class BentPoint <<record>> {
   + blockX : double
   + blockZ : double
 }
 class BentWorld <<record>> {
-  + map : BentMap
+  + raster : CellRaster
   + scale : double
   + violations : BendViolation[*]
   + strongerScalesRejected : String[*]
@@ -1592,21 +1610,26 @@ class CellRaster {
   + {static} QUART_AREA_BLOCKS : int
   - {static} QUART_CENTRE_OFFSET : int
   - {static} HASH : String
+  - {static} HEADER_INTS : int
   - minQuartX : int
   - minQuartZ : int
   - widthQuarts : int
   - depthQuarts : int
   - cells : int[*]
   - insideMap : boolean[*]
+  + {static} of(int, int, int, int, int[], boolean[]) : CellRaster
   + {static} quartOf(int) : int
   + {static} quartCentre(int) : int
   + covers(int, int) : boolean
   + cellAt(int, int) : int
   + fingerprint() : String
+  + minQuartX() : int
+  + minQuartZ() : int
   + widthQuarts() : int
   + depthQuarts() : int
   + cellOfQuart(int, int) : int
   + isInsideMapAtQuart(int, int) : boolean
+  - putSample(ByteBuffer, int)
   - {static} sha256() : MessageDigest
 }
 class CellRasterizer {
@@ -1819,6 +1842,19 @@ class WorldBender {
   - {static} gapViolations(JitteredHexes, WorldLayout) : List<BendViolation>
   - {static} speckQuarts(HexBlockMapping) : int
 }
+class WorldMap {
+  - layout : WorldLayout
+  - raster : CellRaster
+  - spawnCell : int
+  + cellAtBlock(int, int) : int
+  + biomeAtBlock(int, int) : BiomeId
+  + biomes() : List<BiomeId>
+  + layout() : WorldLayout
+  + raster() : CellRaster
+  + spawnCell() : int
+  - {static} requireLayoutCells(CellRaster, int)
+  - {static} requireLayoutCell(CellRaster, int, int)
+}
 }
 
 biomegraph.builder.Annealer *--> biomegraph.builder.MoveMix
@@ -1832,7 +1868,7 @@ biomegraph.builder.BendImageCommand ..> biomegraph.builder.Generated
 biomegraph.builder.BendImageCommand ..> biomegraph.io.GraphReader
 biomegraph.builder.BendImageCommand ..> biomegraph.tier1.HexGraph
 biomegraph.builder.BendImageCommand ..> biomegraph.layout.LayoutHash
-biomegraph.builder.BendImageCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.BendImageCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.BendImageCommand ..> biomegraph.builder.VarietySettings
 biomegraph.builder.BendImageCommand ..> biomegraph.warp.WarpSettings
@@ -1885,7 +1921,7 @@ biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutDistance
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutHash
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutValidator
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.LayoutViolation
-biomegraph.builder.GenerateCommand ..> biomegraph.io.SavedWorlds
+biomegraph.builder.GenerateCommand ..> biomegraph.io.LibraryWorlds
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.SeedGeneration
 biomegraph.builder.GenerateCommand ..> biomegraph.layout.VarietyReport
 biomegraph.builder.GenerateCommand ..> biomegraph.builder.VarietySettings
@@ -2040,7 +2076,6 @@ biomegraph.hex.HexUnits ..> biomegraph.hex.HexCountRange
 biomegraph.hex.HexUnits ..> biomegraph.graph.WidthRange
 biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
-biomegraph.io.GraphBundle ..> biomegraph.io.GraphFingerprint
 biomegraph.io.GraphBundle ..> biomegraph.io.GraphReader
 biomegraph.io.GraphBundle ..> biomegraph.io.LayoutFile
 biomegraph.io.GraphReader ..> biomegraph.graph.AllowedPair
@@ -2083,18 +2118,23 @@ biomegraph.io.LegacyGraphImporter ..> biomegraph.graph.WidthRange
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.BiomeId
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.GraphRuleException
 biomegraph.io.LegacyRequirementText ..> biomegraph.graph.Requirement
+biomegraph.io.LibraryWorld *--> "0..*" biomegraph.layout.LayoutViolation
+biomegraph.io.LibraryWorld *--> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LayoutFile
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutHash
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorlds ..> biomegraph.io.LibraryWorldsReport
+biomegraph.io.LibraryWorlds ..> biomegraph.layout.WorldLayout
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorldsReport ..> biomegraph.layout.WorldLayout
 biomegraph.io.MinimalJson ..> biomegraph.io.MinimalJsonParser
-biomegraph.io.SavedWorld *--> "0..*" biomegraph.layout.LayoutViolation
-biomegraph.io.SavedWorld *--> biomegraph.layout.WorldLayout
-biomegraph.io.SavedWorlds ..> biomegraph.tier1.HexGraph
-biomegraph.io.SavedWorlds ..> biomegraph.io.LayoutFile
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutHash
-biomegraph.io.SavedWorlds ..> biomegraph.layout.LayoutValidator
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorld
-biomegraph.io.SavedWorlds ..> biomegraph.io.SavedWorldsReport
-biomegraph.io.SavedWorlds ..> biomegraph.layout.WorldLayout
-biomegraph.io.SavedWorldsReport *--> "0..*" biomegraph.io.SavedWorld
-biomegraph.io.SavedWorldsReport ..> biomegraph.layout.WorldLayout
+biomegraph.io.WorldMapFile ..> biomegraph.graph.BiomeId
+biomegraph.io.WorldMapFile ..> biomegraph.warp.CellRaster
+biomegraph.io.WorldMapFile ..> biomegraph.hex.HexLattice
+biomegraph.io.WorldMapFile ..> biomegraph.layout.WorldLayout
+biomegraph.io.WorldMapFile ..> biomegraph.warp.WorldMap
 biomegraph.layout.TouchingPair *--> biomegraph.graph.BiomeId
 biomegraph.layout.Measured *--> biomegraph.hex.HexLattice
 biomegraph.layout.Measured *--> "0..*" biomegraph.layout.TouchingPair
@@ -2132,19 +2172,18 @@ biomegraph.layout.SpawnHex ..> biomegraph.tier1.HexGraph
 biomegraph.layout.SpawnHex ..> biomegraph.hex.HexLattice
 biomegraph.layout.SpawnHex ..> biomegraph.layout.LayoutHash
 biomegraph.layout.SpawnHex ..> biomegraph.layout.WorldLayout
-biomegraph.layout.UsableSavedWorlds *--> "0..*" biomegraph.layout.WorldLayout
-biomegraph.layout.UsableSavedWorlds ..> biomegraph.tier1.HexGraph
-biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutValidator
-biomegraph.layout.UsableSavedWorlds ..> biomegraph.layout.LayoutViolation
+biomegraph.layout.UsableLibraryWorlds *--> "0..*" biomegraph.layout.WorldLayout
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.tier1.HexGraph
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.layout.LayoutValidator
+biomegraph.layout.UsableLibraryWorlds ..> biomegraph.layout.LayoutViolation
 biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.VarietyReport ..> biomegraph.layout.WorldLayout
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
 biomegraph.layout.WorldLayout ..> biomegraph.hex.HexLattice
-biomegraph.mod.ActiveWorld --> biomegraph.warp.BentMap
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
 biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
-biomegraph.mod.ActiveWorld --> biomegraph.layout.WorldLayout
+biomegraph.mod.ActiveWorld --> biomegraph.warp.WorldMap
 biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
 biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.GraphBiomeSource
@@ -2162,10 +2201,11 @@ biomegraph.mod.PlaceholderPalette --> biomegraph.graph.BiomeId
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.WorldMapStore ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldMapStore ..> biomegraph.io.WorldMapFile
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
-biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
 biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
 biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
@@ -2174,11 +2214,13 @@ biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
 biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
 biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
-biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableLibraryWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WarpSettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WorldBender
 biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
+biomegraph.mod.WorldStart ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldStart ..> biomegraph.mod.WorldMapStore
 biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.BorderRingFamily ..> biomegraph.graph.BiomeId
 biomegraph.solver.BorderRingFamily ..> biomegraph.solver.RelaxationModel
@@ -2296,19 +2338,18 @@ biomegraph.solver.Tier2Command ..> biomegraph.solver.ConflictSearch
 biomegraph.solver.Tier2Command ..> biomegraph.io.GraphReader
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.HexGraph
 biomegraph.solver.Tier2Command ..> biomegraph.layout.LayoutHash
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorld
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorlds
+biomegraph.solver.Tier2Command ..> biomegraph.io.LibraryWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.solver.NoProof
 biomegraph.solver.Tier2Command ..> biomegraph.builder.NoWitness
 biomegraph.solver.Tier2Command ..> biomegraph.layout.RuleKind
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorld
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorlds
-biomegraph.solver.Tier2Command ..> biomegraph.io.SavedWorldsReport
 biomegraph.solver.Tier2Command ..> biomegraph.builder.SearchSettings
 biomegraph.solver.Tier2Command ..> biomegraph.solver.SolverSettings
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.StaticChecker
 biomegraph.solver.Tier2Command ..> biomegraph.tier1.Tier1Report
 biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Outcome
 biomegraph.solver.Tier2Command ..> biomegraph.builder.Tier2Search
-biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeGraph
 biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeId
 biomegraph.tier1.BorderCheck ..|> biomegraph.tier1.GraphCheck
 biomegraph.tier1.BorderCheck ..> biomegraph.tier1.HexGraph
@@ -2414,12 +2455,8 @@ biomegraph.warp.BendCheck ..> biomegraph.layout.WorldLayout
 biomegraph.warp.Regions ..> biomegraph.layout.WorldLayout
 biomegraph.warp.BendViolation *--> biomegraph.warp.BendRule
 biomegraph.warp.BendViolation *--> biomegraph.graph.BiomeId
-biomegraph.warp.BentMap --> biomegraph.warp.BorderWarp
-biomegraph.warp.BentMap --> biomegraph.warp.CellRaster
-biomegraph.warp.BentMap --> biomegraph.hex.HexBlockMapping
-biomegraph.warp.BentMap ..> biomegraph.warp.BentPoint
 biomegraph.warp.BentWorld *--> "0..*" biomegraph.warp.BendViolation
-biomegraph.warp.BentWorld *--> biomegraph.warp.BentMap
+biomegraph.warp.BentWorld *--> biomegraph.warp.CellRaster
 biomegraph.warp.BorderWarp ..> biomegraph.warp.BentPoint
 biomegraph.warp.BorderWarp ..> biomegraph.warp.DeterministicSine
 biomegraph.warp.BorderWarp ..> biomegraph.warp.SettingRules
@@ -2468,7 +2505,6 @@ biomegraph.warp.WavySide ..> biomegraph.warp.JitterSettings
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendCheck
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendRule
 biomegraph.warp.WorldBender ..> biomegraph.warp.BendViolation
-biomegraph.warp.WorldBender ..> biomegraph.warp.BentMap
 biomegraph.warp.WorldBender ..> biomegraph.warp.BentWorld
 biomegraph.warp.WorldBender ..> biomegraph.warp.BorderWarp
 biomegraph.warp.WorldBender ..> biomegraph.warp.CellRaster
@@ -2483,5 +2519,8 @@ biomegraph.warp.WorldBender ..> biomegraph.warp.RegionPieces
 biomegraph.warp.WorldBender ..> biomegraph.warp.SpeckAbsorber
 biomegraph.warp.WorldBender ..> biomegraph.warp.WarpSettings
 biomegraph.warp.WorldBender ..> biomegraph.layout.WorldLayout
+biomegraph.warp.WorldMap --> biomegraph.warp.CellRaster
+biomegraph.warp.WorldMap --> biomegraph.layout.WorldLayout
+biomegraph.warp.WorldMap ..> biomegraph.graph.BiomeId
 
 @enduml

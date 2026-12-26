@@ -1,0 +1,13 @@
+namespace biomegraph.io {
+class LibraryWorldsReport <<record>> {
+  + folder : Path
+  + worlds : LibraryWorld[*]
+  + shippable() : boolean
+  + layouts() : List<WorldLayout>
+  + validLayouts() : List<WorldLayout>
+  + validCount() : long
+}
+}
+
+biomegraph.io.LibraryWorldsReport *--> "0..*" biomegraph.io.LibraryWorld
+biomegraph.io.LibraryWorldsReport ..> biomegraph.layout.WorldLayout

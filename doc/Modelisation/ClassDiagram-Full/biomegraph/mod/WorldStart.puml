@@ -31,23 +31,28 @@ skinparam class {
 namespace biomegraph.mod {
 class WorldStart {
   - {static} LOGGER : Logger
+  - {static} LOG_PREFIX : String
   - {static} NANOS_PER_SECOND : double
-  ~ {static} prepare(MinecraftServer) : Optional<ActiveWorld>
-  - {static} usesThisMod(MinecraftServer) : boolean
-  - {static} checkFingerprint(MinecraftServer, String)
-  - {static} resolveBiomes(MinecraftServer, GraphBundle) : Map<BiomeId, Holder<Biome>>
+  ~ {static} usesThisMod(MinecraftServer) : boolean
+  ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} logRejected(String)
+  - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
   - {static} requireLandSpawnBiomes(GraphBundle, Map<BiomeId, Holder<Biome>>)
-  - {static} generate(long, HexGraph, UsableSavedWorlds) : GeneratedWorld
+  - {static} requireLandSpawn(BiomeId, Map<BiomeId, Holder<Biome>>)
+  - {static} generate(long, HexGraph, UsableLibraryWorlds) : GeneratedWorld
   - {static} bend(long, HexGraph, GeneratedWorld) : BentWorld
-  - {static} secondsSince(long) : String
+  - {static} timed(String, Supplier<T>) : T
+  - {static} timedStep(String, Runnable)
+  - {static} logged(String, WorldMap) : WorldMap
 }
 }
 
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
-biomegraph.mod.WorldStart ..> biomegraph.io.FingerprintFile
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
 biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
 biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
@@ -56,10 +61,12 @@ biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
 biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
 biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
-biomegraph.mod.WorldStart ..> biomegraph.layout.UsableSavedWorlds
+biomegraph.mod.WorldStart ..> biomegraph.layout.UsableLibraryWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WarpSettings
 biomegraph.mod.WorldStart ..> biomegraph.warp.WorldBender
 biomegraph.mod.WorldStart ..> biomegraph.builder.WorldGenerator
+biomegraph.mod.WorldStart ..> biomegraph.warp.WorldMap
+biomegraph.mod.WorldStart ..> biomegraph.mod.WorldMapStore
 
 @enduml
