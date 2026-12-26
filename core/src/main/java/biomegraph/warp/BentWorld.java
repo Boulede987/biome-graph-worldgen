@@ -3,10 +3,10 @@ package biomegraph.warp;
 import java.util.List;
 
 /**
- * A world's map shaped at one scale of the bend and jitter, and what that broke; usable only when
- * nothing. {@code strongerScalesRejected} says why each stronger scale tried first was not used.
+ * A layout's borders shaped at one scale of the bend and jitter, and what that broke; usable only when
+ * {@code violations} is empty. {@code strongerScalesRejected} says why each stronger scale tried first was not used.
  */
-public record BentWorld(BentMap map, double scale, List<BendViolation> violations, List<String> strongerScalesRejected) {
+public record BentWorld(CellRaster raster, double scale, List<BendViolation> violations, List<String> strongerScalesRejected) {
 
     public BentWorld {
         violations = List.copyOf(violations);
@@ -14,7 +14,7 @@ public record BentWorld(BentMap map, double scale, List<BendViolation> violation
     }
 
     BentWorld afterRejecting(List<String> stronger) {
-        return new BentWorld(map, scale, violations, stronger);
+        return new BentWorld(raster, scale, violations, stronger);
     }
 
     public boolean passes() {

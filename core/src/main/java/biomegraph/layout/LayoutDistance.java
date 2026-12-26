@@ -50,8 +50,8 @@ public record LayoutDistance(double sharedPairsPercent, double samePlacePercent)
         Measured measured = Measured.of(world);
         double pairs = 0;
         double place = 0;
-        for (WorldLayout saved : library) {
-            LayoutDistance distance = against(measured, saved);
+        for (WorldLayout libraryWorld : library) {
+            LayoutDistance distance = against(measured, libraryWorld);
             pairs = Math.max(pairs, distance.sharedPairsPercent());
             place = Math.max(place, distance.samePlacePercent());
         }

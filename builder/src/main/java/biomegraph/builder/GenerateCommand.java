@@ -84,14 +84,14 @@ public final class GenerateCommand {
         LayoutDistance closest = LayoutDistance.closest(world.layout(), libraryLayouts);
         System.out.printf(Locale.ROOT, "seed %d: %s in %.1f s, from library world %d, %d steps kept, %d dropped, %d moves; ",
             result.seed(), LayoutHash.of(world.layout()), result.seconds(), world.startIndex(), world.keptSteps(), world.droppedSteps(), world.movesMade());
-        System.out.printf(Locale.ROOT, "closest saved: pairs %.0f%%, place %.0f%%%n", closest.sharedPairsPercent(), closest.samePlacePercent());
+        System.out.printf(Locale.ROOT, "closest library world: pairs %.0f%%, place %.0f%%%n", closest.sharedPairsPercent(), closest.samePlacePercent());
     }
 
     private static void printReport(VarietyReport report) {
         System.out.printf(Locale.ROOT, "library worlds against each other: pairs up to %.0f%%, place up to %.0f%%%n",
             VarietyReport.highest(report.library(), LayoutDistance::sharedPairsPercent),
             VarietyReport.highest(report.library(), LayoutDistance::samePlacePercent));
-        System.out.printf(Locale.ROOT, "generated to closest saved: median pairs %.0f%%, median place %.0f%%: %s%n",
+        System.out.printf(Locale.ROOT, "generated to closest library world: median pairs %.0f%%, median place %.0f%%: %s%n",
             VarietyReport.median(report.toClosestLibrary(), LayoutDistance::sharedPairsPercent),
             VarietyReport.median(report.toClosestLibrary(), LayoutDistance::samePlacePercent),
             report.medianWithinLibraryRange() ? "within the library worlds' range" : "MORE ALIKE than the library worlds");

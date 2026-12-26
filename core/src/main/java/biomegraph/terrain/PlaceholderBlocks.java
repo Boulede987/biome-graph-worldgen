@@ -5,10 +5,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
 
-/** The placeholder block of each graph biome, by Minecraft block id: a different block per biome, in graph order. */
+/** The placeholder block of each biome, by Minecraft block id: a different block per biome, in the order given. */
 public final class PlaceholderBlocks {
 
     private static final List<String> DYE_COLOURS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
@@ -24,16 +23,21 @@ public final class PlaceholderBlocks {
     private PlaceholderBlocks() {
     }
 
-    public static Map<BiomeId, String> of(BiomeGraph graph) {
-        int biomeCount = graph.biomes().size();
-        if (biomeCount > ALL.size()) {
-            throw new IllegalArgumentException("the graph has " + biomeCount + " biomes, the placeholder palette only " + ALL.size() + " distinct blocks");
+    public static Map<BiomeId, String> of(List<BiomeId> biomes) {
+        if (biomes.size() > ALL.size()) {
+            throw new IllegalArgumentException("the world map uses " + biomes.size() + " biomes, the placeholder palette only " + ALL.size() + " distinct blocks");
         }
         Map<BiomeId, String> blocks = new HashMap<>();
-        for (int index = 0; index < biomeCount; index++) {
-            blocks.put(graph.biomes().get(index).id(), ALL.get(index));
+        for (int index = 0; index < biomes.size(); index++) {
+            assignBlock(blocks, biomes.get(index), ALL.get(index));
         }
         return Map.copyOf(blocks);
+    }
+
+    private static void assignBlock(Map<BiomeId, String> blocks, BiomeId biome, String block) {
+        if (blocks.putIfAbsent(biome, block) != null) {
+            throw new IllegalArgumentException(biome + " is listed twice; each biome gets one placeholder block");
+        }
     }
 
     private static List<String> allBlocks() {

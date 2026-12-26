@@ -69,13 +69,13 @@ public final class Tier2Command {
         int radius = arguments.length > RADIUS_ARGUMENT ? positiveInt(arguments[RADIUS_ARGUMENT], "radius") : fillRadius(graph);
         double wallSeconds = arguments.length > SECONDS_ARGUMENT ? positiveSeconds(arguments[SECONDS_ARGUMENT]) : DEFAULT_WALL_SECONDS;
         HexGraph hexGraph = HexGraph.of(graph);
-        LibraryWorldsReport saved = LibraryWorlds.check(hexGraph, graphFile);
-        printLibrary(saved);
-        boolean noLibraryWorld = saved.worlds().isEmpty();
-        if (saved.validCount() < saved.worlds().size()) {
-            saved = repairOrReplaceInvalid(hexGraph, graphFile, saved, new BuildBudget(threads, wallSeconds));
+        LibraryWorldsReport library = LibraryWorlds.check(hexGraph, graphFile);
+        printLibrary(library);
+        boolean noLibraryWorld = library.worlds().isEmpty();
+        if (library.validCount() < library.worlds().size()) {
+            library = repairOrReplaceInvalid(hexGraph, graphFile, library, new BuildBudget(threads, wallSeconds));
         }
-        if (saved.shippable() || (noLibraryWorld && buildWorld(hexGraph, graphFile, radius, threads, wallSeconds))) {
+        if (library.shippable() || (noLibraryWorld && buildWorld(hexGraph, graphFile, radius, threads, wallSeconds))) {
             System.out.println("SHIPPABLE");
             return WITNESS_EXIT_CODE;
         }
@@ -86,9 +86,9 @@ public final class Tier2Command {
         return NO_WITNESS_EXIT_CODE;
     }
 
-    private static void printLibrary(LibraryWorldsReport saved) {
-        System.out.println("Library worlds in " + saved.folder() + ": " + saved.validCount() + " of " + saved.worlds().size() + " valid");
-        for (LibraryWorld world : saved.worlds()) {
+    private static void printLibrary(LibraryWorldsReport library) {
+        System.out.println("Library worlds in " + library.folder() + ": " + library.validCount() + " of " + library.worlds().size() + " valid");
+        for (LibraryWorld world : library.worlds()) {
             System.out.println(RULE_INDENT + world.file().getFileName() + ": " + state(world));
         }
     }
@@ -113,9 +113,9 @@ public final class Tier2Command {
      * so later checks do not pay for it again and the folder holds worlds for this graph only.
      * Returns the folder rechecked.
      */
-    private static LibraryWorldsReport repairOrReplaceInvalid(HexGraph graph, Path graphFile, LibraryWorldsReport saved, BuildBudget budget) throws IOException {
+    private static LibraryWorldsReport repairOrReplaceInvalid(HexGraph graph, Path graphFile, LibraryWorldsReport library, BuildBudget budget) throws IOException {
         SearchSettings settings = new SearchSettings(budget.threads(), REPAIR_WALL_SECONDS, BuildSettings.EDIT_REPAIR);
-        for (LibraryWorld world : saved.worlds()) {
+        for (LibraryWorld world : library.worlds()) {
             if (!world.valid() && !repaired(graph, graphFile, world, settings)) {
                 Files.delete(world.file());
                 System.out.println("deleted " + world.file().getFileName() + "; building a world of radius " + world.layout().radius() + " in its place");

@@ -42,14 +42,14 @@ public final class EditRepairProbe {
 
     public static void main(String[] arguments) throws Exception {
         BiomeGraph graph = GraphReader.read(GRAPH_FILE);
-        LibraryWorldsReport saved = LibraryWorlds.check(HexGraph.of(graph), GRAPH_FILE);
-        if (!saved.shippable()) {
-            throw new IllegalStateException("no valid library world in " + saved.folder() + " to repair from");
+        LibraryWorldsReport library = LibraryWorlds.check(HexGraph.of(graph), GRAPH_FILE);
+        if (!library.shippable()) {
+            throw new IllegalStateException("no valid library world in " + library.folder() + " to repair from");
         }
         long start = System.nanoTime();
         int repaired = 0;
         for (int trial = 0; trial < TRIALS; trial++) {
-            Trial result = runTrial(graph, saved.layouts(), trial, deleting(arguments));
+            Trial result = runTrial(graph, library.layouts(), trial, deleting(arguments));
             repaired += result.repaired() ? 1 : 0;
             System.out.printf(Locale.ROOT, "trial %d, %d changes, %d rules broken: %s in %.1f s%n", trial, result.changes(), result.brokenRules(),
                 result.outcome(), result.seconds());

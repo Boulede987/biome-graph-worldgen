@@ -30,6 +30,7 @@ class UsableLibraryWorldsTest {
         UsableLibraryWorlds result = UsableLibraryWorlds.of(SEA_ONLY, worlds);
 
         assertEquals(List.of(SEA_WORLD, SEA_WORLD), result.usable());
+        assertEquals(List.of("a.txt", "b.txt"), result.usableNames());
         assertEquals(List.of(), result.rejected());
     }
 
@@ -42,6 +43,7 @@ class UsableLibraryWorldsTest {
         UsableLibraryWorlds result = UsableLibraryWorlds.of(SEA_ONLY, worlds);
 
         assertEquals(List.of(SEA_WORLD), result.usable());
+        assertEquals(List.of("good.txt"), result.usableNames());
         assertEquals(1, result.rejected().size());
         assertTrue(result.rejected().get(0).startsWith("old.txt (1 broken rules, first: DELETED_BIOME " + LAND), result.rejected().get(0));
     }

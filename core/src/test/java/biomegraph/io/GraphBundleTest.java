@@ -38,17 +38,6 @@ class GraphBundleTest {
     }
 
     @Test
-    void theFingerprintCoversTheWorldsInNameOrder() {
-        Map<String, String> arrival = new LinkedHashMap<>();
-        arrival.put("pack:worlds/b.txt", LAND_TEXT);
-        arrival.put("pack:worlds/a.txt", SEA_TEXT);
-
-        GraphBundle bundle = GraphBundle.fromTexts(GRAPH_TEXT, arrival);
-
-        assertEquals(GraphFingerprint.of(GRAPH_TEXT, List.of(SEA_TEXT, LAND_TEXT)), bundle.fingerprint());
-    }
-
-    @Test
     void aBadLibraryWorldIsNamedInTheError() {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
             () -> GraphBundle.fromTexts(GRAPH_TEXT, Map.of("pack:worlds/bad.txt", "radius 0\n")));

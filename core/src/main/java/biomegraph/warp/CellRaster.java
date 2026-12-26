@@ -8,7 +8,7 @@ import java.util.HexFormat;
 /**
  * The hex cell every 4-block quart reads once borders are bent, over the map and a margin around it
  * wide enough that every point bent into the map lies inside. Also whether that read point lies in
- * the map or beyond it (where the rim hex repeats). This is the world's biome map: chunks look their
+ * the map or beyond it (where the rim hex repeats). A {@link WorldMap} keeps it, so chunks look their
  * cells up here instead of bending again.
  */
 public final class CellRaster {
@@ -18,6 +18,8 @@ public final class CellRaster {
     /** Each quart takes the hex at its centre, as Minecraft samples biomes once per quart. */
     private static final int QUART_CENTRE_OFFSET = 2;
     private static final String HASH = "SHA-256";
+    /** Bounds hashed ahead of the samples: min quart x, min quart z, width, depth. */
+    private static final int HEADER_INTS = 4;
 
     private final int minQuartX;
     private final int minQuartZ;
@@ -27,7 +29,10 @@ public final class CellRaster {
     private final boolean[] insideMap;
 
     CellRaster(int minQuartX, int minQuartZ, int widthQuarts, int depthQuarts, int[] cells, boolean[] insideMap) {
-        if (cells.length != widthQuarts * depthQuarts || insideMap.length != cells.length) {
+        if (widthQuarts <= 0 || depthQuarts <= 0) {
+            throw new IllegalArgumentException("a raster needs at least one quart each way, got " + widthQuarts + " x " + depthQuarts);
+        }
+        if (cells.length != (long) widthQuarts * depthQuarts || insideMap.length != cells.length) {
             throw new IllegalArgumentException("a raster of " + widthQuarts + " x " + depthQuarts + " quarts needs as many samples, got " + cells.length
                 + " cells and " + insideMap.length + " inside flags");
         }
@@ -37,6 +42,11 @@ public final class CellRaster {
         this.depthQuarts = depthQuarts;
         this.cells = cells;
         this.insideMap = insideMap;
+    }
+
+    /** A raster read back from a stored world map; the arrays are copied. */
+    public static CellRaster of(int minQuartX, int minQuartZ, int widthQuarts, int depthQuarts, int[] cells, boolean[] insideMap) {
+        return new CellRaster(minQuartX, minQuartZ, widthQuarts, depthQuarts, cells.clone(), insideMap.clone());
     }
 
     public static int quartOf(int block) {
@@ -64,21 +74,21 @@ public final class CellRaster {
     /** SHA-256 of every sample, to compare bent worlds across runs and machines. */
     public String fingerprint() {
         MessageDigest digest = sha256();
-        ByteBuffer header = ByteBuffer.allocate(Integer.BYTES * 4).putInt(minQuartX).putInt(minQuartZ).putInt(widthQuarts).putInt(depthQuarts);
+        ByteBuffer header = ByteBuffer.allocate(Integer.BYTES * HEADER_INTS).putInt(minQuartX).putInt(minQuartZ).putInt(widthQuarts).putInt(depthQuarts);
         digest.update(header.array());
-        ByteBuffer samples = ByteBuffer.allocate(cells.length * (Integer.BYTES + 1));
-        for (int index = 0; index < cells.length; index++) {
-            samples.putInt(cells[index]).put((byte) (insideMap[index] ? 1 : 0));
+        ByteBuffer samples = ByteBuffer.allocate(cells.length * (Integer.BYTES + Byte.BYTES));
+        for (int sample = 0; sample < cells.length; sample++) {
+            putSample(samples, sample);
         }
         digest.update(samples.array());
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    int minQuartX() {
+    public int minQuartX() {
         return minQuartX;
     }
 
-    int minQuartZ() {
+    public int minQuartZ() {
         return minQuartZ;
     }
 
@@ -117,6 +127,10 @@ public final class CellRaster {
             throw new IllegalArgumentException("quart " + column + ", " + row + " lies outside a raster of " + widthQuarts + " x " + depthQuarts + " quarts");
         }
         return row * widthQuarts + column;
+    }
+
+    private void putSample(ByteBuffer samples, int sample) {
+        samples.putInt(cells[sample]).put((byte) (insideMap[sample] ? 1 : 0));
     }
 
     private static MessageDigest sha256() {

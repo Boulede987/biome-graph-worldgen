@@ -31,7 +31,7 @@ class WorldGeneratorTest {
     private static final int ONE_TURN = 1;
     private static final int MIRRORED_TURN = 7;
     private static final WorldLayout WORLD = RandomLayouts.grow(RADIUS, BIOMES, WORLD_SEED);
-    private static final List<WorldLayout> SAVED = List.of(WORLD, TurnedLayouts.turned(WORLD, ONE_TURN), TurnedLayouts.turned(WORLD, MIRRORED_TURN));
+    private static final List<WorldLayout> LIBRARY = List.of(WORLD, TurnedLayouts.turned(WORLD, ONE_TURN), TurnedLayouts.turned(WORLD, MIRRORED_TURN));
     private static final HexGraph GRAPH = HexGraph.of(WitnessGraphs.loose(WORLD, WORLD_SEED));
     private static final long CHAIN_MOVES_PER_HEX = 2_000;
     private static final int SWAPS_PER_STEP = 2;
@@ -45,8 +45,8 @@ class WorldGeneratorTest {
 
     @Test
     void theLibraryWorldsAreValid() {
-        for (WorldLayout saved : SAVED) {
-            assertEquals(List.of(), LayoutValidator.violations(GRAPH, saved));
+        for (WorldLayout libraryWorld : LIBRARY) {
+            assertEquals(List.of(), LayoutValidator.violations(GRAPH, libraryWorld));
         }
     }
 
@@ -55,7 +55,7 @@ class WorldGeneratorTest {
         WorldGenerator generator = new WorldGenerator(SMALL_CHAIN);
 
         for (long seed = 0; seed < PLAYER_SEEDS; seed++) {
-            GeneratedWorld world = generator.generate(GRAPH, SAVED, seed);
+            GeneratedWorld world = generator.generate(GRAPH, LIBRARY, seed);
 
             assertEquals(List.of(), LayoutValidator.violations(GRAPH, world.layout()), "seed " + seed);
         }
@@ -65,7 +65,7 @@ class WorldGeneratorTest {
     void theSameSeedGivesTheSameWorld() {
         WorldGenerator generator = new WorldGenerator(SMALL_CHAIN);
 
-        assertEquals(generator.generate(GRAPH, SAVED, ANY_SEED), generator.generate(GRAPH, SAVED, ANY_SEED));
+        assertEquals(generator.generate(GRAPH, LIBRARY, ANY_SEED), generator.generate(GRAPH, LIBRARY, ANY_SEED));
     }
 
     @Test
@@ -74,12 +74,12 @@ class WorldGeneratorTest {
         Set<Integer> starts = new HashSet<>();
 
         for (long seed = 0; seed < START_SEEDS; seed++) {
-            GeneratedWorld world = generator.generate(GRAPH, SAVED, seed);
-            assertEquals(SAVED.get(world.startIndex()), world.layout(), "seed " + seed);
+            GeneratedWorld world = generator.generate(GRAPH, LIBRARY, seed);
+            assertEquals(LIBRARY.get(world.startIndex()), world.layout(), "seed " + seed);
             starts.add(world.startIndex());
         }
 
-        assertEquals(IntStream.range(0, SAVED.size()).boxed().collect(Collectors.toSet()), starts);
+        assertEquals(IntStream.range(0, LIBRARY.size()).boxed().collect(Collectors.toSet()), starts);
     }
 
     @Test
@@ -88,7 +88,7 @@ class WorldGeneratorTest {
         Set<WorldLayout> worlds = new HashSet<>();
 
         for (long seed = 0; seed < PLAYER_SEEDS; seed++) {
-            worlds.add(generator.generate(GRAPH, SAVED, seed).layout());
+            worlds.add(generator.generate(GRAPH, LIBRARY, seed).layout());
         }
 
         assertTrue(worlds.size() > PLAYER_SEEDS / 2, worlds.size() + " distinct worlds from " + PLAYER_SEEDS + " seeds");

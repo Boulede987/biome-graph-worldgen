@@ -50,7 +50,7 @@ public final class WorldBender {
         RegionPieces cleaned = SpeckAbsorber.absorb(raster, regions, speckQuarts(mapping));
         List<BendViolation> violations = new ArrayList<>(gapViolations(hexes, layout));
         violations.addAll(BendCheck.violations(graph, layout, regions, mapping, cleaned));
-        return new BentWorld(new BentMap(cleaned.raster(), warp, mapping), scale, violations, List.of());
+        return new BentWorld(cleaned.raster(), scale, violations, List.of());
     }
 
     private static List<BendViolation> gapViolations(JitteredHexes hexes, WorldLayout layout) {

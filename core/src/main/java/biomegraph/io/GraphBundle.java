@@ -1,6 +1,5 @@
 package biomegraph.io;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -14,7 +13,7 @@ import biomegraph.layout.WorldLayout;
  * name order: the generator picks its start world by index, so the same seed needs the same order on
  * every machine.
  */
-public record GraphBundle(BiomeGraph graph, SortedMap<String, WorldLayout> libraryWorlds, String fingerprint) {
+public record GraphBundle(BiomeGraph graph, SortedMap<String, WorldLayout> libraryWorlds) {
 
     public GraphBundle {
         libraryWorlds = new TreeMap<>(libraryWorlds);
@@ -25,7 +24,7 @@ public record GraphBundle(BiomeGraph graph, SortedMap<String, WorldLayout> libra
         SortedMap<String, String> ordered = new TreeMap<>(worldTextsByName);
         SortedMap<String, WorldLayout> worlds = new TreeMap<>();
         ordered.forEach((name, text) -> worlds.put(name, LayoutFile.read(text, name)));
-        return new GraphBundle(GraphReader.read(graphText), worlds, GraphFingerprint.of(graphText, new ArrayList<>(ordered.values())));
+        return new GraphBundle(GraphReader.read(graphText), worlds);
     }
 
     public List<WorldLayout> libraryWorldList() {

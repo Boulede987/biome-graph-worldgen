@@ -5,53 +5,65 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
-import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
-import biomegraph.graph.TinyGraphs;
 
 class PlaceholderBlocksTest {
 
-    private static final int ONE_HEX_BLOCKS = 100;
+    /** Hash of every placeholder block id in order. */
+    private static final String PINNED_BLOCK_ORDER = "909265472";
 
     @Test
     void everyBiomeGetsItsOwnBlock() {
-        BiomeGraph graph = graphOf(PlaceholderBlocks.ALL.size());
+        List<BiomeId> biomes = biomesOf(PlaceholderBlocks.ALL.size());
 
-        Map<BiomeId, String> blocks = PlaceholderBlocks.of(graph);
+        Map<BiomeId, String> blocks = PlaceholderBlocks.of(biomes);
 
-        assertEquals(graph.biomes().size(), blocks.size());
+        assertEquals(biomes.size(), blocks.size());
         assertEquals(blocks.size(), new HashSet<>(blocks.values()).size());
     }
 
     @Test
-    void blocksFollowGraphOrder() {
-        BiomeGraph graph = graphOf(2);
+    void blocksFollowTheOrderGiven() {
+        List<BiomeId> biomes = biomesOf(2);
 
-        Map<BiomeId, String> blocks = PlaceholderBlocks.of(graph);
+        Map<BiomeId, String> blocks = PlaceholderBlocks.of(biomes);
 
-        assertEquals(PlaceholderBlocks.ALL.get(0), blocks.get(graph.biomes().get(0).id()));
-        assertEquals(PlaceholderBlocks.ALL.get(1), blocks.get(graph.biomes().get(1).id()));
+        assertEquals(PlaceholderBlocks.ALL.get(0), blocks.get(biomes.get(0)));
+        assertEquals(PlaceholderBlocks.ALL.get(1), blocks.get(biomes.get(1)));
     }
 
     @Test
     void moreBiomesThanBlocksIsRejected() {
-        BiomeGraph graph = graphOf(PlaceholderBlocks.ALL.size() + 1);
+        List<BiomeId> biomes = biomesOf(PlaceholderBlocks.ALL.size() + 1);
 
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> PlaceholderBlocks.of(graph));
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> PlaceholderBlocks.of(biomes));
 
         assertTrue(error.getMessage().contains(PlaceholderBlocks.ALL.size() + " distinct blocks"), error.getMessage());
     }
 
-    /** Biomes test:biome0 .. test:biome(n-1), the first touching the border. */
-    private static BiomeGraph graphOf(int biomeCount) {
-        TinyGraphs graph = new TinyGraphs();
-        for (int index = 0; index < biomeCount; index++) {
-            graph.biome(new BiomeId("test", "biome" + index), ONE_HEX_BLOCKS, ONE_HEX_BLOCKS);
-        }
-        return graph.border(new BiomeId("test", "biome0")).graph();
+    @Test
+    void aBiomeListedTwiceIsRejected() {
+        BiomeId twice = new BiomeId("test", "twice");
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> PlaceholderBlocks.of(List.of(twice, twice)));
+
+        assertTrue(error.getMessage().startsWith(twice + " is listed twice"), error.getMessage());
+    }
+
+    /** Chunks already made keep their blocks; a new order would recolour only new chunks. Change it only with a new world map format version. */
+    @Test
+    void theBlockOrderIsPinned() {
+        assertEquals(PINNED_BLOCK_ORDER, String.valueOf(String.join(",", PlaceholderBlocks.ALL).hashCode()),
+            "the placeholder block order changed: bump WorldMapFile.FORMAT_VERSION and update this pin");
+    }
+
+    private static List<BiomeId> biomesOf(int biomeCount) {
+        return IntStream.range(0, biomeCount).mapToObj(index -> new BiomeId("test", "biome" + index)).toList();
     }
 }

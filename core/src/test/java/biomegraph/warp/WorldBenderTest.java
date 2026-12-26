@@ -75,13 +75,13 @@ class WorldBenderTest {
     /** The pin is checked by every test run, each its own Java process: a per-run difference would break it. */
     @Test
     void theWorldSettingShapesThisWorldAsPinned() {
-        assertEquals(PINNED_FINGERPRINT, WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, THREADS).map().raster().fingerprint());
+        assertEquals(PINNED_FINGERPRINT, WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, THREADS).raster().fingerprint());
     }
 
     @Test
     void theSameSeedGivesTheSameShapedWorldOnAnyThreadCount() {
-        String first = WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, 1).map().raster().fingerprint();
+        String first = WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, 1).raster().fingerprint();
 
-        assertEquals(first, WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, THREADS).map().raster().fingerprint());
+        assertEquals(first, WorldBender.attempt(GRAPH, WORLD, PLAYER_SEED, 1.0, WarpSettings.WORLD, THREADS).raster().fingerprint());
     }
 }

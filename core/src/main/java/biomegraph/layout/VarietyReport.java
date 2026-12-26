@@ -9,7 +9,7 @@ import java.util.stream.DoubleStream;
 /**
  * How varied generated worlds are. The library worlds measured against each other give the graph's
  * own range. Generated worlds count as varied when, on both shares (shared pairs and same place),
- * their median distance to the closest library world is no more alike than the most alike pair of saved
+ * their median distance to the closest library world is no more alike than the most alike pair of library
  * worlds. The distances between generated worlds are reported only.
  */
 public record VarietyReport(List<LayoutDistance> library, List<LayoutDistance> toClosestLibrary, List<LayoutDistance> betweenGenerated) {
@@ -25,12 +25,12 @@ public record VarietyReport(List<LayoutDistance> library, List<LayoutDistance> t
         }
     }
 
-    public static VarietyReport of(List<WorldLayout> saved, List<WorldLayout> generated) {
-        if (saved.size() < SMALLEST_LIBRARY) {
-            throw new IllegalArgumentException("the library's own range needs at least " + SMALLEST_LIBRARY + " library worlds, got " + saved.size());
+    public static VarietyReport of(List<WorldLayout> library, List<WorldLayout> generated) {
+        if (library.size() < SMALLEST_LIBRARY) {
+            throw new IllegalArgumentException("the library's own range needs at least " + SMALLEST_LIBRARY + " library worlds, got " + library.size());
         }
-        List<LayoutDistance> toClosest = generated.stream().map(world -> LayoutDistance.closest(world, saved)).toList();
-        return new VarietyReport(pairwise(saved), toClosest, pairwise(generated));
+        List<LayoutDistance> toClosest = generated.stream().map(world -> LayoutDistance.closest(world, library)).toList();
+        return new VarietyReport(pairwise(library), toClosest, pairwise(generated));
     }
 
     public boolean medianWithinLibraryRange() {

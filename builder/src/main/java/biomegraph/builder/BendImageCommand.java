@@ -85,9 +85,9 @@ public final class BendImageCommand {
         BentWorld bent = WorldBender.attempt(graph, layout, seed, scale, WarpSettings.WORLD, SeedGeneration.THREADS);
         double seconds = BuildReport.secondsSince(startNanos);
         Path image = output.resolve(String.format(Locale.ROOT, "seed-%d-scale-%s.png", seed, scale));
-        BentMapImage.write(graph, layout, bent.map().raster(), image);
+        BentMapImage.write(graph, layout, bent.raster(), image);
         String verdict = bent.passes() ? "legal" : bent.violations().size() + " broken rules, first: " + bent.violations().get(0);
-        System.out.printf(Locale.ROOT, "  scale %s: %s; %.1f s; raster %s%n", scale, verdict, seconds, bent.map().raster().fingerprint());
+        System.out.printf(Locale.ROOT, "  scale %s: %s; %.1f s; raster %s%n", scale, verdict, seconds, bent.raster().fingerprint());
         return bent.passes();
     }
 }

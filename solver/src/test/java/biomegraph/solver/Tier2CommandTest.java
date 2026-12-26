@@ -74,7 +74,7 @@ class Tier2CommandTest {
         assertEquals(SUCCESS_EXIT_CODE, exitCode);
         assertFalse(Files.exists(allGone), "the world of deleted biomes is still there");
         assertEquals(List.of(true), after.worlds().stream().map(LibraryWorld::valid).toList());
-        assertTrue(after.worlds().stream().allMatch(saved -> saved.layout().radius() == RADIUS));
+        assertTrue(after.worlds().stream().allMatch(kept -> kept.layout().radius() == RADIUS));
     }
 
     private static int run(Path graphFile) throws IOException {
