@@ -1,6 +1,34 @@
+## 2026-12-26 18:00 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Increment 13 done on branch increment-13-terrain-study (a50795d, 871a7c6, 5e755bd, 400b8d1); not merged, not pushed. Gate: the user validates the report, which closes the increment.
+
+**What changed:**
+- Biomes carry reliefs (3D terrain forms, vanilla density functions) listed in graph.json; each region draws one from the seed, stored in the world map (format version 2).
+- Terrain comes from vanilla's noise generator with the reliefs blended over each one's blend width; biomes get their real surface blocks and features. Placeholder terrain removed.
+- Shipped reliefs: plains (vanilla density in the plains' climate ranges, no caves), flat land at y 63, flat ocean floor at y 50; tools/generate_relief_data.py regenerates them.
+- All six increment 13 NEEDS rows met; 562 tests pass; the user checked DEV_TEST (plains rolls, real surfaces and features, smooth borders).
+
+**Decisions made:**
+- A relief is a density function type in vanilla's registry, so a modpack maker adds one with one JSON file (deviation from the Spec's separate registry).
+- ReliefChunkGenerator subclasses vanilla's noise generator only to skip the pre-server biome check.
+
+**State of known issues:**
+- Gradle does not see graphs/biome-graph.json as a test input; a graph-only change can leave core tests up to date. Use --rerun-tasks until fixed.
+- Only plains has a non-flat relief; every other land biome is flat at y 63, oceans at y 50.
+- The graph editor does not edit reliefs yet.
+- Spawn area takes 8.6 s on the dev server.
+
+**Next steps:**
+1. The user validates the report.
+2. Next increment (user): more reliefs.
+
 ## 2026-12-26 17:50 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Commit
 
-**Status:** awaiting-validation
+**Status:** validated
 
 **Pending documents:** none
 
