@@ -1,3 +1,111 @@
+## 2026-12-26 17:50 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Commit
+
+**Status:** awaiting-validation
+
+**Pending documents:** none
+
+**Phase & Gate:** Increment 13 committed on branch increment-13-terrain-study (a50795d, 871a7c6, 5e755bd, plus this workflow commit); not merged, not pushed. Gate: the user validates the commits.
+
+**What changed:**
+- a50795d feat(worldgen): reliefs in the graph, the per-region pick, world map format version 2, the relief blend, the relief noise generator and its datapack files; placeholder terrain removed.
+- 871a7c6 feat(tooling): tools/generate_relief_data.py.
+- 5e755bd docs(worldgen): doc/design.md relief vocabulary and "Biome reliefs"; class diagrams regenerated, those of the placeholder classes and the empty terrain package removed.
+- The terrain_relief Spec preview files are removed from doc/Modelisation/Packages.
+
+**Decisions made:**
+- Four commits by concern: code with its data and tests, the generator script, the docs, the workflow state.
+
+**State of known issues:**
+- Unchanged from the Review: Gradle does not see graphs/biome-graph.json as a test input.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report.
+
+## 2026-12-26 17:30 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Review of the uncommitted increment 13 diff on branch increment-13-terrain-study. Findings fixed; 562 tests pass. Gate: the user validates the review.
+
+**What changed:**
+- Fixed: BiomeGraph threw IllegalArgumentException for reliefs given to an unknown biome or listing a relief twice, which GraphReader reported as "is not valid JSON". Both are now GraphRuleException on field reliefs; GraphReaderTest checks the exact message; BiomeGraphTest covers the unknown biome and equality.
+- Fixed: graphs/biome-graph.json had "reliefs" right after "id", not where GraphWriter puts it (last), so the editor's next save would have reordered every biome. StaticCheckerTest now pins the file as the legacy import with plains as spawn and the first reliefs; the file was reordered to match.
+- Added tools/generate_relief_data.py (user); it regenerates the committed relief and noise-settings files byte for byte.
+
+**Decisions made:**
+- Kept: the "has no relief" check runs twice, in WorldStart before the 40 s of generation (with the registered-relief check) and in ReliefPick (core, for any caller).
+
+**State of known issues:**
+- The Build's 560-test run did not rerun the core tests after graphs/biome-graph.json changed: Gradle does not see that file as a test input, so the test task was up to date. The StaticCheckerTest failure showed up only once core sources changed. Not fixed here (build setup outside the increment); a forced rerun (--rerun-tasks) avoids it.
+
+**Next steps:**
+1. The user validates the review.
+2. Commit: regenerate the class diagrams, delete the terrain_relief preview files, commit.
+
+## 2026-12-26 16:50 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (increment 13 rows), doc/design.md ("Vocabulary", "Biome reliefs")
+
+**Phase & Gate:** Build on branch increment-13-terrain-study, uncommitted. 560 tests pass. Mod deployed to DEV_TEST. Gate: the user checks a new DEV_TEST world (plains rolls, other land flat at y 63, oceans flat at y 50, slopes at plains borders, real surface blocks and features) and validates the build.
+
+**What changed:**
+- core: ReliefId; BiomeGraph reliefs per biome (graph.json "reliefs", read and written); ReliefPick (one relief per region from the seed); WorldMap holds each hex's relief; WorldMapFile format version 2 stores relief names and each hex's relief index; ReliefWeights (smoothstep falloff over each relief's blend width, normalised). PlaceholderBlocks removed.
+- mod: ReliefFunction (density function type biomegraphworldgen:relief: density, blend_blocks); ReliefBlend (type biomegraphworldgen:relief_blend, weighs every registered relief per column, per-thread column cache); RegisteredReliefs; ReliefChunkGenerator (vanilla noise generator, pre-server biome check skipped); WorldStart checks every graph relief exists and picks reliefs at creation; ActiveWorld holds the relief weights. PlaceholderChunkGenerator and PlaceholderPalette removed.
+- datapack: overworld noise settings overridden (final_density and initial_density_without_jaggedness = relief_blend, aquifers off, vanilla surface rule); reliefs relief/plains (+ relief/plains/* copies of vanilla's chain), relief/flat, relief/flat_ocean; dimension uses biomegraphworldgen:relief_noise.
+- graphs/biome-graph.json: plains takes relief/plains, the 9 ocean biomes relief/flat_ocean, the rest relief/flat.
+
+**Decisions made:**
+- Deviation from the Spec diagram: a relief is a density function of a new type in vanilla's density_function registry, not a separate datapack registry. Same use for a modpack maker (one JSON file), and vanilla resolves its references.
+- Deviation from the Spec diagram: a small NoiseBasedChunkGenerator subclass, since vanilla's validate reads the biome list on the world screens before any server exists.
+- The blend is wired with every registered relief, since vanilla wires the noise settings before the world map exists; the world map is checked against the registered reliefs.
+- User: the generator script is kept in the repo (tools/generate_relief_data.py); it reads vanilla's JSON from the client jar and regenerates the committed files byte for byte.
+- Plains climate ranges: continentalness -0.11 to 0.3, erosion -0.2225 to 0.45, ridges 0.3 to 0.4 (ridges range chosen; tune if DEV_TEST shows it off).
+
+**State of known issues:**
+- DEV_TEST checked by the user (2026-12-26): plains rolls very well; biomes show their own surface blocks and features (TerraBlender's surface rules reach the overridden noise settings); blends at plains borders look fine.
+- Same terrain in two runs: checked only through the stored world map and spawn position, not block by block (chunk files carry timestamps).
+- Spawn area takes 8.6 s on the dev server.
+
+**Next steps:**
+1. The user checks a new DEV_TEST world and validates the build.
+2. Review.
+
+## 2026-12-26 16:00 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (six increment 13 rows), doc/Modelisation/Packages/terrain_relief.preview.puml, doc/Modelisation/Packages/terrain_relief_preview.svg, doc/Modelisation/Packages/terrain_relief_preview.png
+
+**Phase & Gate:** Spec drafted on branch increment-13-terrain-study (from main b6a835a). Gate: the user validates the needs rows, the diagram and the file list.
+
+**What changed:**
+- Roadmap item 2 (terrain study) turned into a first build by the user: feasibility is found by building.
+- NEEDS: six rows (vocabulary; reliefs per biome in graph.json; one relief per region stored in the world map; plains, flat and flat ocean reliefs; relief blending; vanilla noise generator with real surface blocks and features).
+- Diagram: new graph ReliefId and BiomeGraph reliefs, layout ReliefPick, WorldMap reliefs and WorldMapFile version 2, mod Relief (datapack registry), ReliefBlend (density function type), ReliefWeights; datapack dimension, noise settings and relief files; PlaceholderChunkGenerator, PlaceholderPalette and PlaceholderBlocks removed.
+
+**Decisions made:**
+- User: a biome takes one or more reliefs, set in the graph; the graph editor UI is a later increment, graph.json is edited directly here.
+- User: reliefs are vanilla density functions; the mod only redistributes them per biome. A modpack maker adds a relief through a datapack.
+- User: first reliefs: vanilla plains (overworld density held in the plains' climate ranges) and perfectly flat, plus a flat ocean relief; blending is tested between them.
+- User: vocabulary relief, region shape, relief blending.
+- User: blend width 24 blocks each side by default, per relief; width 0 is the opt-out.
+- User: several reliefs: one picked at random per region (not per hex), stored in the world map.
+- User: real surface blocks and features; TerraBlender dependency acceptable; slower generation than vanilla acceptable; caves out of scope.
+- The generator becomes vanilla's NoiseBasedChunkGenerator with noise settings whose final density is the relief blend (user agreed).
+
+**State of known issues:**
+- Unverified until Build: whether a relief's density function can be wired by vanilla when the set of reliefs comes from a datapack registry (the blend maps every registered relief); whether TerraBlender's surface rules reach these noise settings; whether "plains held in its ranges" rolls like vanilla plains.
+- The world map is made lazily during level creation; the noise settings' random state is wired in the same constructor, so the blend must not need the world map to be wired.
+
+**Next steps:**
+1. The user validates the needs rows and the diagram.
+2. Build.
+
 ## 2026-12-26 15:15 — Increment 12 (player worlds keep their world map) — Phase: Report
 
 **Status:** validated
