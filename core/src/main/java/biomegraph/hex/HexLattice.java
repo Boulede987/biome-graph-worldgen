@@ -91,8 +91,17 @@ public final class HexLattice {
         return steps(coordinates[first][0] - coordinates[second][0], coordinates[first][1] - coordinates[second][1]);
     }
 
-    private static int steps(int columnOffset, int rowOffset) {
+    /** Fewest neighbour steps from the centre to an axial offset. */
+    public static int steps(int columnOffset, int rowOffset) {
         return (int) steps((double) columnOffset, rowOffset);
+    }
+
+    /**
+     * The axial step to the neighbour whose centre lies {@code sixthTurns} times 60 degrees from +x,
+     * turning from +x toward +z (pointy-top hexes, row along +z).
+     */
+    public static int[] stepAt(int sixthTurns) {
+        return DIRECTIONS[Math.floorMod(-sixthTurns, SIDES)].clone();
     }
 
     /** Fewest neighbour steps from the centre to an axial offset, fractional offsets included. */

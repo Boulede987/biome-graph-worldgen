@@ -1,6 +1,8 @@
 package biomegraph.hex;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
@@ -75,6 +77,67 @@ class HexBlockMappingTest {
                 assertRimBeyondTheMap(blockX, blockZ);
             }
         }
+    }
+
+    @Test
+    void aPointBetweenBlocksTakesTheHexAroundIt() {
+        assertEquals(LATTICE.cellAt(1, 0), MAPPING.cellAt(HEX_WIDTH_BLOCKS * 0.9, 0.4));
+        assertEquals(CENTRE, MAPPING.cellAt(HEX_WIDTH_BLOCKS * 0.4, -0.4));
+    }
+
+    /** Farthest in x at a side of the east hex, in z at the tip of a bottom hex. */
+    @Test
+    void insideTheMapEndsAtTheOutermostHexes() {
+        assertTrue(MAPPING.isInsideMap(MAPPING.extentXBlocks() - 1, 0));
+        assertFalse(MAPPING.isInsideMap(MAPPING.extentXBlocks() + 1, 0));
+        int bottomTipX = MAPPING.centreOf(LATTICE.cellAt(0, RADIUS)).blockX();
+        assertTrue(MAPPING.isInsideMap(bottomTipX, MAPPING.extentZBlocks() - 1));
+        assertFalse(MAPPING.isInsideMap(bottomTipX, MAPPING.extentZBlocks() + 1));
+    }
+
+    @Test
+    void oneHexHasTheAreaAndSideOfARegularHexagon() {
+        double side = HEX_WIDTH_BLOCKS / Math.sqrt(3);
+
+        assertEquals(side, MAPPING.hexSideBlocks(), EDGE_TOLERANCE_BLOCKS);
+        assertEquals(3 * Math.sqrt(3) / 2 * side * side, MAPPING.hexAreaBlocks(), EDGE_TOLERANCE_BLOCKS);
+    }
+
+    /** Inside the map too, the rim hex is the one in the point's direction, as beyond it. */
+    @Test
+    void theRimHexOfAPointLiesInItsDirection() {
+        assertEquals(LATTICE.cellAt(RADIUS, 0), MAPPING.rimCellAt(HEX_WIDTH_BLOCKS * 0.5, 0));
+        assertEquals(MAPPING.cellAt(FAR, 0), MAPPING.rimCellAt(HEX_WIDTH_BLOCKS * 0.5, 0));
+    }
+
+    @Test
+    void theRimHexLiesInTheDirectionOfPointsWestAndNorth() {
+        assertEquals(LATTICE.cellAt(-RADIUS, 0), MAPPING.rimCellAt(-HEX_WIDTH_BLOCKS * 0.5, 0));
+        assertEquals(LATTICE.cellAt(0, -RADIUS), MAPPING.rimCellAt(-HEX_WIDTH_BLOCKS * 0.25, -HEX_WIDTH_BLOCKS * ROW_SPACING_PER_WIDTH * 0.5));
+    }
+
+    /** Beyond the map, the rim hex of a point is the cell the block there reads. */
+    @Test
+    void beyondTheMapTheRimHexIsTheBlocksCell() {
+        for (int blockX = -FAR; blockX <= FAR; blockX += FAR / SAMPLE_STEP) {
+            assertEquals(MAPPING.cellAt(blockX, -FAR), MAPPING.rimCellAt(blockX, -FAR), "block " + blockX);
+        }
+    }
+
+    @Test
+    void theMapCentreHasNoRimHex() {
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> MAPPING.rimCellAt(0, 0));
+
+        assertTrue(error.getMessage().contains("0.0, 0.0"), error.getMessage());
+    }
+
+    @Test
+    void exactCentresMatchTheRoundedOnes() {
+        BlockColumn rounded = MAPPING.centreOf(LATTICE.cellAt(1, 1));
+
+        assertEquals(rounded.blockX(), MAPPING.centreXBlocks(1, 1), 1);
+        assertEquals(rounded.blockZ(), MAPPING.centreZBlocks(1), 1);
+        assertEquals(HEX_WIDTH_BLOCKS * 1.5, MAPPING.centreXBlocks(1, 1), EDGE_TOLERANCE_BLOCKS);
     }
 
     @Test

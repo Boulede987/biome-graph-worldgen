@@ -1,6 +1,7 @@
 package biomegraph.hex;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -86,5 +87,23 @@ class HexLatticeTest {
             () -> assertEquals(1, lattice.distanceFromOutside(lattice.cellAt(2, -2))),
             () -> assertThrows(IllegalArgumentException.class, () -> lattice.cellAt(3, 0))
         );
+    }
+
+    /** Pointy-top, row along +z: +x first, then turning toward +z by 60 degrees a step. */
+    @Test
+    void stepsRunAroundFromEastTowardSouth() {
+        assertAll(
+            () -> assertArrayEquals(new int[] {1, 0}, HexLattice.stepAt(0)),
+            () -> assertArrayEquals(new int[] {0, 1}, HexLattice.stepAt(1)),
+            () -> assertArrayEquals(new int[] {-1, 1}, HexLattice.stepAt(2)),
+            () -> assertArrayEquals(new int[] {1, -1}, HexLattice.stepAt(-1)),
+            () -> assertArrayEquals(HexLattice.stepAt(0), HexLattice.stepAt(6))
+        );
+    }
+
+    @Test
+    void stepsCountNeighbourMovesFromTheCentre() {
+        assertEquals(3, HexLattice.steps(2, -3));
+        assertEquals(4, HexLattice.steps(-4, 1));
     }
 }

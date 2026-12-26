@@ -12,6 +12,9 @@ public final class HexBlockMapping {
     /** Below 2 blocks a hex centre can round onto its neighbour. */
     private static final int MINIMUM_HEX_WIDTH_BLOCKS = 2;
     private static final double ROW_SPACING_PER_WIDTH = Math.sqrt(3) / 2;
+    /** Centre to corner, and so side length, of a pointy-top hex of width 1. */
+    private static final double CORNER_DISTANCE_PER_WIDTH = 1 / Math.sqrt(3);
+    private static final double HALF = 0.5;
 
     private final HexLattice lattice;
     private final int hexWidthBlocks;
@@ -29,8 +32,13 @@ public final class HexBlockMapping {
     }
 
     public int cellAt(int blockX, int blockZ) {
-        double row = blockZ / (hexWidthBlocks * ROW_SPACING_PER_WIDTH);
-        double column = (double) blockX / hexWidthBlocks - row / 2;
+        return cellAt((double) blockX, blockZ);
+    }
+
+    /** As {@link #cellAt(int, int)} for a point between blocks, such as one moved by a border bend. */
+    public int cellAt(double blockX, double blockZ) {
+        double row = rowOf(blockZ);
+        double column = columnOf(blockX, row);
         AxialHex nearest = AxialHex.rounded(column, row);
         if (nearest.steps() <= lattice.radius()) {
             return lattice.cellAt(nearest.column(), nearest.row());
@@ -38,15 +46,80 @@ public final class HexBlockMapping {
         return rimCellToward(column, row, blockX, blockZ);
     }
 
+    /**
+     * The rim hex on the line from the map centre through the point, wherever the point lies but at the
+     * centre itself: the border hex a point of the endless border reads, also where a jittered border
+     * reaches inside the unjittered map edge.
+     */
+    public int rimCellAt(double blockX, double blockZ) {
+        double row = rowOf(blockZ);
+        double column = columnOf(blockX, row);
+        if (HexLattice.steps(column, row) == 0) {
+            throw new IllegalArgumentException("block " + blockX + ", " + blockZ + " is the map centre, which lies on no line to one rim hex");
+        }
+        return rimCellToward(column, row, blockX, blockZ);
+    }
+
+    /** Whether the point lies in a hex of the map, not in the endless border beyond it. */
+    public boolean isInsideMap(double blockX, double blockZ) {
+        double row = rowOf(blockZ);
+        return AxialHex.rounded(columnOf(blockX, row), row).steps() <= lattice.radius();
+    }
+
+    /** Farthest x of the map from block 0: the side of the outermost hexes. */
+    public double extentXBlocks() {
+        return hexWidthBlocks * (lattice.radius() + HALF);
+    }
+
+    /** Farthest z of the map from block 0: the outer corner of the top and bottom rows. */
+    public double extentZBlocks() {
+        return hexWidthBlocks * (ROW_SPACING_PER_WIDTH * lattice.radius() + CORNER_DISTANCE_PER_WIDTH);
+    }
+
+    public int radius() {
+        return lattice.radius();
+    }
+
+    public int hexWidthBlocks() {
+        return hexWidthBlocks;
+    }
+
+    /** Area of one hex in square blocks. */
+    public double hexAreaBlocks() {
+        return ROW_SPACING_PER_WIDTH * hexWidthBlocks * hexWidthBlocks;
+    }
+
+    /** Length of one hex side in blocks. */
+    public double hexSideBlocks() {
+        return hexWidthBlocks * CORNER_DISTANCE_PER_WIDTH;
+    }
+
+    private double rowOf(double blockZ) {
+        return blockZ / (hexWidthBlocks * ROW_SPACING_PER_WIDTH);
+    }
+
+    private double columnOf(double blockX, double row) {
+        return blockX / hexWidthBlocks - row / 2;
+    }
+
     /** The block column nearest the centre of a cell. */
     public BlockColumn centreOf(int cell) {
-        double blockX = hexWidthBlocks * (lattice.column(cell) + lattice.row(cell) / 2.0);
-        double blockZ = hexWidthBlocks * ROW_SPACING_PER_WIDTH * lattice.row(cell);
-        return new BlockColumn((int) Math.round(blockX), (int) Math.round(blockZ));
+        int row = lattice.row(cell);
+        return new BlockColumn((int) Math.round(centreXBlocks(lattice.column(cell), row)), (int) Math.round(centreZBlocks(row)));
+    }
+
+    /** Exact x of the centre of the hex at axial (column, row), also beyond the map. */
+    public double centreXBlocks(int column, int row) {
+        return hexWidthBlocks * (column + row * HALF);
+    }
+
+    /** Exact z of the centre of every hex in axial row {@code row}. */
+    public double centreZBlocks(int row) {
+        return hexWidthBlocks * ROW_SPACING_PER_WIDTH * row;
     }
 
     /** Beyond the map: the rim hex where the line from the block to the centre crosses the rim. */
-    private int rimCellToward(double column, double row, int blockX, int blockZ) {
+    private int rimCellToward(double column, double row, double blockX, double blockZ) {
         double scale = lattice.radius() / HexLattice.steps(column, row);
         AxialHex rim = AxialHex.rounded(column * scale, row * scale);
         if (rim.steps() > lattice.radius()) {
