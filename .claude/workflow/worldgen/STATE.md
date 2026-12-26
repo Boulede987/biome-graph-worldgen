@@ -1,6 +1,32 @@
+## 2026-12-26 15:15 — Increment 12 (player worlds keep their world map) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Increment 12 done on branch increment-12-loading-progress (6970388, d3f92af, 3402a72, af6f4a7); not merged, not pushed. Gate: the user validates the report, which closes the increment.
+
+**What changed:**
+- A player world keeps its world map (layout, shaped raster, spawn hex) in biomegraph/minecraft/overworld.worldmap: made once at creation, read on every later load. Reopening seed 1 takes 0.5 s instead of about 44 s; the file is 405 KB.
+- The map no longer depends on the graph or the mod's code: biomes by name, the nearest edge quart beyond the raster, the fingerprint removed; only an unregistered biome or a damaged or unknown-version file stops a load.
+- The map is made while the server creates its levels: vanilla's loading screen shows and the window stays responsive; a failure crashes the game with the full message (checked in DEV_TEST by the user).
+- Vocabulary: player world, library world, world map; saved worlds renamed to library worlds in code.
+- 550 tests in 71 classes pass.
+
+**Decisions made:**
+- Roadmap item 1 (progress on screen) closed by this increment: no screen of the mod's own and no failure screen.
+
+**State of known issues:**
+- Graph independence is shown by structure rather than a test per kind of graph edit.
+- Leftover untracked dev-server folders probe-world-5, probe-world-5-missing, probe-world-6.
+
+**Next steps:**
+1. The user validates the report; then a merge into main only if the user asks.
+2. Next roadmap item: 2, the terrain approach study.
+
 ## 2026-12-26 15:00 — Increment 12 (player worlds keep their world map) — Phase: Commit
 
-**Status:** awaiting-validation
+**Status:** validated
 
 **Pending documents:** none
 
