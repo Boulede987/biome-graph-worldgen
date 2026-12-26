@@ -37,6 +37,9 @@ class WorldStart {
   ~ {static} prepare(MinecraftServer) : ActiveWorld
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
   - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireRegistered(SortedMap<ReliefId, ReliefFunction>, ReliefId, String)
   - {static} logRejected(String)
   - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
@@ -52,14 +55,18 @@ class WorldStart {
 
 biomegraph.mod.WorldStart ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.WorldStart ..> biomegraph.warp.BentWorld
+biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeGraph
 biomegraph.mod.WorldStart ..> biomegraph.graph.BiomeId
 biomegraph.mod.WorldStart ..> biomegraph.builder.GeneratedWorld
 biomegraph.mod.WorldStart ..> biomegraph.io.GraphBundle
 biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
 biomegraph.mod.WorldStart ..> biomegraph.tier1.HexGraph
 biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
-biomegraph.mod.WorldStart ..> biomegraph.terrain.PlaceholderBlocks
-biomegraph.mod.WorldStart ..> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.WorldStart ..> biomegraph.mod.RegisteredReliefs
+biomegraph.mod.WorldStart ..> biomegraph.mod.ReliefFunction
+biomegraph.mod.WorldStart ..> biomegraph.graph.ReliefId
+biomegraph.mod.WorldStart ..> biomegraph.layout.ReliefPick
+biomegraph.mod.WorldStart ..> biomegraph.warp.ReliefWeights
 biomegraph.mod.WorldStart ..> biomegraph.layout.SpawnHex
 biomegraph.mod.WorldStart ..> biomegraph.layout.UsableLibraryWorlds
 biomegraph.mod.WorldStart ..> biomegraph.builder.VarietySettings

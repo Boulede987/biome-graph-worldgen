@@ -12,13 +12,15 @@ class WorldMapFile {
   - {static} writeForced(Path, WorldMap)
   - {static} requireWithinLimits(WorldMap)
   - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
-  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeIndexed(DataOutputStream, List<String>, List<String>)
+  - {static} writeName(DataOutputStream, String, Map<String, Integer>)
   - {static} writeRaster(DataOutputStream, CellRaster)
   - {static} writeRasterRow(DataOutputStream, CellRaster, int)
   - {static} writeSample(DataOutputStream, CellRaster, int, int)
   - {static} readMap(DataInputStream, String) : WorldMap
   - {static} readLayout(DataInputStream) : WorldLayout
-  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readIndexed(DataInputStream, int, String) : List<String>
+  - {static} nameOfCell(List<String>, int, int, String) : String
   - {static} readRaster(DataInputStream) : CellRaster
   - {static} readSample(DataInputStream, int[], boolean[], int)
   - {static} sampleCount(int, int) : long
@@ -29,5 +31,6 @@ class WorldMapFile {
 biomegraph.io.WorldMapFile ..> biomegraph.graph.BiomeId
 biomegraph.io.WorldMapFile ..> biomegraph.warp.CellRaster
 biomegraph.io.WorldMapFile ..> biomegraph.hex.HexLattice
+biomegraph.io.WorldMapFile ..> biomegraph.graph.ReliefId
 biomegraph.io.WorldMapFile ..> biomegraph.layout.WorldLayout
 biomegraph.io.WorldMapFile ..> biomegraph.warp.WorldMap

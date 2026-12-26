@@ -287,6 +287,22 @@ class RegionPieces {
   - label(int, int, int) : int
   - labelNeighbours(int, int, int, int) : int
 }
+class ReliefWeights {
+  - {static} HALF_QUART_BLOCKS : double
+  - {static} HALF_BLOCK : double
+  - map : WorldMap
+  - order : ReliefId[*]
+  - blendBlocks : int[*]
+  - reachQuarts : int
+  + at(int, int, double[])
+  + order() : List<ReliefId>
+  - nearestDistances(int, int) : double[]
+  - nearestInRow(int, int, int, int, double[])
+  - nearestAtQuart(int, int, int, int, double[])
+  - {static} falloff(double, int) : double
+  - indexOf(ReliefId) : int
+  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+}
 class SettingRules {
   ~ {static} requireFiniteNonNegative(String, double)
   ~ {static} requireFinitePositive(String, double)
@@ -346,9 +362,14 @@ class WorldBender {
 class WorldMap {
   - layout : WorldLayout
   - raster : CellRaster
+  - reliefByCell : ReliefId[*]
   - spawnCell : int
   + cellAtBlock(int, int) : int
   + biomeAtBlock(int, int) : BiomeId
+  + reliefAtBlock(int, int) : ReliefId
+  + reliefOfQuart(int, int) : ReliefId
+  + reliefs() : List<ReliefId>
+  + reliefByCell() : List<ReliefId>
   + biomes() : List<BiomeId>
   + layout() : WorldLayout
   + raster() : CellRaster

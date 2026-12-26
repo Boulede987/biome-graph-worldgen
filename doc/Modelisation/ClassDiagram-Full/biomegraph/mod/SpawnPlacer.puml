@@ -37,6 +37,6 @@ class SpawnPlacer {
 
 biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ActiveWorld
 biomegraph.mod.SpawnPlacer ..> biomegraph.hex.BlockColumn
-biomegraph.mod.SpawnPlacer ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.SpawnPlacer ..> biomegraph.mod.ReliefChunkGenerator
 
 @enduml

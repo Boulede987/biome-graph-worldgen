@@ -1,4 +1,4 @@
-@startuml PlaceholderPalette
+@startuml ReliefChunkGenerator
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -29,19 +29,13 @@ skinparam class {
 }
 
 namespace biomegraph.mod {
-class PlaceholderPalette {
-  - styles : Map<BiomeId, ColumnStyle>
-  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
-  - {static} blockState(BiomeId, String) : BlockState
-}
-class ColumnStyle <<record>> {
-  + surface : BlockState
-  + ocean : boolean
+class ReliefChunkGenerator {
+  ~ {static} CODEC : MapCodec<ReliefChunkGenerator>
+  # codec() : MapCodec<? extends ChunkGenerator>
+  + validate()
 }
 }
 
-biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle
-biomegraph.mod.PlaceholderPalette --> biomegraph.graph.BiomeId
+biomegraph.mod.ReliefChunkGenerator --|> net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator
 
 @enduml

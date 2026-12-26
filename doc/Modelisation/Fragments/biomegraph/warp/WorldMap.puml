@@ -2,9 +2,14 @@ namespace biomegraph.warp {
 class WorldMap {
   - layout : WorldLayout
   - raster : CellRaster
+  - reliefByCell : ReliefId[*]
   - spawnCell : int
   + cellAtBlock(int, int) : int
   + biomeAtBlock(int, int) : BiomeId
+  + reliefAtBlock(int, int) : ReliefId
+  + reliefOfQuart(int, int) : ReliefId
+  + reliefs() : List<ReliefId>
+  + reliefByCell() : List<ReliefId>
   + biomes() : List<BiomeId>
   + layout() : WorldLayout
   + raster() : CellRaster

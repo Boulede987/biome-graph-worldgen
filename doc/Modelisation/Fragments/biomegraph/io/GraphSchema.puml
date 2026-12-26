@@ -13,6 +13,7 @@ class GraphSchema {
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
   ~ {static} SPAWN : String
+  ~ {static} RELIEFS : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String

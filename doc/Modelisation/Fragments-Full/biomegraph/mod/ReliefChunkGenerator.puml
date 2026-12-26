@@ -1,0 +1,9 @@
+namespace biomegraph.mod {
+class ReliefChunkGenerator {
+  ~ {static} CODEC : MapCodec<ReliefChunkGenerator>
+  # codec() : MapCodec<? extends ChunkGenerator>
+  + validate()
+}
+}
+
+biomegraph.mod.ReliefChunkGenerator --|> net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator

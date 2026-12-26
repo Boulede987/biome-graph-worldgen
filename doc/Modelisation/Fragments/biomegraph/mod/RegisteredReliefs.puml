@@ -1,0 +1,6 @@
+namespace biomegraph.mod {
+class RegisteredReliefs {
+  ~ {static} of(RegistryAccess) : SortedMap<ReliefId, ReliefFunction>
+  - {static} addIfRelief(SortedMap<ReliefId, ReliefFunction>, ResourceLocation, DensityFunction)
+}
+}

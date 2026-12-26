@@ -50,6 +50,9 @@ class GraphReader {
   - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
   - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
   - {static} isSpawn(Object) : boolean
+  - {static} reliefs(List<?>, List<BiomeNode>) : Map<BiomeId, List<ReliefId>>
+  - {static} addReliefs(Map<BiomeId, List<ReliefId>>, Object, BiomeId)
+  - {static} readRelief(JsonFields, Object) : ReliefId
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
@@ -72,6 +75,7 @@ class GraphSchema {
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
   ~ {static} SPAWN : String
+  ~ {static} RELIEFS : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String
@@ -92,7 +96,7 @@ class GraphSchema {
 class GraphWriter {
   + {static} write(BiomeGraph, Path)
   + {static} write(BiomeGraph) : String
-  - {static} biome(BiomeNode, boolean) : Map<String, Object>
+  - {static} biome(BiomeNode, boolean, List<ReliefId>) : Map<String, Object>
   - {static} shape(ShapeProfile) : Map<String, Object>
   - {static} pair(AllowedPair) : Map<String, Object>
   - {static} names(Iterable<BiomeId>) : List<String>
@@ -209,13 +213,15 @@ class WorldMapFile {
   - {static} writeForced(Path, WorldMap)
   - {static} requireWithinLimits(WorldMap)
   - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
-  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeIndexed(DataOutputStream, List<String>, List<String>)
+  - {static} writeName(DataOutputStream, String, Map<String, Integer>)
   - {static} writeRaster(DataOutputStream, CellRaster)
   - {static} writeRasterRow(DataOutputStream, CellRaster, int)
   - {static} writeSample(DataOutputStream, CellRaster, int, int)
   - {static} readMap(DataInputStream, String) : WorldMap
   - {static} readLayout(DataInputStream) : WorldLayout
-  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readIndexed(DataInputStream, int, String) : List<String>
+  - {static} nameOfCell(List<String>, int, int, String) : String
   - {static} readRaster(DataInputStream) : CellRaster
   - {static} readSample(DataInputStream, int[], boolean[], int)
   - {static} sampleCount(int, int) : long

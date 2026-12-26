@@ -1,4 +1,4 @@
-@startuml PlaceholderPalette
+@startuml ReliefPick
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,19 +28,15 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.mod {
-class PlaceholderPalette {
-  - styles : Map<BiomeId, ColumnStyle>
-  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
-  - {static} blockState(BiomeId, String) : BlockState
-}
-class ColumnStyle <<record>> {
-  + surface : BlockState
-  + ocean : boolean
+namespace biomegraph.layout {
+class ReliefPick {
+  - {static} SEED_SALT : long
+  - {static} GOLDEN_GAMMA : long
+  + {static} of(BiomeGraph, WorldLayout, long) : List<ReliefId>
+  - {static} reliefOfCell(BiomeGraph, WorldLayout, long, LayoutRegions, ReliefId[], int) : ReliefId
+  - {static} drawn(BiomeGraph, BiomeId, long, int) : ReliefId
 }
 }
 
-biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle
 
 @enduml

@@ -95,6 +95,13 @@ class LayoutViolation <<record>> {
   + detail : String
   + toString() : String
 }
+class ReliefPick {
+  - {static} SEED_SALT : long
+  - {static} GOLDEN_GAMMA : long
+  + {static} of(BiomeGraph, WorldLayout, long) : List<ReliefId>
+  - {static} reliefOfCell(BiomeGraph, WorldLayout, long, LayoutRegions, ReliefId[], int) : ReliefId
+  - {static} drawn(BiomeGraph, BiomeId, long, int) : ReliefId
+}
 enum RuleKind <<enum>> {
   PRESENCE
   SIZE
@@ -155,6 +162,8 @@ class biomegraph.graph.CompactShape <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.ElongatedShape <<external>> [[graph.svg]] {
 }
+class biomegraph.graph.ReliefId <<external>> [[graph.svg]] {
+}
 class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.ShapeProfile <<external>> [[graph.svg]] {
@@ -197,6 +206,12 @@ biomegraph.layout.LayoutValidator ..> biomegraph.layout.ShapeLimits
 biomegraph.layout.LayoutValidator ..> biomegraph.layout.WorldLayout
 biomegraph.layout.LayoutViolation *--> biomegraph.graph.BiomeId
 biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
+biomegraph.layout.ReliefPick ..> biomegraph.graph.BiomeGraph
+biomegraph.layout.ReliefPick ..> biomegraph.graph.BiomeId
+biomegraph.layout.ReliefPick ..> biomegraph.hex.HexLattice
+biomegraph.layout.ReliefPick ..> biomegraph.layout.LayoutRegions
+biomegraph.layout.ReliefPick ..> biomegraph.graph.ReliefId
+biomegraph.layout.ReliefPick ..> biomegraph.layout.WorldLayout
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.CompactShape
 biomegraph.layout.ShapeLimits ..> biomegraph.graph.ElongatedShape
 biomegraph.layout.ShapeLimits ..> biomegraph.hex.HexCountRange

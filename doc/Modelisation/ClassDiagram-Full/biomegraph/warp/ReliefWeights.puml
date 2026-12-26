@@ -1,0 +1,54 @@
+@startuml ReliefWeights
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.warp {
+class ReliefWeights {
+  - {static} HALF_QUART_BLOCKS : double
+  - {static} HALF_BLOCK : double
+  - map : WorldMap
+  - order : ReliefId[*]
+  - blendBlocks : int[*]
+  - reachQuarts : int
+  + at(int, int, double[])
+  + order() : List<ReliefId>
+  - nearestDistances(int, int) : double[]
+  - nearestInRow(int, int, int, int, double[])
+  - nearestAtQuart(int, int, int, int, double[])
+  - {static} falloff(double, int) : double
+  - indexOf(ReliefId) : int
+  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+}
+}
+
+biomegraph.warp.ReliefWeights --> "0..*" biomegraph.graph.ReliefId
+biomegraph.warp.ReliefWeights --> biomegraph.warp.WorldMap
+biomegraph.warp.ReliefWeights ..> biomegraph.warp.CellRaster
+
+@enduml

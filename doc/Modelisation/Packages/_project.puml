@@ -479,19 +479,25 @@ class AllowedPair <<record>> {
 }
 class BiomeGraph {
   + {static} BORDER : BiomeId
+  - {static} RELIEFS_FIELD : String
   - biomes : BiomeNode[*]
   - allowedPairs : AllowedPair[*]
   - borderNeighbours : BiomeId[*]
   - spawnBiomes : BiomeId[*]
+  - reliefs : SortedMap<BiomeId, List<ReliefId>>
   - nodesById : Map<BiomeId, BiomeNode>
   - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
   + biomes() : List<BiomeNode>
   + allowedPairs() : List<AllowedPair>
   + borderNeighbours() : SortedSet<BiomeId>
   + spawnBiomes() : SortedSet<BiomeId>
+  + reliefsOf(BiomeId) : List<ReliefId>
+  + reliefs() : SortedMap<BiomeId, List<ReliefId>>
   + node(BiomeId) : BiomeNode
   + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
   - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} checkedReliefs(Map<BiomeId, List<ReliefId>>, Map<BiomeId, BiomeNode>) : SortedMap<BiomeId, List<ReliefId>>
+  - {static} checkedReliefBiome(BiomeId, List<ReliefId>, Map<BiomeId, BiomeNode>) : BiomeId
   - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
   - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
   + equals(Object) : boolean
@@ -537,6 +543,14 @@ class GraphIntegrity {
   - {static} requireKnown(BiomeId, Set<BiomeId>, String)
 }
 class GraphRuleException {
+}
+class ReliefId <<record>> {
+  + namespace : String
+  + path : String
+  - {static} SEPARATOR : String
+  + {static} parse(String) : ReliefId
+  + compareTo(ReliefId) : int
+  + toString() : String
 }
 class Requirement <<record>> {
   + alternatives : BiomeId[*]
@@ -667,6 +681,9 @@ class GraphReader {
   - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
   - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
   - {static} isSpawn(Object) : boolean
+  - {static} reliefs(List<?>, List<BiomeNode>) : Map<BiomeId, List<ReliefId>>
+  - {static} addReliefs(Map<BiomeId, List<ReliefId>>, Object, BiomeId)
+  - {static} readRelief(JsonFields, Object) : ReliefId
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
@@ -689,6 +706,7 @@ class GraphSchema {
   ~ {static} SHAPE : String
   ~ {static} REQUIREMENTS : String
   ~ {static} SPAWN : String
+  ~ {static} RELIEFS : String
   ~ {static} BIOME_KEYS : String[*]
   ~ {static} MIN : String
   ~ {static} MAX : String
@@ -709,7 +727,7 @@ class GraphSchema {
 class GraphWriter {
   + {static} write(BiomeGraph, Path)
   + {static} write(BiomeGraph) : String
-  - {static} biome(BiomeNode, boolean) : Map<String, Object>
+  - {static} biome(BiomeNode, boolean, List<ReliefId>) : Map<String, Object>
   - {static} shape(ShapeProfile) : Map<String, Object>
   - {static} pair(AllowedPair) : Map<String, Object>
   - {static} names(Iterable<BiomeId>) : List<String>
@@ -826,13 +844,15 @@ class WorldMapFile {
   - {static} writeForced(Path, WorldMap)
   - {static} requireWithinLimits(WorldMap)
   - {static} writeLayout(DataOutputStream, WorldLayout, List<BiomeId>)
-  - {static} writeBiomeName(DataOutputStream, BiomeId, Map<BiomeId, Integer>)
+  - {static} writeIndexed(DataOutputStream, List<String>, List<String>)
+  - {static} writeName(DataOutputStream, String, Map<String, Integer>)
   - {static} writeRaster(DataOutputStream, CellRaster)
   - {static} writeRasterRow(DataOutputStream, CellRaster, int)
   - {static} writeSample(DataOutputStream, CellRaster, int, int)
   - {static} readMap(DataInputStream, String) : WorldMap
   - {static} readLayout(DataInputStream) : WorldLayout
-  - {static} biomeOfCell(List<BiomeId>, int, int) : BiomeId
+  - {static} readIndexed(DataInputStream, int, String) : List<String>
+  - {static} nameOfCell(List<String>, int, int, String) : String
   - {static} readRaster(DataInputStream) : CellRaster
   - {static} readSample(DataInputStream, int[], boolean[], int)
   - {static} sampleCount(int, int) : long
@@ -901,6 +921,13 @@ class LayoutViolation <<record>> {
   + detail : String
   + toString() : String
 }
+class ReliefPick {
+  - {static} SEED_SALT : long
+  - {static} GOLDEN_GAMMA : long
+  + {static} of(BiomeGraph, WorldLayout, long) : List<ReliefId>
+  - {static} reliefOfCell(BiomeGraph, WorldLayout, long, LayoutRegions, ReliefId[], int) : ReliefId
+  - {static} drawn(BiomeGraph, BiomeId, long, int) : ReliefId
+}
 enum RuleKind <<enum>> {
   PRESENCE
   SIZE
@@ -958,17 +985,20 @@ class ActiveWorld {
   - {static} current : ActiveWorld
   - worldMap : WorldMap
   - holders : SortedMap<BiomeId, Holder<Biome>>
-  - palette : PlaceholderPalette
+  - reliefWeights : ReliefWeights
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
+  ~ {static} registeredReliefs() : SortedMap<ReliefId, ReliefFunction>
   - {static} prepareOnce() : ActiveWorld
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
   - {static} BIOME_SOURCE_NAME : String
   - {static} CHUNK_GENERATOR_NAME : String
+  - {static} RELIEF_NAME : String
+  - {static} RELIEF_BLEND_NAME : String
   - {static} registerWorldgenTypes(RegisterEvent)
   ~ {static} id(String) : ResourceLocation
 }
@@ -991,43 +1021,47 @@ class GraphResources {
   ~ {static} load(ResourceManager) : GraphBundle
   - {static} text(ResourceLocation, Resource) : String
 }
-class PlaceholderChunkGenerator {
-  ~ {static} CODEC : MapCodec<PlaceholderChunkGenerator>
-  - {static} MIN_Y : int
-  - {static} GEN_DEPTH : int
-  - {static} SEA_LEVEL : int
-  - {static} LAND_SURFACE_Y : int
-  - {static} OCEAN_FLOOR_Y : int
-  - {static} CHUNK_WIDTH : int
+class RegisteredReliefs {
+  ~ {static} of(RegistryAccess) : SortedMap<ReliefId, ReliefFunction>
+  - {static} addIfRelief(SortedMap<ReliefId, ReliefFunction>, ResourceLocation, DensityFunction)
+}
+class ReliefBlend {
+  ~ {static} CODEC : MapCodec<ReliefBlend>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefBlend>
+  - {static} UNWIRED_BOUND : double
+  - reliefs : DensityFunction[*]
+  - columnWeights : ThreadLocal<ColumnWeights>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
+  - weightedDensity(FunctionContext, double, int) : double
+}
+class ColumnWeights <<static>> {
+  - weights : double[*]
+  - blockX : int
+  - blockZ : int
+  - fill(int, int)
+}
+class ReliefChunkGenerator {
+  ~ {static} CODEC : MapCodec<ReliefChunkGenerator>
   # codec() : MapCodec<? extends ChunkGenerator>
   + validate()
-  + createState(HolderLookup<StructureSet>, RandomState, long) : ChunkGeneratorStructureState
-  + applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)
-  + fillFromNoise(Blender, RandomState, StructureManager, ChunkAccess) : CompletableFuture<ChunkAccess>
-  - {static} fillColumn(ChunkAccess, BlockPos.MutableBlockPos, int, int, BlockState[], Heightmap, Heightmap)
-  - {static} column(int, int) : BlockState[]
-  - {static} blockAt(int, PlaceholderPalette.ColumnStyle) : BlockState
-  - {static} surfaceY(PlaceholderPalette.ColumnStyle) : int
-  - {static} topY(PlaceholderPalette.ColumnStyle) : int
-  + getBaseHeight(int, int, Heightmap.Types, LevelHeightAccessor, RandomState) : int
-  + getBaseColumn(int, int, LevelHeightAccessor, RandomState) : NoiseColumn
-  + addDebugScreenInfo(List<String>, RandomState, BlockPos)
-  + buildSurface(WorldGenRegion, StructureManager, RandomState, ChunkAccess)
-  + applyCarvers(WorldGenRegion, long, RandomState, BiomeManager, StructureManager, ChunkAccess, GenerationStep.Carving)
-  + spawnOriginalMobs(WorldGenRegion)
-  + getGenDepth() : int
-  + getSeaLevel() : int
-  + getMinY() : int
 }
-class PlaceholderPalette {
-  - styles : Map<BiomeId, ColumnStyle>
-  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
-  - {static} blockState(BiomeId, String) : BlockState
-}
-class ColumnStyle <<record>> {
-  + surface : BlockState
-  + ocean : boolean
+class ReliefFunction <<record>> {
+  + density : DensityFunction
+  + blendBlocks : int
+  - {static} MAX_BLEND_BLOCKS : int
+  ~ {static} CODEC : MapCodec<ReliefFunction>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefFunction>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
 }
 class SpawnPlacer {
   - {static} FACING_ANGLE : float
@@ -1048,6 +1082,9 @@ class WorldStart {
   ~ {static} prepare(MinecraftServer) : ActiveWorld
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
   - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireRegistered(SortedMap<ReliefId, ReliefFunction>, ReliefId, String)
   - {static} logRejected(String)
   - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
@@ -1378,19 +1415,6 @@ class Tier2Command {
 class BuildBudget <<record>> {
   + threads : int
   + wallSeconds : double
-}
-}
-namespace biomegraph.terrain {
-class PlaceholderBlocks {
-  - {static} DYE_COLOURS : String[*]
-  - {static} DYED_FAMILIES : String[*]
-  - {static} EXTRA_BLOCKS : String[*]
-  - {static} NAMESPACE : String
-  ~ {static} ALL : String[*]
-  + {static} of(List<BiomeId>) : Map<BiomeId, String>
-  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
-  - {static} allBlocks() : List<String>
-  - {static} dyed(String) : List<String>
 }
 }
 namespace biomegraph.tier1 {
@@ -1786,6 +1810,22 @@ class RegionPieces {
   - label(int, int, int) : int
   - labelNeighbours(int, int, int, int) : int
 }
+class ReliefWeights {
+  - {static} HALF_QUART_BLOCKS : double
+  - {static} HALF_BLOCK : double
+  - map : WorldMap
+  - order : ReliefId[*]
+  - blendBlocks : int[*]
+  - reachQuarts : int
+  + at(int, int, double[])
+  + order() : List<ReliefId>
+  - nearestDistances(int, int) : double[]
+  - nearestInRow(int, int, int, int, double[])
+  - nearestAtQuart(int, int, int, int, double[])
+  - {static} falloff(double, int) : double
+  - indexOf(ReliefId) : int
+  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+}
 class SettingRules {
   ~ {static} requireFiniteNonNegative(String, double)
   ~ {static} requireFinitePositive(String, double)
@@ -1845,9 +1885,14 @@ class WorldBender {
 class WorldMap {
   - layout : WorldLayout
   - raster : CellRaster
+  - reliefByCell : ReliefId[*]
   - spawnCell : int
   + cellAtBlock(int, int) : int
   + biomeAtBlock(int, int) : BiomeId
+  + reliefAtBlock(int, int) : ReliefId
+  + reliefOfQuart(int, int) : ReliefId
+  + reliefs() : List<ReliefId>
+  + reliefByCell() : List<ReliefId>
   + biomes() : List<BiomeId>
   + layout() : WorldLayout
   + raster() : CellRaster
@@ -1902,6 +1947,7 @@ biomegraph.graph.BiomeNode *--> biomegraph.graph.WidthRange
 biomegraph.graph.CompactShape ..|> biomegraph.graph.ShapeProfile
 biomegraph.graph.ElongatedShape ..|> biomegraph.graph.ShapeProfile
 biomegraph.graph.GraphRuleException --|> RuntimeException
+biomegraph.graph.ReliefId ..|> Comparable
 biomegraph.graph.Requirement *--> "0..*" biomegraph.graph.BiomeId
 biomegraph.io.GraphBundle *--> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphBundle *--> biomegraph.layout.WorldLayout
@@ -1918,8 +1964,10 @@ biomegraph.layout.UsableLibraryWorlds *--> "0..*" biomegraph.layout.WorldLayout
 biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
 biomegraph.mod.GraphBiomeSource --|> net.minecraft.world.level.biome.BiomeSource
-biomegraph.mod.PlaceholderChunkGenerator --|> net.minecraft.world.level.chunk.ChunkGenerator
-biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle
+biomegraph.mod.ReliefBlend ..|> net.minecraft.world.level.levelgen.DensityFunction
+biomegraph.mod.ReliefBlend *--> biomegraph.mod.ColumnWeights
+biomegraph.mod.ReliefChunkGenerator --|> net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator
+biomegraph.mod.ReliefFunction ..|> net.minecraft.world.level.levelgen.DensityFunction
 biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.CapacityFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.Conflict ..|> biomegraph.solver.ConflictOutcome

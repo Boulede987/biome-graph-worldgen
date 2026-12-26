@@ -1,4 +1,4 @@
-@startuml PlaceholderBlocks
+@startuml ReliefWeights
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,20 +28,24 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.terrain {
-class PlaceholderBlocks {
-  - {static} DYE_COLOURS : String[*]
-  - {static} DYED_FAMILIES : String[*]
-  - {static} EXTRA_BLOCKS : String[*]
-  - {static} NAMESPACE : String
-  ~ {static} ALL : String[*]
-  + {static} of(List<BiomeId>) : Map<BiomeId, String>
-  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
-  - {static} allBlocks() : List<String>
-  - {static} dyed(String) : List<String>
+namespace biomegraph.warp {
+class ReliefWeights {
+  - {static} HALF_QUART_BLOCKS : double
+  - {static} HALF_BLOCK : double
+  - map : WorldMap
+  - order : ReliefId[*]
+  - blendBlocks : int[*]
+  - reachQuarts : int
+  + at(int, int, double[])
+  + order() : List<ReliefId>
+  - nearestDistances(int, int) : double[]
+  - nearestInRow(int, int, int, int, double[])
+  - nearestAtQuart(int, int, int, int, double[])
+  - {static} falloff(double, int) : double
+  - indexOf(ReliefId) : int
+  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
 }
 }
 
-biomegraph.terrain.PlaceholderBlocks ..> biomegraph.graph.BiomeId
 
 @enduml

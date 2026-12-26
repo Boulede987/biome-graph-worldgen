@@ -1,19 +1,25 @@
 namespace biomegraph.graph {
 class BiomeGraph {
   + {static} BORDER : BiomeId
+  - {static} RELIEFS_FIELD : String
   - biomes : BiomeNode[*]
   - allowedPairs : AllowedPair[*]
   - borderNeighbours : BiomeId[*]
   - spawnBiomes : BiomeId[*]
+  - reliefs : SortedMap<BiomeId, List<ReliefId>>
   - nodesById : Map<BiomeId, BiomeNode>
   - neighbourIndex : Map<BiomeId, SortedSet<BiomeId>>
   + biomes() : List<BiomeNode>
   + allowedPairs() : List<AllowedPair>
   + borderNeighbours() : SortedSet<BiomeId>
   + spawnBiomes() : SortedSet<BiomeId>
+  + reliefsOf(BiomeId) : List<ReliefId>
+  + reliefs() : SortedMap<BiomeId, List<ReliefId>>
   + node(BiomeId) : BiomeNode
   + allowedNeighbours(BiomeId) : SortedSet<BiomeId>
   - {static} indexNodes(List<BiomeNode>) : Map<BiomeId, BiomeNode>
+  - {static} checkedReliefs(Map<BiomeId, List<ReliefId>>, Map<BiomeId, BiomeNode>) : SortedMap<BiomeId, List<ReliefId>>
+  - {static} checkedReliefBiome(BiomeId, List<ReliefId>, Map<BiomeId, BiomeNode>) : BiomeId
   - {static} indexNeighbours(List<AllowedPair>, SortedSet<BiomeId>) : Map<BiomeId, SortedSet<BiomeId>>
   - {static} link(Map<BiomeId, SortedSet<BiomeId>>, BiomeId, BiomeId)
   + equals(Object) : boolean
@@ -25,4 +31,6 @@ class BiomeGraph {
 biomegraph.graph.BiomeGraph *--> "0..*" biomegraph.graph.BiomeId
 biomegraph.graph.BiomeGraph --> "0..*" biomegraph.graph.AllowedPair
 biomegraph.graph.BiomeGraph --> "0..*" biomegraph.graph.BiomeNode
+biomegraph.graph.BiomeGraph --> biomegraph.graph.ReliefId
 biomegraph.graph.BiomeGraph ..> biomegraph.graph.GraphIntegrity
+biomegraph.graph.BiomeGraph ..> biomegraph.graph.GraphRuleException

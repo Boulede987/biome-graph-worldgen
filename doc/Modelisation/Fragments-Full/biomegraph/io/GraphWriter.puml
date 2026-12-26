@@ -2,7 +2,7 @@ namespace biomegraph.io {
 class GraphWriter {
   + {static} write(BiomeGraph, Path)
   + {static} write(BiomeGraph) : String
-  - {static} biome(BiomeNode, boolean) : Map<String, Object>
+  - {static} biome(BiomeNode, boolean, List<ReliefId>) : Map<String, Object>
   - {static} shape(ShapeProfile) : Map<String, Object>
   - {static} pair(AllowedPair) : Map<String, Object>
   - {static} names(Iterable<BiomeId>) : List<String>
@@ -14,4 +14,5 @@ biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeGraph
 biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeId
 biomegraph.io.GraphWriter ..> biomegraph.graph.BiomeNode
 biomegraph.io.GraphWriter ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphWriter ..> biomegraph.graph.ReliefId
 biomegraph.io.GraphWriter ..> biomegraph.graph.ShapeProfile

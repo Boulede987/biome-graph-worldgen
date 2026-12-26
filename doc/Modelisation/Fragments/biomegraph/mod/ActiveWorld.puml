@@ -5,11 +5,12 @@ class ActiveWorld {
   - {static} current : ActiveWorld
   - worldMap : WorldMap
   - holders : SortedMap<BiomeId, Holder<Biome>>
-  - palette : PlaceholderPalette
+  - reliefWeights : ReliefWeights
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
+  ~ {static} registeredReliefs() : SortedMap<ReliefId, ReliefFunction>
   - {static} prepareOnce() : ActiveWorld
 }
 }

@@ -3,10 +3,14 @@ class BiomeGraphMod {
   + {static} MOD_ID : String
   - {static} BIOME_SOURCE_NAME : String
   - {static} CHUNK_GENERATOR_NAME : String
+  - {static} RELIEF_NAME : String
+  - {static} RELIEF_BLEND_NAME : String
   - {static} registerWorldgenTypes(RegisterEvent)
   ~ {static} id(String) : ResourceLocation
 }
 }
 
 biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.GraphBiomeSource
-biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.PlaceholderChunkGenerator
+biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.ReliefBlend
+biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.ReliefChunkGenerator
+biomegraph.mod.BiomeGraphMod ..> biomegraph.mod.ReliefFunction

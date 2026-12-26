@@ -1,0 +1,17 @@
+namespace biomegraph.mod {
+class ReliefFunction <<record>> {
+  + density : DensityFunction
+  + blendBlocks : int
+  - {static} MAX_BLEND_BLOCKS : int
+  ~ {static} CODEC : MapCodec<ReliefFunction>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefFunction>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
+}
+}
+
+biomegraph.mod.ReliefFunction ..|> net.minecraft.world.level.levelgen.DensityFunction

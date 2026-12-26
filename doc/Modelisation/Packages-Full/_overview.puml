@@ -42,8 +42,6 @@ package "biomegraph.mod" as biomegraph_mod [[mod.svg]] {
 }
 package "biomegraph.solver" as biomegraph_solver [[solver.svg]] {
 }
-package "biomegraph.terrain" as biomegraph_terrain [[terrain.svg]] {
-}
 package "biomegraph.tier1" as biomegraph_tier1 [[tier1.svg]] {
 }
 package "biomegraph.warp" as biomegraph_warp [[warp.svg]] {
@@ -69,7 +67,6 @@ biomegraph_mod ..> biomegraph_graph
 biomegraph_mod ..> biomegraph_hex
 biomegraph_mod ..> biomegraph_io
 biomegraph_mod ..> biomegraph_layout
-biomegraph_mod ..> biomegraph_terrain
 biomegraph_mod ..> biomegraph_tier1
 biomegraph_mod ..> biomegraph_warp
 biomegraph_solver ..> biomegraph_builder
@@ -78,7 +75,6 @@ biomegraph_solver ..> biomegraph_hex
 biomegraph_solver ..> biomegraph_io
 biomegraph_solver ..> biomegraph_layout
 biomegraph_solver ..> biomegraph_tier1
-biomegraph_terrain ..> biomegraph_graph
 biomegraph_tier1 ..> biomegraph_graph
 biomegraph_tier1 ..> biomegraph_hex
 biomegraph_tier1 ..> biomegraph_io

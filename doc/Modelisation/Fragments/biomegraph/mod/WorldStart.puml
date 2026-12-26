@@ -7,6 +7,9 @@ class WorldStart {
   ~ {static} prepare(MinecraftServer) : ActiveWorld
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
   - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireRegistered(SortedMap<ReliefId, ReliefFunction>, ReliefId, String)
   - {static} logRejected(String)
   - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>

@@ -1,0 +1,9 @@
+namespace biomegraph.layout {
+class ReliefPick {
+  - {static} SEED_SALT : long
+  - {static} GOLDEN_GAMMA : long
+  + {static} of(BiomeGraph, WorldLayout, long) : List<ReliefId>
+  - {static} reliefOfCell(BiomeGraph, WorldLayout, long, LayoutRegions, ReliefId[], int) : ReliefId
+  - {static} drawn(BiomeGraph, BiomeId, long, int) : ReliefId
+}
+}

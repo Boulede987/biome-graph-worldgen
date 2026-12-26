@@ -35,20 +35,24 @@ class ActiveWorld {
   - {static} current : ActiveWorld
   - worldMap : WorldMap
   - holders : SortedMap<BiomeId, Holder<Biome>>
-  - palette : PlaceholderPalette
+  - reliefWeights : ReliefWeights
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
+  ~ {static} registeredReliefs() : SortedMap<ReliefId, ReliefFunction>
   - {static} prepareOnce() : ActiveWorld
 }
 }
 
 biomegraph.mod.ActiveWorld --> biomegraph.graph.BiomeId
 biomegraph.mod.ActiveWorld --> biomegraph.hex.BlockColumn
-biomegraph.mod.ActiveWorld --> biomegraph.mod.PlaceholderPalette
+biomegraph.mod.ActiveWorld --> biomegraph.warp.ReliefWeights
 biomegraph.mod.ActiveWorld --> biomegraph.warp.WorldMap
 biomegraph.mod.ActiveWorld ..> biomegraph.hex.HexBlockMapping
+biomegraph.mod.ActiveWorld ..> biomegraph.mod.RegisteredReliefs
+biomegraph.mod.ActiveWorld ..> biomegraph.mod.ReliefFunction
+biomegraph.mod.ActiveWorld ..> biomegraph.graph.ReliefId
 biomegraph.mod.ActiveWorld ..> biomegraph.mod.WorldStart
 
 @enduml

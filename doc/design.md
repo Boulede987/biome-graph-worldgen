@@ -25,7 +25,10 @@ Two separate questions drive the design:
   from. Called "saved world" before increment 12; older entries of this document and of the workflow
   files keep that name.
 - **World map:** a player world's final biome map, its layout plus the shaped borders and the spawn
-  hex, as its chunks read it.
+  hex, as its chunks read it; since increment 13 also each hex's relief.
+- **Relief** (increment 13): a biome's 3D terrain form, a density function with an id. Distinct from
+  the **region shape**, the 2D outline of a biome's region on the map.
+- **Relief blending:** the transition from one relief to the next across a region border.
 
 ## Decisions
 
@@ -455,7 +458,7 @@ The `mod` module (NeoForge, Minecraft 1.21.1) turns the generator's layout into 
 - **Blocks to hexes.** `HexBlockMapping`: pointy-top hexes 100 blocks wide, the centre hex on block (0, 0). Each column takes the hex at the centre of its 4-block quart, for biomes and blocks alike. Beyond the map edge, a block takes the rim hex where its line to the centre crosses the rim; the rim is border ocean, so the world ends in endless ocean. (Since increment 12 this rule fills only the stored raster's margin; past the raster, blocks read its nearest edge quart.)
 - **Biomes.** Every biome of the graph (at creation) or of the stored world map (on every load) must be registered by a loaded mod or datapack.
 - **Spawn.** Biomes marked `"spawn": true` in the graph file may hold the spawn (plains in the current graph); an ocean spawn biome is refused. The spawn is the centre of the spawn-biome hex nearest the map centre, first in row order on ties (`SpawnHex`), on top of the ground.
-- **Placeholder terrain.** Flat: bedrock, stone, then one block per world-map biome at y 63 (`PlaceholderBlocks`, biome name order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
+- **Placeholder terrain** (replaced by reliefs in increment 13). Flat: bedrock, stone, then one block per world-map biome at y 63 (`PlaceholderBlocks`, biome name order, 80 distinct blocks); ocean biomes have their block at y 50 and water up to y 62. No carvers, features or structures. F3 shows the hex index.
 - **Build.** NeoGradle userdev; core and builder sources compile into the mod (dev runs then load one mod, as the jar does); the solver is never bundled (`verifyNoSolverInJar`). `deployToDevTest -PdevTestInstance=<instance folder>` copies the jar and the graph pack into a test instance, replacing the retired `mineutze-worldgen` jar.
 - **Known limits.** (Increment 12 removed the generator's cost on every load.) (Hex borders were perfect hexagons here; increment 11 bends and jitters them, see below.)
 
@@ -513,8 +516,8 @@ built.
   dimension. `WorldMapFile`: deflated, a magic number and format version, biome names, each hex's biome
   index, the spawn hex, the raster bounds and each quart's cell and inside flag; written aside and
   forced to disk and moved in one step; a failed write leaves no file. Seed 1: 405 KB. The format version
-  also covers the hex cell order and the placeholder block order, which the file leaves implicit; tests
-  pin both. A damaged header (radius past 100, raster past 2^25 quarts) is reported before allocating.
+  also covers the hex cell order, which the file leaves implicit; a test pins it (the placeholder block
+  order too, until increment 13). A damaged header (radius past 100, raster past 2^25 quarts) is reported before allocating.
 - **When.** On first demand, while the server creates its levels (`ActiveWorld.current()`), not at
   `ServerAboutToStartEvent`. Read from the 1.21.1 client source: `Minecraft.doWorldLoad` waits in a
   `Thread.yield()` loop, drawing nothing, until the server makes its chunk progress listener, which
@@ -537,6 +540,39 @@ built.
   message in the log and the crash report.
 - **Log.** Each stage logs its start and its end with its time: reading the stored world map, reading
   the biome graph, generating the layout, shaping the borders, storing the world map.
+
+## Biome reliefs (increment 13, 2026-12-26)
+
+Roadmap item 2 turned into a first build instead of a throwaway study (user): vanilla density
+functions, redistributed per biome by the map.
+
+- **Defining a relief.** A density function of type `biomegraphworldgen:relief` in any datapack's
+  `worldgen/density_function` folder: `density` (any vanilla density function) and `blend_blocks`
+  (0 to 512). A modpack adds its own by adding such a file. The mod ships three, under
+  `biomegraphworldgen:relief/`: `plains`, `flat` (land surface at y 63) and `flat_ocean` (floor at
+  y 50, water above).
+- **Plains.** Vanilla's overworld final density with continentalness, erosion and ridges remapped into
+  the ranges vanilla places plains in (continentalness -0.11 to 0.3, erosion -0.2225 to 0.45, ridges
+  0.3 to 0.4); `offset`, `factor`, `jaggedness`, `depth`, `ridges_folded` and `sloped_cheese` copied
+  with those fields; caves (the range choice into cave density, the noodle minimum) removed. Generated
+  by `tools/generate_relief_data.py` from the 1.21.1 vanilla JSON in the client jar, with the flat
+  reliefs and the noise settings; not hand-edited.
+- **Which relief.** Each graph biome lists its reliefs in `graph.json` (`"reliefs"`, at least one;
+  checked at world creation, with the biome and relief named). Each region draws one of its biome's
+  reliefs from the seed (`ReliefPick`); the choice is stored in the world map (format version 2), so
+  a datapack change cannot reshape a player world's regions. The graph editor does not edit reliefs
+  yet (a later increment).
+- **Blending.** At each column, each relief within reach weighs `smoothstep(1 - d / w)`, with `d` the
+  distance from the column to the relief's nearest quart and `w` its `blend_blocks`; the column's own
+  relief weighs 1; weights are normalised (`ReliefWeights`). Two reliefs weigh half each at their
+  border. Width 0: a step. Default 24 blocks each side.
+- **Generator.** Vanilla's noise generator (`ReliefChunkGenerator`, only its pre-server biome check
+  skipped). The mod overrides `minecraft:overworld` noise settings: `final_density` and
+  `initial_density_without_jaggedness` are `biomegraphworldgen:relief_blend`, aquifers off (water
+  fills below y 63), vanilla surface rule kept. Surface blocks and features come from each biome.
+  `relief_blend` takes every registered relief when vanilla wires the noise settings, since the world
+  map that names the used ones is made later.
+- **Out of scope:** caves, the editor UI for reliefs, reliefs for other biomes.
 
 ## Roadmap (2026-12-26)
 

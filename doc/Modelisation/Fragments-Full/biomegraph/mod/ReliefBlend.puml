@@ -1,0 +1,28 @@
+namespace biomegraph.mod {
+class ReliefBlend {
+  ~ {static} CODEC : MapCodec<ReliefBlend>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefBlend>
+  - {static} UNWIRED_BOUND : double
+  - reliefs : DensityFunction[*]
+  - columnWeights : ThreadLocal<ColumnWeights>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
+  - weightedDensity(FunctionContext, double, int) : double
+}
+class ColumnWeights <<static>> {
+  - weights : double[*]
+  - blockX : int
+  - blockZ : int
+  - fill(int, int)
+}
+}
+
+biomegraph.mod.ReliefBlend ..|> net.minecraft.world.level.levelgen.DensityFunction
+biomegraph.mod.ReliefBlend *--> biomegraph.mod.ColumnWeights
+biomegraph.mod.ReliefBlend ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.ColumnWeights ..> biomegraph.mod.ActiveWorld
+biomegraph.mod.ColumnWeights ..> biomegraph.warp.ReliefWeights

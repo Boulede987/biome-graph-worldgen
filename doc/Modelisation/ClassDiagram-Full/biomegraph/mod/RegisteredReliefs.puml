@@ -1,4 +1,4 @@
-@startuml PlaceholderBlocks
+@startuml RegisteredReliefs
 
 skinparam classAttributeIconSize 0
 skinparam shadowing false
@@ -28,19 +28,14 @@ skinparam class {
   BorderColor<<enum>> #C0392B
 }
 
-namespace biomegraph.terrain {
-class PlaceholderBlocks {
-  - {static} DYE_COLOURS : String[*]
-  - {static} DYED_FAMILIES : String[*]
-  - {static} EXTRA_BLOCKS : String[*]
-  - {static} NAMESPACE : String
-  ~ {static} ALL : String[*]
-  + {static} of(List<BiomeId>) : Map<BiomeId, String>
-  - {static} assignBlock(Map<BiomeId, String>, BiomeId, String)
-  - {static} allBlocks() : List<String>
-  - {static} dyed(String) : List<String>
+namespace biomegraph.mod {
+class RegisteredReliefs {
+  ~ {static} of(RegistryAccess) : SortedMap<ReliefId, ReliefFunction>
+  - {static} addIfRelief(SortedMap<ReliefId, ReliefFunction>, ResourceLocation, DensityFunction)
 }
 }
 
+biomegraph.mod.RegisteredReliefs ..> biomegraph.mod.ReliefFunction
+biomegraph.mod.RegisteredReliefs ..> biomegraph.graph.ReliefId
 
 @enduml

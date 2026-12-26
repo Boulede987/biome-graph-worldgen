@@ -39,6 +39,9 @@ class GraphReader {
   - {static} spawnBiomes(List<?>, List<BiomeNode>) : TreeSet<BiomeId>
   - {static} addIfSpawn(TreeSet<BiomeId>, Object, BiomeId)
   - {static} isSpawn(Object) : boolean
+  - {static} reliefs(List<?>, List<BiomeNode>) : Map<BiomeId, List<ReliefId>>
+  - {static} addReliefs(Map<BiomeId, List<ReliefId>>, Object, BiomeId)
+  - {static} readRelief(JsonFields, Object) : ReliefId
   - {static} idOf(Object) : String
   - {static} readShape(JsonFields) : ShapeProfile
   - {static} profileOf(JsonFields) : String
@@ -58,6 +61,7 @@ biomegraph.io.GraphReader ..> biomegraph.graph.ElongatedShape
 biomegraph.io.GraphReader ..> biomegraph.graph.GraphRuleException
 biomegraph.io.GraphReader ..> biomegraph.io.JsonFields
 biomegraph.io.GraphReader ..> biomegraph.io.MinimalJson
+biomegraph.io.GraphReader ..> biomegraph.graph.ReliefId
 biomegraph.io.GraphReader ..> biomegraph.graph.Requirement
 biomegraph.io.GraphReader ..> biomegraph.graph.ShapeProfile
 biomegraph.io.GraphReader ..> biomegraph.graph.WidthRange

@@ -40,17 +40,20 @@ class ActiveWorld {
   - {static} current : ActiveWorld
   - worldMap : WorldMap
   - holders : SortedMap<BiomeId, Holder<Biome>>
-  - palette : PlaceholderPalette
+  - reliefWeights : ReliefWeights
   - spawnColumn : BlockColumn
   ~ {static} onServerAboutToStart(ServerAboutToStartEvent)
   ~ {static} onServerStopped(ServerStoppedEvent)
   ~ {static} current() : ActiveWorld
+  ~ {static} registeredReliefs() : SortedMap<ReliefId, ReliefFunction>
   - {static} prepareOnce() : ActiveWorld
 }
 class BiomeGraphMod {
   + {static} MOD_ID : String
   - {static} BIOME_SOURCE_NAME : String
   - {static} CHUNK_GENERATOR_NAME : String
+  - {static} RELIEF_NAME : String
+  - {static} RELIEF_BLEND_NAME : String
   - {static} registerWorldgenTypes(RegisterEvent)
   ~ {static} id(String) : ResourceLocation
 }
@@ -73,43 +76,47 @@ class GraphResources {
   ~ {static} load(ResourceManager) : GraphBundle
   - {static} text(ResourceLocation, Resource) : String
 }
-class PlaceholderChunkGenerator {
-  ~ {static} CODEC : MapCodec<PlaceholderChunkGenerator>
-  - {static} MIN_Y : int
-  - {static} GEN_DEPTH : int
-  - {static} SEA_LEVEL : int
-  - {static} LAND_SURFACE_Y : int
-  - {static} OCEAN_FLOOR_Y : int
-  - {static} CHUNK_WIDTH : int
+class RegisteredReliefs {
+  ~ {static} of(RegistryAccess) : SortedMap<ReliefId, ReliefFunction>
+  - {static} addIfRelief(SortedMap<ReliefId, ReliefFunction>, ResourceLocation, DensityFunction)
+}
+class ReliefBlend {
+  ~ {static} CODEC : MapCodec<ReliefBlend>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefBlend>
+  - {static} UNWIRED_BOUND : double
+  - reliefs : DensityFunction[*]
+  - columnWeights : ThreadLocal<ColumnWeights>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
+  - weightedDensity(FunctionContext, double, int) : double
+}
+class ColumnWeights <<static>> {
+  - weights : double[*]
+  - blockX : int
+  - blockZ : int
+  - fill(int, int)
+}
+class ReliefChunkGenerator {
+  ~ {static} CODEC : MapCodec<ReliefChunkGenerator>
   # codec() : MapCodec<? extends ChunkGenerator>
   + validate()
-  + createState(HolderLookup<StructureSet>, RandomState, long) : ChunkGeneratorStructureState
-  + applyBiomeDecoration(WorldGenLevel, ChunkAccess, StructureManager)
-  + fillFromNoise(Blender, RandomState, StructureManager, ChunkAccess) : CompletableFuture<ChunkAccess>
-  - {static} fillColumn(ChunkAccess, BlockPos.MutableBlockPos, int, int, BlockState[], Heightmap, Heightmap)
-  - {static} column(int, int) : BlockState[]
-  - {static} blockAt(int, PlaceholderPalette.ColumnStyle) : BlockState
-  - {static} surfaceY(PlaceholderPalette.ColumnStyle) : int
-  - {static} topY(PlaceholderPalette.ColumnStyle) : int
-  + getBaseHeight(int, int, Heightmap.Types, LevelHeightAccessor, RandomState) : int
-  + getBaseColumn(int, int, LevelHeightAccessor, RandomState) : NoiseColumn
-  + addDebugScreenInfo(List<String>, RandomState, BlockPos)
-  + buildSurface(WorldGenRegion, StructureManager, RandomState, ChunkAccess)
-  + applyCarvers(WorldGenRegion, long, RandomState, BiomeManager, StructureManager, ChunkAccess, GenerationStep.Carving)
-  + spawnOriginalMobs(WorldGenRegion)
-  + getGenDepth() : int
-  + getSeaLevel() : int
-  + getMinY() : int
 }
-class PlaceholderPalette {
-  - styles : Map<BiomeId, ColumnStyle>
-  ~ {static} of(Map<BiomeId, String>, Map<BiomeId, Holder<Biome>>) : PlaceholderPalette
-  - {static} holder(Map<BiomeId, Holder<Biome>>, BiomeId) : Holder<Biome>
-  - {static} blockState(BiomeId, String) : BlockState
-}
-class ColumnStyle <<record>> {
-  + surface : BlockState
-  + ocean : boolean
+class ReliefFunction <<record>> {
+  + density : DensityFunction
+  + blendBlocks : int
+  - {static} MAX_BLEND_BLOCKS : int
+  ~ {static} CODEC : MapCodec<ReliefFunction>
+  - {static} DISPATCH : KeyDispatchDataCodec<ReliefFunction>
+  + compute(FunctionContext) : double
+  + fillArray(double[], ContextProvider)
+  + mapAll(Visitor) : DensityFunction
+  + minValue() : double
+  + maxValue() : double
+  + codec() : KeyDispatchDataCodec<? extends DensityFunction>
 }
 class SpawnPlacer {
   - {static} FACING_ANGLE : float
@@ -130,6 +137,9 @@ class WorldStart {
   ~ {static} prepare(MinecraftServer) : ActiveWorld
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
   - {static} created(MinecraftServer, Path) : ActiveWorld
+  - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
+  - {static} requireRegistered(SortedMap<ReliefId, ReliefFunction>, ReliefId, String)
   - {static} logRejected(String)
   - {static} resolveBiomes(MinecraftServer, Collection<BiomeId>) : Map<BiomeId, Holder<Biome>>
   - {static} holder(Registry<Biome>, BiomeId) : Holder<Biome>
@@ -144,7 +154,9 @@ class WorldStart {
 }
 
 biomegraph.mod.GraphBiomeSource --|> net.minecraft.world.level.biome.BiomeSource
-biomegraph.mod.PlaceholderChunkGenerator --|> net.minecraft.world.level.chunk.ChunkGenerator
-biomegraph.mod.PlaceholderPalette *--> biomegraph.mod.ColumnStyle
+biomegraph.mod.ReliefBlend ..|> net.minecraft.world.level.levelgen.DensityFunction
+biomegraph.mod.ReliefBlend *--> biomegraph.mod.ColumnWeights
+biomegraph.mod.ReliefChunkGenerator --|> net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator
+biomegraph.mod.ReliefFunction ..|> net.minecraft.world.level.levelgen.DensityFunction
 
 @enduml
