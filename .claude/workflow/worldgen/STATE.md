@@ -1,3 +1,157 @@
+## 2026-12-26 12:00 — Increment 11 (bent and jittered hex borders) — Phase: Commit
+
+**Status:** awaiting-validation
+
+**Pending documents:** none
+
+**Phase & Gate:** The user validated the review fixes. Committed on branch increment-11-border-bending in six commits (hex, warp, builder, mod, docs, workflow); nothing merged or pushed. Gate: the user validates the commits before Report.
+
+**What changed:**
+- 38ee72e feat(hex): points between blocks, rim hexes, exact centres, shared steps.
+- a1aa7cb feat(warp): the bend, jitter, raster, specks, check and fallback.
+- 3b31466 feat(builder): the image tool, shared seed generation and thread count.
+- f23a87b feat(mod): shaping at server start, fallbacks logged.
+- docs(worldgen): design.md section and regenerated class diagrams; the warp preview files are deleted.
+- chore(workflow): NEEDS and STATE for increment 11.
+
+**Decisions made:**
+- Generated diagrams were written with CRLF; git stores them as LF, so only real changes are committed.
+
+**State of known issues:**
+- None new. The measurement probes stay in the scratchpad and are not committed.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report: close increment 11, update the memory note; merge into main only if the user says so.
+
+## 2026-12-26 11:30 — Increment 11 (bent and jittered hex borders) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/warp.preview.puml, doc/Modelisation/Packages/warp_preview.svg, doc/Modelisation/Packages/warp_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user validated the Build in DEV_TEST. Three reviews ran (warp classes; tests, builder and mod; architecture and docs). The user agreed to fix every finding but three dropped ones, the shared region labelling included, and chose option A for the uncapped area bumps. Fixed, tested, measured, re-checked on the dev server, redeployed. Gate: the user checks the fixes before Commit.
+
+**What changed:**
+- A sample no jittered outline takes, enclosed by outlines, is a gap: between border hexes it becomes border; next to a map hex it is read as that hex and breaks the scale (new rule GAP), so a weaker scale is tried. A bent point inside the map that no hex covers fails with its position (it used to crash with an index error or fall back silently).
+- Specks read only neighbours in pieces that stay, in rounds, so touching specks no longer trade cells; one shared labelling (RegionPieces) serves SpeckAbsorber and RasterRegions (union-find removed); LayoutRegions is built once per attempt.
+- BentMap: the world's biome map; past the raster's edge it reads the rim hex at the bent point, as the edge does, so no seam shows in the outer ocean. BentWorld holds it and lists why each stronger scale was rejected; WorldStart logs each fallback as a warning.
+- WorldBender names seed, world and scale on any failure while shaping. The rasterizer's failure message keeps its cause.
+- Settings: one finite, non-negative check (SettingRules) for WarpSettings, JitterSettings and BorderWarp's strength (NaN and infinity were let through).
+- HexBlockMapping.rimCellAt fails at the map centre; exact hex centres and HexLattice.steps/stepAt are shared, so EdgeJitter no longer repeats hex geometry. HexOutline derives insideMap from its cell. The 5% and the quart area are one constant each.
+- BorderWarp, CellRasterizer, DeterministicSine, BentPoint and BendCheck are package-private; CellRaster exposes a read view by quart. BentMapImage moved to builder (no image code in the mod jar). The tools' thread count lives in SeedGeneration; BendImageCommand rejects a repeated scale.
+- Docs: design.md no longer claims no overlap, notes the gaps and the uncapped bumps, and its Known limits line is current; Javadoc fixes (hex area, "gains").
+- Tests: pinned raster hash of a world shaped by the world setting; grid allowance just inside and outside; borderQuartEdges; rimCellAt west, north, beyond the map and at the centre; HexLattice steps; AreaBalance solution and wrong length; every settings check with its value in the message; nested specks, a border speck, the tie order; corner just under the limit; a missing outline recorded as gaps; the raster margin judged by bending the quarts just outside it; BentMap at and past the raster's edge; CommandArguments numbers. 544 tests pass in 72 classes.
+
+**Decisions made:**
+- User: area bumps stay uncapped (option A). Measured over 20 seeds: 4.6% of sides need more than their room, median 3.7 and at most 43 blocks beyond it (sides shortened by moved corners). Docs say so.
+- User: the shared labelling is part of the fix.
+- User: a crash while jittering must be measured and avoided; gaps by a map hex became a broken rule of the scale, not a crash.
+- Dropped: a free core during world creation (the user wants all cores for the game), the old partial path in an earlier STATE entry, overlap of a few samples (decided at Build).
+
+**State of known issues:**
+- Measured: 0 of 1,000 seeds have a gap next to a map hex at any of the 5 scales (gaps occur only in the border ring: 15 samples over 20 seeds). 100 of 100 generated seeds land on scale 1.0 through the full game path, none falls back, none fails; shaping 4.0 s on average, 4.3 s at most on 6 threads; generation 53.9 s on average, 57.7 s at most with 6 seeds side by side.
+- Loading stops only if all five scales break a rule, the last being plain hexagons with no bend or jitter.
+- Dev server, fresh world, seed 1: world 63ba4981…, raster aac5e61a… as before the fixes, generation 37.5 s, shaping 2.9 s, Done in 41.6 s. Redeployed to DEV_TEST.
+- Untested: AreaBalance's no-convergence throw (would need an injected iteration cap).
+
+**Next steps:**
+1. The user checks the fixes.
+2. Commit: regenerate diagrams, delete the preview files.
+3. Report, then merge into main if the user says so.
+
+## 2026-12-25 22:00 — Increment 11 (bent and jittered hex borders) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/warp.preview.puml, doc/Modelisation/Packages/warp_preview.svg, doc/Modelisation/Packages/warp_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** Build done on branch increment-11-border-bending, nothing committed. Gate: the user walks a new world in DEV_TEST (mod deployed) and validates the look and the build.
+
+**What changed:**
+- Core `warp`: JitterSettings, EdgeJitter, WavySide, AreaBalance, HexOutline, JitteredHexes, SpeckAbsorber added; WarpSettings now holds the bend strength, the jitter and the scales; CellRasterizer reads the jittered hex at each bent point; WorldBender tries scales; BendCheck's area rule gains the grid allowance; RasterRegions counts border quart edges; BentMapImage draws the raster.
+- Core `hex`: HexBlockMapping gains cellAt and isInsideMap for points between blocks, the map extents, hex area and side, radius, width and rimCellAt.
+- Builder: BendImageCommand and the `bendImages` task; SeedGeneration taken out of GenerateCommand for both commands; CommandArguments reads non-negative numbers.
+- Mod: WorldStart bends and jitters after generating, on all processors, and logs scale, raster hash and time; ActiveWorld reads the raster, the unshaped mapping beyond it.
+- Tests for every new class; doc/design.md section "Bent and jittered borders".
+
+**Decisions made:**
+- User: area rule loosened by the grid's rounding along each region's border (option b): 1.5 quarts per square root of its border length in quart edges, on top of 5% of one hexagon. Every area failure in the 5-seed run was this rounding (450 to 690 blocks² against 433); the shapes keep area exactly.
+- Waves fade with a squared sine near corners: with a plain sine, sides crossed each other at corners (44 outlines of 4921).
+- Wave plus area bump stays within the side's room: the bump takes its share first.
+- Where neighbouring outlines still overlap by a few grid samples (0 to 16 per world, from moved corners and bumps), the hex drawn last takes them; the check judges the resulting map. Not a rule of its own (a deviation from the drawn diagram, which had none either).
+- Border points, also inside the jittered border ring, read the rim hex in their direction, so the endless ocean beyond the map is unchanged.
+
+**State of known issues:**
+- `JitteredHexes.draw` takes no thread count (diagram showed one): 0.35 s single-threaded.
+- Generation alone ran up to 63 s in the 20-seed probe with 6 seeds side by side; in the dev server one seed took 40.5 s.
+- An error line about spawn placements comes from the added biome mods, not from this mod.
+
+**Next steps:**
+1. The user starts a new world in DEV_TEST, flies over borders, and validates.
+2. Review, Commit (regenerate diagrams, delete the warp.preview files), Report.
+
+## 2026-12-25 10:00 — Increment 11 (bent and jittered hex borders) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/warp.preview.puml, doc/Modelisation/Packages/warp_preview.svg, doc/Modelisation/Packages/warp_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** Spec reopened during Build. The user rejected the look of the bend alone (strengths 14 to 60: swirls and strands) and asked for the old mod's edge jitter. Probe images were rendered for jitter alone and for a bend under the jitter; the user picked bend strength 10 with a jitter of 4 wave points, 28 blocks per side and 20 blocks per corner. Gate: the user validates the amended rows, the amended diagram and the proposals below.
+
+**What changed:**
+- NEEDS: rows for the look, legality, fail loud and the image tool now name the bend plus jitter setting instead of a bend strength.
+- Diagram draft amended: new EdgeJitter, JitteredHexes and SpeckAbsorber in `warp`; JitterSettings next to WarpSettings; CellRasterizer reads the jittered hex at each bent point.
+- Built so far and kept: DeterministicSine, WarpSettings, BentPoint, BorderWarp, CellRaster, CellRasterizer, RasterRegions, BendCheck, BendViolation, WorldBender, BentWorld, BentMapImage, BendImageCommand, the mod wiring; their tests pass.
+
+**Decisions made:**
+- User: the look is a gentle bend (strength 10) under the edge jitter (4 points, 28 blocks per side, 20 blocks per corner); stronger jitter leaves specks cut off from their region.
+- User: corners move as well as sides.
+- Approach: each hex side becomes a wavy line through 4 offset points, smoothed 3 times, between its moved corners; both hexes on a side compute the same line from the corner positions, so no gap or overlap. The jittered hexes are drawn once on a 2-block grid; each quart reads the jittered hex at its bent point.
+- Proposed, to confirm: each side's wave adds no net area, and each corner's move is evened out across its 3 hexes by small extra bumps on its 3 sides, so the area rule can hold; measured, not assumed.
+- Proposed, to confirm: specks are prevented at the source (each side's wave fades out near the corners) and any piece still smaller than 5% of a hexagon (27 quarts) takes the cell around it before the check runs; the check stays strict.
+- Proposed, to confirm: fallback settings scale bend and jitter together, 100%, 75%, 50%, 25%, then none; a world that fails every one stops loading.
+
+**State of known issues:**
+- In the probe, every setting breaks the area rule (about 80 regions) and splits 41 to 65 regions into small specks; the area-neutral jitter and the speck rule above are untested.
+- Probe timing on the saved world at 6 threads: jitter 0.5 s, bend plus lookup 3.3 s.
+
+**Next steps:**
+1. The user validates the amended rows, the diagram and the three proposals.
+2. Build test first: EdgeJitter (shared sides, area-neutral), JitteredHexes, SpeckAbsorber; wire into CellRasterizer and WorldBender; image run over 5 generated seeds; then the 20-seed probe, timing, determinism and DEV_TEST.
+
+## 2026-12-23 10:00 — Increment 11 (bent hex borders) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/warp.preview.puml, doc/Modelisation/Packages/warp_preview.svg, doc/Modelisation/Packages/warp_preview.png (deleted at Commit, after the diagrams are regenerated)
+
+**Phase & Gate:** The user opened increment 11 with its needs: the hexagons cannot be guessed, bending does not make a world invalid by changing neighbours or sizes, bent borders look like natural borders. Choices settled in discussion; NEEDS rows drafted (7); class diagram drafted. Gate: the user validates the rows, the diagram and the open proposals.
+
+**What changed:**
+- NEEDS: seven rows for bent borders (hidden hexagons, legality kept, polygonal worlds unchanged, fail loud, 60 s, determinism, image tool).
+- Diagram draft: new core package `warp` (WarpSettings, BorderWarp, BentPoint, DeterministicSine, CellRaster, CellRasterizer, RasterRegions, BendCheck, BendViolation, WorldBender, BentWorld); builder BendImageCommand; mod WorldStart and ActiveWorld changed.
+- Branch increment-11-border-bending cut from main.
+
+**Decisions made:**
+- User: saved worlds and generated worlds stay polygonal; the generated world is bent only on its way into Minecraft.
+- User: the shape rule is judged on the hex layout; bending must not change a biome's general shape.
+- User: every world is checked at server start; if no strength passes, loading stops with a message (fail loud).
+- User: the strength is picked by looking at generated images over several worlds.
+- User: "natural" means the shape of the border line; terrain blending stays for terrain shaping.
+- User: the area tolerance is absolute, 5% of one hexagon (433 blocks² at 100-block hexes), not a share of the region, so larger biomes get no more leeway.
+- User: world creation stays within 60 s in total, bending included; compromise only if that proves impossible.
+- Approach (from the old mod, adapted): a sum of divergence-free sine waves, each point carried along the flow (cannot fold, keeps area); waves not snapped to a tile (the map is finite); strengths tried strongest first. The checked quart raster of hex cells becomes the world's biome map, so chunk generation looks cells up instead of bending again. Beyond the raster, the unbent rim mapping.
+- Proposed, to confirm: a required contact is kept when the region still shares at least one hex edge's length (58 blocks) of border with one of its alternatives; the probe for the legality row uses 20 seeds, as the generator measurement does.
+
+**State of known issues:**
+- Unmeasured cost: about 3.5 million quarts over the R40 map; a rough estimate is 70 to 110 s on one thread, about 8 s on 12. To fit, the sine must be fast and deterministic and the flow steps few; the old mod used 40 waves and 8 steps.
+- The beach is the only elongated biome; a one-hex-wide strip can be pinched in two by a strong bend; the check catches it, and the strength picked must keep beaches whole.
+
+**Next steps:**
+1. The user validates the NEEDS rows, the diagram and the two proposals.
+2. Build test first: warp field and determinism, raster, check, bender, image tool; then the mod; then timing on the dev server and the image review.
+
 ## 2026-12-22 10:00 — Increment 10 (the mod in Minecraft, placeholder terrain) — Phase: Report
 
 **Status:** validated
