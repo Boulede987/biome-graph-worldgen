@@ -493,6 +493,42 @@ Measured: 20 of 20 generated seeds legal at scale 1.0; bending 4.0 s on average 
 the dev server (12 threads, seed 1: generation 40.5 s, start done in 44.7 s); the same raster hash in
 two separate runs and in the game.
 
+## Roadmap (2026-12-26)
+
+What the mod does not cover yet, ordered by what each piece needs from the others (user: "if it can't
+physically be built correctly, it doesn't matter which one is wanted first"). Each item is one or more
+increments, each run through the usual Spec, Build, Review, Commit and Report workflow; its needs are
+settled in its own Spec, not here.
+
+1. **World-creation progress on screen.** The vanilla loading screen says nothing during the
+   generator's 40 s and the 3 s of shaping. Hook the client's loading screen to report generation and
+   shaping progress. Depends on nothing; every later DEV_TEST check waits on it.
+2. **Terrain approach study.** Decide how the 3D terrain is made before making it. To discuss in
+   detail at that point. Starting facts (Minecraft 1.18 and later, to verify in the study): a biome
+   does not carry a terrain shape. The terrain comes from noise fields (continentalness, erosion,
+   peaks and valleys, weirdness) and vanilla picks the biome from those same fields, which is why
+   both match; a biome brings its surface blocks, features and mobs. Biome-only mods insert biomes into
+   that climate table and inherit vanilla terrain; terrain mods replace the noise settings. Here the
+   biome comes from the hex map, so vanilla noise would put mountains where the map does not want
+   them unless its fields are driven by the map (for example continentalness from distance to the
+   coast). A throwaway prototype answers whether vanilla generation, steered by the map, is good
+   enough, or whether a generator of its own is needed.
+3. **3D terrain**, by the chosen approach. Replaces the flat placeholder terrain.
+4. **Structures.** The world is finite: count which vanilla and modded structures appear inside the
+   map at their usual spacing; check that structure placement works with this biome source.
+   Strongholds are placed in rings reaching far beyond the map (into the endless ocean) and must be
+   brought inside it, since the End depends on them.
+5. **Rivers, lakes, fissures.** Fissures (carvers) and lakes (features) may come with the terrain
+   approach; rivers need a decision (river biome in the hex layout, or carved across the shaped map).
+6. **Several islands.** The border stays ocean; the land splits into several islands, split freely by
+   the generator as long as every rule holds (user decision), instead of one island with only
+   ocean-linked biomes apart. A graph and generator change. Caution: the old pipeline's finite-land
+   increments were all negative, with a different search; the full-map search may differ.
+7. **Underground biomes.** A layer of biomes under the surface with rules of its own: allowed
+   neighbours, minimum depth, and which biomes may lie above or below. Rules are set by the user in the
+   graph editor, like the surface rules, not taken from the mod a biome comes from. Needs the terrain's
+   surface height for depth.
+
 ## Editor feedback and "not broken"
 
 A graph version is **not broken** when all of these hold:
@@ -535,7 +571,6 @@ The editor also shows each biome's depth, so a new forbid rule that pushes a bio
 - [ ] Builder step budgets for generation time.
 - [ ] Width rule: not checked yet by the builder or the validator.
 
-**Next steps:**
-
-1. Choose between work on the unclaimed gaps in the builder and a stronger relaxation (positions of a few hexes, or the coarse lattice as a relaxation rather than a first level).
-2. Seed-fuzz harness (Tier 3).
+**Next steps:** see the Roadmap section. (Earlier steps here, builder gaps versus a stronger
+relaxation and a seed-fuzz harness, were overtaken by the full-map search of increment 6 and the
+generator of increment 7.)
