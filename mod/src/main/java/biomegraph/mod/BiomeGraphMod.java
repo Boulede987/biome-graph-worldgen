@@ -7,13 +7,15 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** Registers the biome source and chunk generator named in the mod's overworld dimension, and the world's lifecycle listeners. */
+/** Registers the biome source, chunk generator and density function types the mod's datapack names, and the world's lifecycle listeners. */
 @Mod(BiomeGraphMod.MOD_ID)
 public final class BiomeGraphMod {
 
     public static final String MOD_ID = "biomegraphworldgen";
     private static final String BIOME_SOURCE_NAME = "graph";
-    private static final String CHUNK_GENERATOR_NAME = "placeholder";
+    private static final String CHUNK_GENERATOR_NAME = "relief_noise";
+    private static final String RELIEF_NAME = "relief";
+    private static final String RELIEF_BLEND_NAME = "relief_blend";
 
     public BiomeGraphMod(IEventBus modEventBus) {
         modEventBus.addListener(BiomeGraphMod::registerWorldgenTypes);
@@ -25,7 +27,11 @@ public final class BiomeGraphMod {
 
     private static void registerWorldgenTypes(RegisterEvent event) {
         event.register(Registries.BIOME_SOURCE, helper -> helper.register(id(BIOME_SOURCE_NAME), GraphBiomeSource.CODEC));
-        event.register(Registries.CHUNK_GENERATOR, helper -> helper.register(id(CHUNK_GENERATOR_NAME), PlaceholderChunkGenerator.CODEC));
+        event.register(Registries.CHUNK_GENERATOR, helper -> helper.register(id(CHUNK_GENERATOR_NAME), ReliefChunkGenerator.CODEC));
+        event.register(Registries.DENSITY_FUNCTION_TYPE, helper -> {
+            helper.register(id(RELIEF_NAME), ReliefFunction.CODEC);
+            helper.register(id(RELIEF_BLEND_NAME), ReliefBlend.CODEC);
+        });
     }
 
     static ResourceLocation id(String path) {

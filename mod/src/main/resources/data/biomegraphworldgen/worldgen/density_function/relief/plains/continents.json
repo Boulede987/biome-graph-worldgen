@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": 0.095,
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": 0.205,
+    "argument2": "minecraft:overworld/continents"
+  }
+}

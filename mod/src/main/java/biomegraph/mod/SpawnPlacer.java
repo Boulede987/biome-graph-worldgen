@@ -17,7 +17,7 @@ final class SpawnPlacer {
 
     static void onCreateSpawnPosition(LevelEvent.CreateSpawnPosition event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !Level.OVERWORLD.equals(level.dimension())
-            || !(level.getChunkSource().getGenerator() instanceof PlaceholderChunkGenerator generator)) {
+            || !(level.getChunkSource().getGenerator() instanceof ReliefChunkGenerator generator)) {
             return;
         }
         BlockColumn column = ActiveWorld.current().spawnColumn();

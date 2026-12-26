@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.ReliefId;
 import biomegraph.hex.BlockColumn;
 import biomegraph.hex.HexBlockMapping;
 import biomegraph.hex.HexLattice;
@@ -42,7 +43,10 @@ class WorldMapFileTest {
     private static final WorldLayout LAYOUT = new WorldLayout(1, List.of(SEA, LAND, HILLS, SEA, LAND, SEA, SEA));
     private static final int[] CELLS = {1, 0, 2, 3, 4, 5, 6, 6};
     private static final boolean[] INSIDE = {false, true, true, false, true, false, false, true};
-    private static final WorldMap MAP = new WorldMap(LAYOUT, CellRaster.of(-3, 2, 4, 2, CELLS, INSIDE), 4);
+    private static final ReliefId PLAINS = new ReliefId("test", "relief/plains");
+    private static final ReliefId FLAT = new ReliefId("test", "relief/flat");
+    private static final List<ReliefId> RELIEFS = List.of(FLAT, PLAINS, FLAT, FLAT, PLAINS, FLAT, FLAT);
+    private static final WorldMap MAP = new WorldMap(LAYOUT, CellRaster.of(-3, 2, 4, 2, CELLS, INSIDE), RELIEFS, 4);
     private static final String SOURCE = "probe.worldmap";
     /** Header ints: magic number, format version, radius, biome count. */
     private static final int VERSION_OFFSET = Integer.BYTES;
@@ -64,6 +68,7 @@ class WorldMapFileTest {
         assertEquals(LayoutHash.of(MAP.layout()), LayoutHash.of(read.layout()));
         assertEquals(MAP.raster().fingerprint(), read.raster().fingerprint());
         assertEquals(MAP.spawnCell(), read.spawnCell());
+        assertEquals(RELIEFS, read.reliefByCell());
     }
 
     @Test
@@ -145,7 +150,8 @@ class WorldMapFileTest {
     void aFailedWriteLeavesNoFile(@TempDir Path folder) throws IOException {
         int radius = WorldMapFile.MAX_RADIUS + 1;
         WorldLayout tooLarge = new WorldLayout(radius, Collections.nCopies(HexLattice.cellCount(radius), SEA));
-        WorldMap map = new WorldMap(tooLarge, CellRaster.of(0, 0, 1, 1, new int[] {0}, new boolean[] {true}), 0);
+        WorldMap map = new WorldMap(tooLarge, CellRaster.of(0, 0, 1, 1, new int[] {0}, new boolean[] {true}),
+            Collections.nCopies(HexLattice.cellCount(radius), FLAT), 0);
 
         assertThrows(IllegalArgumentException.class, () -> WorldMapFile.write(folder.resolve("overworld.worldmap"), map));
 
@@ -199,16 +205,17 @@ class WorldMapFileTest {
 
     /** The layout header, then each name as a two-byte length and its UTF-8 bytes. */
     private static int firstHexOffset() {
-        return Integer.BYTES * LAYOUT_HEADER_INTS + MAP.biomes().stream().mapToInt(WorldMapFileTest::nameBytes).sum();
+        return Integer.BYTES * LAYOUT_HEADER_INTS + MAP.biomes().stream().mapToInt(biome -> nameBytes(biome.toString())).sum();
     }
 
-    private static int nameBytes(BiomeId biome) {
-        return Short.BYTES + biome.toString().getBytes(StandardCharsets.UTF_8).length;
+    private static int nameBytes(String name) {
+        return Short.BYTES + name.getBytes(StandardCharsets.UTF_8).length;
     }
 
-    /** After the hex indices: spawn hex, min quart x, min quart z. */
+    /** After the hex biome indices: the relief table, each hex's relief index, spawn hex, min quart x, min quart z. */
     private static int widthOffset() {
-        return firstHexOffset() + Integer.BYTES * (LAYOUT.biomeByCell().size() + INTS_BEFORE_WIDTH);
+        int reliefTable = Integer.BYTES + MAP.reliefs().stream().mapToInt(relief -> nameBytes(relief.toString())).sum();
+        return firstHexOffset() + reliefTable + Integer.BYTES * (LAYOUT.biomeByCell().size() * 2 + INTS_BEFORE_WIDTH);
     }
 
     private static byte[] centreBytes(BlockColumn centre) {

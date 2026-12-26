@@ -4,8 +4,11 @@ import java.nio.file.Path;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 
 import org.slf4j.Logger;
@@ -17,15 +20,18 @@ import biomegraph.builder.VarietySettings;
 import biomegraph.builder.WorldGenerator;
 import biomegraph.graph.BiomeId;
 import biomegraph.graph.BiomeNode;
+import biomegraph.graph.ReliefId;
+import biomegraph.graph.BiomeGraph;
 import biomegraph.io.GraphBundle;
 import biomegraph.layout.LayoutHash;
+import biomegraph.layout.ReliefPick;
 import biomegraph.layout.SpawnHex;
 import biomegraph.layout.UsableLibraryWorlds;
-import biomegraph.terrain.PlaceholderBlocks;
 import biomegraph.tier1.HexGraph;
 import biomegraph.warp.BentWorld;
 import biomegraph.warp.WarpSettings;
 import biomegraph.warp.WorldBender;
+import biomegraph.warp.ReliefWeights;
 import biomegraph.warp.WorldMap;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -51,7 +57,7 @@ final class WorldStart {
 
     static boolean usesThisMod(MinecraftServer server) {
         LevelStem overworld = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
-        return overworld != null && overworld.generator() instanceof PlaceholderChunkGenerator;
+        return overworld != null && overworld.generator() instanceof ReliefChunkGenerator;
     }
 
     static ActiveWorld prepare(MinecraftServer server) {
@@ -65,8 +71,11 @@ final class WorldStart {
 
     private static ActiveWorld activeWorld(MinecraftServer server, WorldMap map) {
         Map<BiomeId, Holder<Biome>> holders = resolveBiomes(server, map.biomes());
-        PlaceholderPalette palette = PlaceholderPalette.of(PlaceholderBlocks.of(map.biomes()), holders);
-        return new ActiveWorld(map, holders, palette);
+        SortedMap<ReliefId, ReliefFunction> registered = RegisteredReliefs.of(server.registryAccess());
+        map.reliefs().forEach(relief -> requireRegistered(registered, relief, "the world map"));
+        Map<ReliefId, Integer> blendBlocks = new TreeMap<>();
+        registered.forEach((relief, function) -> blendBlocks.put(relief, function.blendBlocks()));
+        return new ActiveWorld(map, holders, new ReliefWeights(map, List.copyOf(registered.keySet()), blendBlocks));
     }
 
     /** The active world is built before the map is stored: a map the mod cannot use must not be kept in the player world. */
@@ -75,15 +84,39 @@ final class WorldStart {
         GraphBundle bundle = timed("reading the biome graph", () -> GraphResources.load(server.getResourceManager()));
         HexGraph graph = HexGraph.of(bundle.graph());
         requireLandSpawnBiomes(bundle, resolveBiomes(server, bundle.graph().biomes().stream().map(BiomeNode::id).toList()));
+        requireReliefs(bundle.graph(), RegisteredReliefs.of(server.registryAccess()));
         UsableLibraryWorlds usable = UsableLibraryWorlds.of(graph, bundle.libraryWorlds());
         usable.rejected().forEach(WorldStart::logRejected);
         GeneratedWorld generated = timed("generating the layout", () -> generate(seed, graph, usable));
         BentWorld bent = timed("shaping the borders", () -> bend(seed, graph, generated));
-        WorldMap map = new WorldMap(generated.layout(), bent.raster(), SpawnHex.of(graph, generated.layout()));
+        List<ReliefId> reliefs = ReliefPick.of(bundle.graph(), generated.layout(), seed);
+        WorldMap map = new WorldMap(generated.layout(), bent.raster(), reliefs, SpawnHex.of(graph, generated.layout()));
         ActiveWorld active = activeWorld(server, map);
         timedStep("storing the world map", () -> WorldMapStore.write(file, map));
         logged("world map stored in " + file.toAbsolutePath().normalize(), map);
         return active;
+    }
+
+    /** Every graph biome needs a relief the datapacks define; checked before the 40 s of generation. */
+    private static void requireReliefs(BiomeGraph graph, SortedMap<ReliefId, ReliefFunction> registered) {
+        for (BiomeNode biome : graph.biomes()) {
+            requireBiomeReliefs(graph, biome.id(), registered);
+        }
+    }
+
+    private static void requireBiomeReliefs(BiomeGraph graph, BiomeId biome, SortedMap<ReliefId, ReliefFunction> registered) {
+        List<ReliefId> reliefs = graph.reliefsOf(biome);
+        if (reliefs.isEmpty()) {
+            throw new IllegalStateException(biome + " has no relief; give it at least one \"reliefs\" entry in the graph");
+        }
+        reliefs.forEach(relief -> requireRegistered(registered, relief, biome.toString()));
+    }
+
+    private static void requireRegistered(SortedMap<ReliefId, ReliefFunction> registered, ReliefId relief, String user) {
+        if (!registered.containsKey(relief)) {
+            throw new IllegalStateException(user + " names relief " + relief + ", which no datapack defines as a density function of type biomegraphworldgen:relief;"
+                + " defined: " + registered.keySet());
+        }
     }
 
     private static void logRejected(String rejected) {

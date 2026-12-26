@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": 0.35,
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": 0.05000000000000002,
+    "argument2": "minecraft:overworld/ridges"
+  }
+}

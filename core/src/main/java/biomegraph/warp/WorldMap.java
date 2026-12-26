@@ -3,11 +3,12 @@ package biomegraph.warp;
 import java.util.List;
 
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.ReliefId;
 import biomegraph.layout.WorldLayout;
 
 /**
- * A player world's final biome map, as its chunks read it: the layout, its shaped raster, and the
- * spawn hex chosen when the player world was created. Made once and stored with the player world, so
+ * A player world's final biome map, as its chunks read it: the layout, its shaped raster, each hex's
+ * relief, and the spawn hex chosen when the player world was created. Made once and stored with the player world, so
  * neither the graph nor the mod's code can change it later. Beyond the raster each block reads the
  * raster's nearest edge quart: open border ocean, recomputed from nothing.
  */
@@ -15,16 +16,21 @@ public final class WorldMap {
 
     private final WorldLayout layout;
     private final CellRaster raster;
+    private final List<ReliefId> reliefByCell;
     private final int spawnCell;
 
-    public WorldMap(WorldLayout layout, CellRaster raster, int spawnCell) {
+    public WorldMap(WorldLayout layout, CellRaster raster, List<ReliefId> reliefByCell, int spawnCell) {
         int cellCount = layout.biomeByCell().size();
+        if (reliefByCell.size() != cellCount) {
+            throw new IllegalArgumentException(reliefByCell.size() + " reliefs for the layout's " + cellCount + " hexes");
+        }
         if (spawnCell < 0 || spawnCell >= cellCount) {
             throw new IllegalArgumentException("spawn hex " + spawnCell + " is not one of the layout's " + cellCount + " hexes");
         }
         requireLayoutCells(raster, cellCount);
         this.layout = layout;
         this.raster = raster;
+        this.reliefByCell = List.copyOf(reliefByCell);
         this.spawnCell = spawnCell;
     }
 
@@ -36,6 +42,24 @@ public final class WorldMap {
 
     public BiomeId biomeAtBlock(int blockX, int blockZ) {
         return layout.biomeByCell().get(cellAtBlock(blockX, blockZ));
+    }
+
+    public ReliefId reliefAtBlock(int blockX, int blockZ) {
+        return reliefByCell.get(cellAtBlock(blockX, blockZ));
+    }
+
+    /** The relief of the quart {@code column} quarts east and {@code row} south of the raster's north-west corner, clamped to the raster. */
+    public ReliefId reliefOfQuart(int column, int row) {
+        return reliefByCell.get(raster.cellOfQuart(Math.clamp(column, 0, raster.widthQuarts() - 1), Math.clamp(row, 0, raster.depthQuarts() - 1)));
+    }
+
+    /** Every relief the map uses, in name order. */
+    public List<ReliefId> reliefs() {
+        return reliefByCell.stream().distinct().sorted().toList();
+    }
+
+    public List<ReliefId> reliefByCell() {
+        return reliefByCell;
     }
 
     /** Every biome the map uses, in name order: an order no graph edit can change. */

@@ -7,7 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.TreeSet;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
 import biomegraph.graph.CompactShape;
+import biomegraph.graph.ReliefId;
 import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
 import biomegraph.io.LegacyGraphImporter;
@@ -40,11 +43,21 @@ class StaticCheckerTest {
     }
 
     @Test
-    void committedGraphFileIsTheLegacyImportWithPlainsAsSpawn() throws Exception {
+    void committedGraphFileIsTheLegacyImportWithPlainsAsSpawnAndTheFirstReliefs() throws Exception {
         BiomeGraph imported = LegacyGraphImporter.importFile(LEGACY_GRAPH);
-        BiomeGraph withSpawn = new BiomeGraph(imported.biomes(), imported.allowedPairs(), imported.borderNeighbours(), new TreeSet<>(Set.of(PLAINS)));
+        Map<BiomeId, List<ReliefId>> reliefs = new HashMap<>();
+        imported.biomes().forEach(biome -> reliefs.put(biome.id(), List.of(firstRelief(biome.id()))));
+        BiomeGraph committed = new BiomeGraph(imported.biomes(), imported.allowedPairs(), imported.borderNeighbours(), new TreeSet<>(Set.of(PLAINS)), reliefs);
 
-        assertEquals(GraphWriter.write(withSpawn), Files.readString(MOD_GRAPH));
+        assertEquals(GraphWriter.write(committed), Files.readString(MOD_GRAPH));
+    }
+
+    /** Increment 13: plains rolls, oceans lie flat at y 50, every other biome flat at y 63. */
+    private static ReliefId firstRelief(BiomeId biome) {
+        if (biome.equals(PLAINS)) {
+            return ReliefId.parse("biomegraphworldgen:relief/plains");
+        }
+        return ReliefId.parse(biome.path().contains("ocean") ? "biomegraphworldgen:relief/flat_ocean" : "biomegraphworldgen:relief/flat");
     }
 
     @Test

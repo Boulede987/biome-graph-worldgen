@@ -20,7 +20,7 @@ final class GraphBiomeSource extends BiomeSource {
         return CODEC;
     }
 
-    /** First read while the server creates its levels; PlaceholderChunkGenerator.validate keeps the single-player world screens from reading it earlier. */
+    /** First read while the server creates its levels; ReliefChunkGenerator.validate keeps the single-player world screens from reading it earlier. */
     @Override
     protected Stream<Holder<Biome>> collectPossibleBiomes() {
         return ActiveWorld.current().biomeHolders().stream();

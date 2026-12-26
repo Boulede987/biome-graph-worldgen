@@ -3,6 +3,7 @@ package biomegraph.io;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Map;
 import java.util.OptionalInt;
 import java.util.TreeSet;
 
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import biomegraph.graph.AllowedPair;
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.ReliefId;
 import biomegraph.graph.BiomeNode;
 import biomegraph.graph.CompactShape;
 import biomegraph.graph.ElongatedShape;
@@ -38,7 +40,8 @@ class GraphWriterTest {
                 new AllowedPair(OCEAN, WARM_OCEAN, OptionalInt.of(16))
             ),
             new TreeSet<>(List.of(OCEAN, WARM_OCEAN)),
-            new TreeSet<>(List.of(BEACH))
+            new TreeSet<>(List.of(BEACH)),
+            Map.of(BEACH, List.of(ReliefId.parse("test:relief/plains"), ReliefId.parse("test:relief/flat")), OCEAN, List.of(ReliefId.parse("test:relief/flat_ocean")))
         );
 
         String written = GraphWriter.write(graph);

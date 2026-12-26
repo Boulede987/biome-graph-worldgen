@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.ReliefId;
 import biomegraph.graph.BiomeNode;
 import biomegraph.graph.CompactShape;
 import biomegraph.graph.ElongatedShape;
@@ -84,6 +85,31 @@ class GraphReaderTest {
     @Test
     void rejectsASpawnFlagThatIsNotABoolean() {
         assertRejected(withField(VALID, BEACH_START, "\"spawn\": \"yes\", "), "minecraft:beach", "spawn");
+    }
+
+    @Test
+    void reliefsAreReadInTheirListedOrder() {
+        String json = withField(VALID, BEACH_START, "\"reliefs\": [\"test:relief/plains\", \"test:relief/flat\"], ");
+
+        BiomeGraph graph = GraphReader.read(json);
+
+        assertEquals(List.of(ReliefId.parse("test:relief/plains"), ReliefId.parse("test:relief/flat")), graph.reliefsOf(BEACH));
+        assertEquals(List.of(), graph.reliefsOf(OCEAN));
+    }
+
+    @Test
+    void rejectsAReliefThatIsNotAnId() {
+        assertRejected(withField(VALID, BEACH_START, "\"reliefs\": [\"flat\"], "), "minecraft:beach", "reliefs");
+        assertRejected(withField(VALID, BEACH_START, "\"reliefs\": [3], "), "minecraft:beach", "reliefs");
+    }
+
+    @Test
+    void rejectsAReliefListedTwice() {
+        String json = withField(VALID, BEACH_START, "\"reliefs\": [\"test:relief/flat\", \"test:relief/flat\"], ");
+
+        GraphRuleException error = assertThrows(GraphRuleException.class, () -> GraphReader.read(json));
+
+        assertEquals("minecraft:beach, field reliefs: lists a relief twice: [test:relief/flat, test:relief/flat]", error.getMessage());
     }
 
     @Test

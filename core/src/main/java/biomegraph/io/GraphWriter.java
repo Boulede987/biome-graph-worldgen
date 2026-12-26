@@ -18,6 +18,7 @@ import static biomegraph.io.GraphSchema.PROFILE;
 import static biomegraph.io.GraphSchema.REQUIREMENTS;
 import static biomegraph.io.GraphSchema.SCHEMA_VERSION;
 import static biomegraph.io.GraphSchema.SHAPE;
+import static biomegraph.io.GraphSchema.RELIEFS;
 import static biomegraph.io.GraphSchema.SPAWN;
 import static biomegraph.io.GraphSchema.VERSION;
 import static biomegraph.io.GraphSchema.WIDTH_BLOCKS;
@@ -37,6 +38,7 @@ import biomegraph.graph.BiomeId;
 import biomegraph.graph.BiomeNode;
 import biomegraph.graph.CompactShape;
 import biomegraph.graph.ElongatedShape;
+import biomegraph.graph.ReliefId;
 import biomegraph.graph.Requirement;
 import biomegraph.graph.ShapeProfile;
 
@@ -53,13 +55,13 @@ public final class GraphWriter {
     public static String write(BiomeGraph graph) {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put(SCHEMA_VERSION, VERSION);
-        root.put(BIOMES, graph.biomes().stream().map(node -> biome(node, graph.spawnBiomes().contains(node.id()))).toList());
+        root.put(BIOMES, graph.biomes().stream().map(node -> biome(node, graph.spawnBiomes().contains(node.id()), graph.reliefsOf(node.id()))).toList());
         root.put(ALLOWED_PAIRS, graph.allowedPairs().stream().map(GraphWriter::pair).toList());
         root.put(BORDER, Map.of(ALLOWED_NEIGHBOURS, names(graph.borderNeighbours())));
         return MinimalJson.write(root);
     }
 
-    private static Map<String, Object> biome(BiomeNode node, boolean spawn) {
+    private static Map<String, Object> biome(BiomeNode node, boolean spawn, List<ReliefId> reliefs) {
         Map<String, Object> biome = new LinkedHashMap<>();
         biome.put(ID, node.id().toString());
         if (spawn) {
@@ -73,6 +75,9 @@ public final class GraphWriter {
         biome.put(SHAPE, shape(node.shape()));
         if (!node.requirements().isEmpty()) {
             biome.put(REQUIREMENTS, node.requirements().stream().map(Requirement::alternatives).map(GraphWriter::names).toList());
+        }
+        if (!reliefs.isEmpty()) {
+            biome.put(RELIEFS, reliefs.stream().map(ReliefId::toString).toList());
         }
         return biome;
     }

@@ -25,6 +25,7 @@ import static biomegraph.io.GraphSchema.REQUIREMENTS;
 import static biomegraph.io.GraphSchema.ROOT_KEYS;
 import static biomegraph.io.GraphSchema.SCHEMA_VERSION;
 import static biomegraph.io.GraphSchema.SHAPE;
+import static biomegraph.io.GraphSchema.RELIEFS;
 import static biomegraph.io.GraphSchema.SPAWN;
 import static biomegraph.io.GraphSchema.VERSION;
 import static biomegraph.io.GraphSchema.WIDTH_BLOCKS;
@@ -35,6 +36,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.TreeMap;
 import java.util.Map;
 import java.util.TreeSet;
 
@@ -45,6 +47,7 @@ import biomegraph.graph.BiomeNode;
 import biomegraph.graph.CompactShape;
 import biomegraph.graph.ElongatedShape;
 import biomegraph.graph.GraphRuleException;
+import biomegraph.graph.ReliefId;
 import biomegraph.graph.Requirement;
 import biomegraph.graph.ShapeProfile;
 import biomegraph.graph.WidthRange;
@@ -66,10 +69,11 @@ public final class GraphReader {
         checkVersion(graph);
         List<BiomeNode> biomes = graph.list(BIOMES).stream().map(GraphReader::readBiome).toList();
         TreeSet<BiomeId> spawnBiomes = spawnBiomes(graph.list(BIOMES), biomes);
+        Map<BiomeId, List<ReliefId>> reliefs = reliefs(graph.list(BIOMES), biomes);
         List<AllowedPair> pairs = graph.list(ALLOWED_PAIRS).stream().map(GraphReader::readPair).toList();
         JsonFields border = graph.object(BORDER, BORDER_KEYS);
         TreeSet<BiomeId> borderNeighbours = new TreeSet<>(readIds(border, BORDER, border.list(ALLOWED_NEIGHBOURS)));
-        return graph.build(BIOMES, () -> new BiomeGraph(biomes, pairs, borderNeighbours, spawnBiomes));
+        return graph.build(BIOMES, () -> new BiomeGraph(biomes, pairs, borderNeighbours, spawnBiomes, reliefs));
     }
 
     private static Object parse(String json) {
@@ -118,6 +122,27 @@ public final class GraphReader {
 
     private static boolean isSpawn(Object biome) {
         return JsonFields.of(idOf(biome), BIOMES, biome, BIOME_KEYS).optionalBoolean(SPAWN, false);
+    }
+
+    /** Each biome's listed reliefs; {@code biomes} holds each JSON biome already read, at the same index. */
+    private static Map<BiomeId, List<ReliefId>> reliefs(List<?> biomeJson, List<BiomeNode> biomes) {
+        Map<BiomeId, List<ReliefId>> reliefs = new TreeMap<>();
+        for (int index = 0; index < biomes.size(); index++) {
+            addReliefs(reliefs, biomeJson.get(index), biomes.get(index).id());
+        }
+        return reliefs;
+    }
+
+    private static void addReliefs(Map<BiomeId, List<ReliefId>> reliefs, Object biomeJson, BiomeId id) {
+        JsonFields biome = JsonFields.of(idOf(biomeJson), BIOMES, biomeJson, BIOME_KEYS);
+        biome.optionalList(RELIEFS).ifPresent(list -> reliefs.put(id, list.stream().map(value -> readRelief(biome, value)).toList()));
+    }
+
+    private static ReliefId readRelief(JsonFields owner, Object value) {
+        if (!(value instanceof String text)) {
+            throw new GraphRuleException(owner.subject(), RELIEFS, "relief ids must be strings, got " + value);
+        }
+        return owner.build(RELIEFS, () -> ReliefId.parse(text));
     }
 
     private static String idOf(Object biome) {

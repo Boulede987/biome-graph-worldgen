@@ -1,9 +1,10 @@
 {
   "type": "minecraft:overworld",
   "generator": {
-    "type": "biomegraphworldgen:placeholder",
+    "type": "biomegraphworldgen:relief_noise",
     "biome_source": {
       "type": "biomegraphworldgen:graph"
-    }
+    },
+    "settings": "minecraft:overworld"
   }
 }

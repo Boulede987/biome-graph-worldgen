@@ -1,0 +1,11 @@
+{
+  "type": "biomegraphworldgen:relief",
+  "blend_blocks": 24,
+  "density": {
+    "type": "minecraft:y_clamped_gradient",
+    "from_y": -64,
+    "to_y": 165,
+    "from_value": 1.0,
+    "to_value": -1.0
+  }
+}

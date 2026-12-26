@@ -4,334 +4,400 @@
     {
       "id": "biomesoplenty:floodplain",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:forested_field",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:jacaranda_glade",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:lavender_field",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:mediterranean_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:orchard",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:pasture",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:pumpkin_patch",
       "widthBlocks": {"min": 400, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:rainforest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:rocky_rainforest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:rocky_shrubland",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:shrubland",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:snowblossom_grove",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomesoplenty:snowy_maple_woods",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomeswevegone:dacite_shore",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomeswevegone:maple_taiga",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomeswevegone:rose_fields",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "biomeswevegone:sakura_grove",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:badlands",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:bamboo_jungle",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:beach",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "elongated", "minPerimeterRatio": 1.5},
-      "requirements": [["minecraft:ocean", "minecraft:lukewarm_ocean"]]
+      "requirements": [["minecraft:ocean", "minecraft:lukewarm_ocean"]],
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:birch_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:cherry_grove",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:cold_ocean",
       "widthBlocks": {"min": 650, "max": 1000},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:dark_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:deep_cold_ocean",
       "widthBlocks": {"min": 650, "max": 1500},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:deep_frozen_ocean",
       "widthBlocks": {"min": 650, "max": 1500},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:deep_lukewarm_ocean",
       "widthBlocks": {"min": 650, "max": 1500},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:deep_ocean",
       "widthBlocks": {"min": 650, "max": 1500},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:desert",
       "widthBlocks": {"min": 800, "max": 1500},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:eroded_badlands",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:flower_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:frozen_ocean",
       "widthBlocks": {"min": 650, "max": 1000},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:frozen_peaks",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:grove",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:ice_spikes",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:jagged_peaks",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:jungle",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:lukewarm_ocean",
       "widthBlocks": {"min": 650, "max": 1000},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:mangrove_swamp",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:meadow",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:mushroom_fields",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:ocean",
       "widthBlocks": {"min": 650, "max": 1000},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:old_growth_birch_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:old_growth_pine_taiga",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:old_growth_spruce_taiga",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:plains",
       "spawn": true,
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/plains"]
     },
     {
       "id": "minecraft:savanna",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:savanna_plateau",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:snowy_beach",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:snowy_plains",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:snowy_slopes",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:snowy_taiga",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:sparse_jungle",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:stony_peaks",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:stony_shore",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:sunflower_plains",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:swamp",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:taiga",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:warm_ocean",
       "widthBlocks": {"min": 650, "max": 1000},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat_ocean"]
     },
     {
       "id": "minecraft:windswept_forest",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:windswept_gravelly_hills",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:windswept_hills",
       "widthBlocks": {"min": 300, "max": 700},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:windswept_savanna",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     },
     {
       "id": "minecraft:wooded_badlands",
       "widthBlocks": {"min": 500, "max": 800},
-      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5}
+      "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
+      "reliefs": ["biomegraphworldgen:relief/flat"]
     }
   ],
   "allowedPairs": [

@@ -24,6 +24,7 @@ import java.util.zip.InflaterInputStream;
 import java.util.zip.ZipException;
 
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.ReliefId;
 import biomegraph.hex.HexLattice;
 import biomegraph.layout.WorldLayout;
 import biomegraph.warp.CellRaster;
@@ -31,18 +32,16 @@ import biomegraph.warp.WorldMap;
 
 /**
  * A {@link WorldMap} as bytes, deflated: a magic number and format version, the biome names, each
- * hex's biome by its index in those names, the spawn hex, then the raster's bounds and every quart's
- * cell and inside flag. Biomes are stored by name, so no graph edit can reorder them.
+ * hex's biome by its index in those names, the relief names and each hex's relief likewise, the spawn
+ * hex, then the raster's bounds and every quart's cell and inside flag. Biomes and reliefs are stored
+ * by name, so no graph edit can reorder them.
  */
 public final class WorldMapFile {
 
     /** "BGWM": tells a world map from any other file put in its place. */
     static final int MAGIC = 0x4247574D;
-    /**
-     * Also covers what the file leaves implicit: {@link HexLattice}'s cell order and the placeholder
-     * block order. Tests pin both; a change to either needs a new version.
-     */
-    public static final int FORMAT_VERSION = 1;
+    /** Also covers {@link HexLattice}'s cell order, which the file leaves implicit; a test pins it, and a change needs a new version. */
+    public static final int FORMAT_VERSION = 2;
     /** Far past any map made (radius 40); a larger value is a damaged header, read before allocating. */
     static final int MAX_RADIUS = 100;
     /** About 8 times the radius-40 raster; caps what a damaged header can make the reader allocate. */
@@ -81,6 +80,7 @@ public final class WorldMapFile {
         output.writeInt(MAGIC);
         output.writeInt(FORMAT_VERSION);
         writeLayout(output, map.layout(), map.biomes());
+        writeIndexed(output, map.reliefs().stream().map(ReliefId::toString).toList(), map.reliefByCell().stream().map(ReliefId::toString).toList());
         output.writeInt(map.spawnCell());
         writeRaster(output, map.raster());
         output.flush();
@@ -124,19 +124,24 @@ public final class WorldMapFile {
 
     private static void writeLayout(DataOutputStream output, WorldLayout layout, List<BiomeId> biomes) throws IOException {
         output.writeInt(layout.radius());
-        output.writeInt(biomes.size());
-        Map<BiomeId, Integer> indexOf = new HashMap<>();
-        for (BiomeId biome : biomes) {
-            writeBiomeName(output, biome, indexOf);
+        writeIndexed(output, biomes.stream().map(BiomeId::toString).toList(), layout.biomeByCell().stream().map(BiomeId::toString).toList());
+    }
+
+    /** The distinct names, then each hex's name by its index in them. */
+    private static void writeIndexed(DataOutputStream output, List<String> names, List<String> nameByCell) throws IOException {
+        output.writeInt(names.size());
+        Map<String, Integer> indexOf = new HashMap<>();
+        for (String name : names) {
+            writeName(output, name, indexOf);
         }
-        for (BiomeId biome : layout.biomeByCell()) {
-            output.writeInt(indexOf.get(biome));
+        for (String name : nameByCell) {
+            output.writeInt(indexOf.get(name));
         }
     }
 
-    private static void writeBiomeName(DataOutputStream output, BiomeId biome, Map<BiomeId, Integer> indexOf) throws IOException {
-        indexOf.put(biome, indexOf.size());
-        output.writeUTF(biome.toString());
+    private static void writeName(DataOutputStream output, String name, Map<String, Integer> indexOf) throws IOException {
+        indexOf.put(name, indexOf.size());
+        output.writeUTF(name);
     }
 
     private static void writeRaster(DataOutputStream output, CellRaster raster) throws IOException {
@@ -171,8 +176,9 @@ public final class WorldMapFile {
                 + "; open the player world with the mod version that created it");
         }
         WorldLayout layout = readLayout(input);
+        List<ReliefId> reliefByCell = readIndexed(input, layout.biomeByCell().size(), "relief").stream().map(ReliefId::parse).toList();
         int spawnCell = input.readInt();
-        return new WorldMap(layout, readRaster(input), spawnCell);
+        return new WorldMap(layout, readRaster(input), reliefByCell, spawnCell);
     }
 
     private static WorldLayout readLayout(DataInputStream input) throws IOException {
@@ -180,24 +186,29 @@ public final class WorldMapFile {
         if (radius < 0 || radius > MAX_RADIUS) {
             throw new IllegalArgumentException("radius " + radius + " is outside 0.." + MAX_RADIUS);
         }
-        int biomeCount = input.readInt();
-        List<BiomeId> biomes = new ArrayList<>();
-        for (int index = 0; index < biomeCount; index++) {
-            biomes.add(BiomeId.parse(input.readUTF()));
-        }
-        int cellCount = HexLattice.cellCount(radius);
-        List<BiomeId> biomeByCell = new ArrayList<>(cellCount);
-        for (int cell = 0; cell < cellCount; cell++) {
-            biomeByCell.add(biomeOfCell(biomes, input.readInt(), cell));
-        }
+        List<BiomeId> biomeByCell = readIndexed(input, HexLattice.cellCount(radius), "biome").stream().map(BiomeId::parse).toList();
         return new WorldLayout(radius, biomeByCell);
     }
 
-    private static BiomeId biomeOfCell(List<BiomeId> biomes, int index, int cell) {
-        if (index < 0 || index >= biomes.size()) {
-            throw new IllegalArgumentException("hex " + cell + " names biome " + index + " of " + biomes.size());
+    /** {@code kind} names what the names are in error messages. */
+    private static List<String> readIndexed(DataInputStream input, int cellCount, String kind) throws IOException {
+        int nameCount = input.readInt();
+        List<String> names = new ArrayList<>();
+        for (int index = 0; index < nameCount; index++) {
+            names.add(input.readUTF());
         }
-        return biomes.get(index);
+        List<String> nameByCell = new ArrayList<>(cellCount);
+        for (int cell = 0; cell < cellCount; cell++) {
+            nameByCell.add(nameOfCell(names, input.readInt(), cell, kind));
+        }
+        return nameByCell;
+    }
+
+    private static String nameOfCell(List<String> names, int index, int cell, String kind) {
+        if (index < 0 || index >= names.size()) {
+            throw new IllegalArgumentException("hex " + cell + " names " + kind + " " + index + " of " + names.size());
+        }
+        return names.get(index);
     }
 
     private static CellRaster readRaster(DataInputStream input) throws IOException {
