@@ -4,6 +4,6 @@
   "argument2": {
     "type": "minecraft:mul",
     "argument1": 0.33625,
-    "argument2": "minecraft:overworld/erosion"
+    "argument2": "biomegraphworldgen:vanilla/overworld/erosion"
   }
 }

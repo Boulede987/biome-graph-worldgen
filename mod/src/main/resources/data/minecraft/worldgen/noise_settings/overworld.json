@@ -12,7 +12,7 @@
   "disable_mob_generation": false,
   "legacy_random_source": false,
   "noise": {
-    "height": 384,
+    "height": 512,
     "min_y": -64,
     "size_horizontal": 1,
     "size_vertical": 2
@@ -28,7 +28,10 @@
     "depth": "minecraft:overworld/depth",
     "erosion": "minecraft:overworld/erosion",
     "final_density": {
-      "type": "biomegraphworldgen:relief_blend"
+      "type": "minecraft:interpolated",
+      "argument": {
+        "type": "biomegraphworldgen:relief_blend"
+      }
     },
     "fluid_level_floodedness": {
       "type": "minecraft:noise",
@@ -43,7 +46,14 @@
       "y_scale": 0.7142857142857143
     },
     "initial_density_without_jaggedness": {
-      "type": "biomegraphworldgen:relief_blend"
+      "type": "minecraft:mul",
+      "argument1": 2.0,
+      "argument2": {
+        "type": "minecraft:interpolated",
+        "argument": {
+          "type": "biomegraphworldgen:relief_blend"
+        }
+      }
     },
     "lava": {
       "type": "minecraft:noise",

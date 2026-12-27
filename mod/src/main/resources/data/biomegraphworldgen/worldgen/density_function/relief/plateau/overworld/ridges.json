@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": 0.41669999999999996,
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": 0.15,
+    "argument2": "biomegraphworldgen:vanilla/overworld/ridges"
+  }
+}

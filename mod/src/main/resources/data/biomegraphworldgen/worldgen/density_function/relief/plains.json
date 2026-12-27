@@ -1,6 +1,7 @@
 {
   "type": "biomegraphworldgen:relief",
   "blend_blocks": 24,
+  "base_height": 66,
   "density": {
     "type": "minecraft:squeeze",
     "argument": {
@@ -40,7 +41,7 @@
                     "argument2": {
                       "type": "minecraft:add",
                       "argument1": 0.078125,
-                      "argument2": "biomegraphworldgen:relief/plains/sloped_cheese"
+                      "argument2": "biomegraphworldgen:relief/plains/overworld/sloped_cheese"
                     }
                   }
                 }

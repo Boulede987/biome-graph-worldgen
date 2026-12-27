@@ -210,13 +210,13 @@
       "id": "minecraft:frozen_peaks",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/peaks"]
     },
     {
       "id": "minecraft:grove",
       "widthBlocks": {"min": 500, "max": 800},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/slopes"]
     },
     {
       "id": "minecraft:ice_spikes",
@@ -228,7 +228,7 @@
       "id": "minecraft:jagged_peaks",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/peaks"]
     },
     {
       "id": "minecraft:jungle",
@@ -252,7 +252,7 @@
       "id": "minecraft:meadow",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/plateau"]
     },
     {
       "id": "minecraft:mushroom_fields",
@@ -319,7 +319,7 @@
       "id": "minecraft:snowy_slopes",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/slopes"]
     },
     {
       "id": "minecraft:snowy_taiga",
@@ -337,7 +337,7 @@
       "id": "minecraft:stony_peaks",
       "widthBlocks": {"min": 300, "max": 700},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
-      "reliefs": ["biomegraphworldgen:relief/flat"]
+      "reliefs": ["biomegraphworldgen:relief/peaks"]
     },
     {
       "id": "minecraft:stony_shore",

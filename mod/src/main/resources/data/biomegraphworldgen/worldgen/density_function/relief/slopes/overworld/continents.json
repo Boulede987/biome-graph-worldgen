@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": 0.29000000000000004,
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": 0.26,
+    "argument2": "biomegraphworldgen:vanilla/overworld/continents"
+  }
+}

@@ -1,6 +1,7 @@
 {
   "type": "biomegraphworldgen:relief",
   "blend_blocks": 24,
+  "base_height": 63,
   "density": {
     "type": "minecraft:y_clamped_gradient",
     "from_y": -64,

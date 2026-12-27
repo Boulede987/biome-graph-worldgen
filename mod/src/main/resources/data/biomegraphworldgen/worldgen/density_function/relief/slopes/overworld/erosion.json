@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:add",
+  "argument1": -0.50125,
+  "argument2": {
+    "type": "minecraft:mul",
+    "argument1": 0.27875,
+    "argument2": "biomegraphworldgen:vanilla/overworld/erosion"
+  }
+}
