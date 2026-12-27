@@ -5,14 +5,16 @@ import java.util.List;
 
 import com.mojang.serialization.MapCodec;
 
+import biomegraph.warp.ReliefColumn;
 import biomegraph.warp.ReliefWeights;
 import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
 /**
- * The terrain's density: each relief's density weighed by its {@link ReliefWeights} at
- * the column. Written in the noise settings without arguments; wiring fills in every registered relief,
- * since the world map that says which ones the world uses is made only later, on first demand.
+ * The terrain's density: each relief's density weighed by its {@link ReliefWeights} at the column, a
+ * rising relief read at its squashed height. Written in the noise settings inside an interpolated
+ * marker, so it is computed at cell corners only. Wiring fills in every registered relief, since the
+ * world map that says which ones the world uses is made only later, on first demand.
  */
 final class ReliefBlend implements DensityFunction {
 
@@ -23,19 +25,19 @@ final class ReliefBlend implements DensityFunction {
 
     /** In registered relief order, as {@link ActiveWorld#reliefWeights()} lists them. */
     private final List<DensityFunction> reliefs;
-    private final ThreadLocal<ColumnWeights> columnWeights;
+    private final ThreadLocal<LastColumn> lastColumn;
 
     private ReliefBlend(List<DensityFunction> reliefs) {
         this.reliefs = List.copyOf(reliefs);
-        this.columnWeights = ThreadLocal.withInitial(() -> new ColumnWeights(reliefs.size()));
+        this.lastColumn = ThreadLocal.withInitial(() -> new LastColumn(reliefs.size()));
     }
 
     @Override
     public double compute(FunctionContext context) {
-        double[] weights = columnWeights.get().at(context.blockX(), context.blockZ());
+        ReliefColumn column = lastColumn.get().at(context.blockX(), context.blockZ());
         double density = 0;
-        for (int relief = 0; relief < weights.length; relief++) {
-            density += weightedDensity(context, weights[relief], relief);
+        for (int relief = 0; relief < column.reliefCount(); relief++) {
+            density += weightedDensity(context, column, relief);
         }
         return density;
     }
@@ -71,37 +73,36 @@ final class ReliefBlend implements DensityFunction {
     }
 
     /** A relief that does not reach the column costs nothing to skip. */
-    private double weightedDensity(FunctionContext context, double weight, int relief) {
-        return weight == 0 ? 0 : weight * reliefs.get(relief).compute(context);
+    private double weightedDensity(FunctionContext context, ReliefColumn column, int relief) {
+        double weight = column.weight(relief);
+        if (weight == 0) {
+            return 0;
+        }
+        int sampledY = (int) Math.round(column.sampledHeight(relief, context.blockY()));
+        return weight * reliefs.get(relief).compute(new DetachedPoint(context.blockX(), sampledY, context.blockZ(), context.getBlender()));
     }
 
-    /** The weights of the last column asked for: vanilla asks a column's cells one after another. */
-    private static final class ColumnWeights {
+    /** What the reliefs give the last column asked for: vanilla asks a column's cells one after another. */
+    private static final class LastColumn {
 
-        private final double[] weights;
-        private int blockX = Integer.MIN_VALUE;
-        private int blockZ = Integer.MIN_VALUE;
+        /** No column asked for yet. */
+        private static final int NO_COLUMN = Integer.MIN_VALUE;
 
-        ColumnWeights(int reliefCount) {
-            this.weights = new double[reliefCount];
+        private final ReliefColumn column;
+        private int blockX = NO_COLUMN;
+        private int blockZ = NO_COLUMN;
+
+        LastColumn(int reliefCount) {
+            this.column = new ReliefColumn(reliefCount);
         }
 
-        double[] at(int columnX, int columnZ) {
+        ReliefColumn at(int columnX, int columnZ) {
             if (columnX != blockX || columnZ != blockZ) {
-                fill(columnX, columnZ);
+                ActiveWorld.current().reliefWeights().at(columnX, columnZ, column);
+                blockX = columnX;
+                blockZ = columnZ;
             }
-            return weights;
-        }
-
-        private void fill(int columnX, int columnZ) {
-            ReliefWeights reliefWeights = ActiveWorld.current().reliefWeights();
-            if (reliefWeights.order().size() != weights.length) {
-                throw new IllegalStateException("the relief blend was wired with " + weights.length + " reliefs, the world map weighs "
-                    + reliefWeights.order().size() + " " + reliefWeights.order());
-            }
-            reliefWeights.at(columnX, columnZ, weights);
-            blockX = columnX;
-            blockZ = columnZ;
+            return column;
         }
     }
 }

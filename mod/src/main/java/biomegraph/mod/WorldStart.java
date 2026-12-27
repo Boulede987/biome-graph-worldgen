@@ -31,6 +31,7 @@ import biomegraph.tier1.HexGraph;
 import biomegraph.warp.BentWorld;
 import biomegraph.warp.WarpSettings;
 import biomegraph.warp.WorldBender;
+import biomegraph.warp.ReliefBlending;
 import biomegraph.warp.ReliefWeights;
 import biomegraph.warp.WorldMap;
 import net.minecraft.core.Holder;
@@ -43,6 +44,8 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.storage.LevelResource;
 
 /** The player world's overworld map: read when stored, else made from the seed and the graph pack and stored. Each stage is logged with its time. */
@@ -55,9 +58,22 @@ final class WorldStart {
     private WorldStart() {
     }
 
+    /**
+     * Whether the overworld uses this mod's generator. Throws when it does but another pack replaced the
+     * overworld noise settings: the reliefs would be silently skipped for that pack's terrain.
+     */
     static boolean usesThisMod(MinecraftServer server) {
         LevelStem overworld = server.registryAccess().registryOrThrow(Registries.LEVEL_STEM).get(LevelStem.OVERWORLD);
-        return overworld != null && overworld.generator() instanceof ReliefChunkGenerator;
+        if (overworld == null || !(overworld.generator() instanceof ReliefChunkGenerator generator)) {
+            return false;
+        }
+        DensityFunction density = unwrapped(generator.generatorSettings().value().noiseRouter().finalDensity());
+        if (!(density instanceof ReliefBlend)) {
+            throw new IllegalStateException("the overworld noise settings " + generator.generatorSettings().unwrapKey().map(Object::toString).orElse("(inline)")
+                + " do not blend this mod's reliefs; another datapack or mod replaced them (Terralith and Tectonic do), and this mod does not support that."
+                + " Final density: " + density);
+        }
+        return true;
     }
 
     static ActiveWorld prepare(MinecraftServer server) {
@@ -69,13 +85,29 @@ final class WorldStart {
         return created(server, file);
     }
 
+    /** The router codec wraps even an inline density in a holder; the noise settings wrap the blend in an interpolated marker. */
+    private static DensityFunction unwrapped(DensityFunction density) {
+        if (density instanceof DensityFunctions.HolderHolder holder) {
+            return unwrapped(holder.function().value());
+        }
+        return density instanceof DensityFunctions.MarkerOrMarked marked ? unwrapped(marked.wrapped()) : density;
+    }
+
     private static ActiveWorld activeWorld(MinecraftServer server, WorldMap map) {
         Map<BiomeId, Holder<Biome>> holders = resolveBiomes(server, map.biomes());
         SortedMap<ReliefId, ReliefFunction> registered = RegisteredReliefs.of(server.registryAccess());
         map.reliefs().forEach(relief -> requireRegistered(registered, relief, "the world map"));
-        Map<ReliefId, Integer> blendBlocks = new TreeMap<>();
-        registered.forEach((relief, function) -> blendBlocks.put(relief, function.blendBlocks()));
-        return new ActiveWorld(map, holders, new ReliefWeights(map, List.copyOf(registered.keySet()), blendBlocks));
+        Map<ReliefId, ReliefBlending> blending = new TreeMap<>();
+        registered.forEach((relief, function) -> blending.put(relief, blendingOf(relief, function)));
+        return new ActiveWorld(map, holders, new ReliefWeights(map, List.copyOf(registered.keySet()), blending));
+    }
+
+    private static ReliefBlending blendingOf(ReliefId relief, ReliefFunction function) {
+        try {
+            return new ReliefBlending(function.blendBlocks(), function.riseBlocks(), function.baseHeight(), function.heightScale());
+        } catch (IllegalArgumentException invalid) {
+            throw new IllegalStateException("relief " + relief + ": " + invalid.getMessage(), invalid);
+        }
     }
 
     /** The active world is built before the map is stored: a map the mod cannot use must not be kept in the player world. */
