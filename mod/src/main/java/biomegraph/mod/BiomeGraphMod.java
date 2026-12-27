@@ -7,7 +7,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
-/** Registers the biome source, chunk generator and density function types the mod's datapack names, and the world's lifecycle listeners. */
+/** Registers the biome source, chunk generator and density function types the mod's datapack names, the world's lifecycle listeners and the height map command. */
 @Mod(BiomeGraphMod.MOD_ID)
 public final class BiomeGraphMod {
 
@@ -23,6 +23,7 @@ public final class BiomeGraphMod {
         NeoForge.EVENT_BUS.addListener(ActiveWorld::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(ActiveWorld::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SpawnPlacer::onCreateSpawnPosition);
+        NeoForge.EVENT_BUS.addListener(HeightmapCommand::register);
     }
 
     private static void registerWorldgenTypes(RegisterEvent event) {

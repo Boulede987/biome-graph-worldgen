@@ -92,6 +92,10 @@ final class ActiveWorld {
         return holder;
     }
 
+    WorldMap worldMap() {
+        return worldMap;
+    }
+
     ReliefWeights reliefWeights() {
         return reliefWeights;
     }
