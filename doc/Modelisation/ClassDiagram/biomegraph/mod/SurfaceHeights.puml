@@ -1,0 +1,52 @@
+@startuml SurfaceHeights
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.mod {
+class SurfaceHeights {
+  - {static} NO_FLUID : Aquifer.FluidStatus
+  ~ {static} of(ServerLevel, int, int, int, int) : int[]
+  - {static} fill(ServerLevel, NoiseBasedChunkGenerator, ChunkPos, Grid) : CompletableFuture<Void>
+}
+class Grid <<record>> {
+  + minBlockX : int
+  + minBlockZ : int
+  + size : int
+  + step : int
+  + heights : int[*]
+  - copyRow(ChunkAccess, ChunkPos, int, int)
+}
+enum NoStructures <<enum>> {
+  INSTANCE
+}
+}
+
+biomegraph.mod.NoStructures ..|> DensityFunctions.BeardifierOrMarker
+
+@enduml

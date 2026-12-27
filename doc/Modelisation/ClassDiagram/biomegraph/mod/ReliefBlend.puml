@@ -34,24 +34,25 @@ class ReliefBlend {
   - {static} DISPATCH : KeyDispatchDataCodec<ReliefBlend>
   - {static} UNWIRED_BOUND : double
   - reliefs : DensityFunction[*]
-  - columnWeights : ThreadLocal<ColumnWeights>
+  - lastColumn : ThreadLocal<LastColumn>
   + compute(FunctionContext) : double
   + fillArray(double[], ContextProvider)
   + mapAll(Visitor) : DensityFunction
   + minValue() : double
   + maxValue() : double
   + codec() : KeyDispatchDataCodec<? extends DensityFunction>
-  - weightedDensity(FunctionContext, double, int) : double
+  - weightedDensity(FunctionContext, ReliefColumn, int) : double
 }
-class ColumnWeights <<static>> {
-  - weights : double[*]
+class LastColumn <<static>> {
+  - {static} NO_COLUMN : int
+  - column : ReliefColumn
   - blockX : int
   - blockZ : int
-  - fill(int, int)
 }
 }
 
 biomegraph.mod.ReliefBlend ..|> net.minecraft.world.level.levelgen.DensityFunction
-biomegraph.mod.ReliefBlend *--> biomegraph.mod.ColumnWeights
+biomegraph.mod.ReliefBlend *--> biomegraph.mod.LastColumn
+biomegraph.mod.LastColumn *--> biomegraph.warp.ReliefColumn
 
 @enduml

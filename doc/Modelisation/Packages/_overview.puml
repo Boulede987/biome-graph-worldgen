@@ -54,6 +54,7 @@ biomegraph_io ..> biomegraph_graph
 biomegraph_io ..> biomegraph_layout
 biomegraph_layout ..> biomegraph_graph
 biomegraph_layout ..> biomegraph_hex
+biomegraph_mod ..> biomegraph_warp
 biomegraph_warp ..> biomegraph_graph
 biomegraph_warp ..> biomegraph_hex
 biomegraph_warp ..> biomegraph_layout

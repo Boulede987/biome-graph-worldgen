@@ -1002,6 +1002,13 @@ class BiomeGraphMod {
   - {static} registerWorldgenTypes(RegisterEvent)
   ~ {static} id(String) : ResourceLocation
 }
+class DetachedPoint <<record>> {
+  + blockX : int
+  + blockY : int
+  + blockZ : int
+  + blender : Blender
+  + getBlender() : Blender
+}
 class GraphBiomeSource {
   ~ {static} CODEC : MapCodec<GraphBiomeSource>
   # codec() : MapCodec<? extends BiomeSource>
@@ -1021,6 +1028,41 @@ class GraphResources {
   ~ {static} load(ResourceManager) : GraphBundle
   - {static} text(ResourceLocation, Resource) : String
 }
+class HeightImage {
+  - {static} FORMAT : String
+  - {static} SEA_LEVEL : int
+  - {static} DEPTH_RANGE : int
+  - {static} SHADE_PER_SLOPE : double
+  - {static} MIN_SHADE : double
+  - {static} MAX_SHADE : double
+  - {static} BORDER_COLOUR : int
+  - {static} CHANNEL_MAX : int
+  ~ {static} write(Path, int[], int[], int, int)
+  - {static} pixel(int[], int[], int, int, int, int) : int
+  - {static} isBorder(int[], int, int, int) : boolean
+  - {static} landColour(int) : int[]
+  - {static} shade(int[], int, int, int, int) : double
+  - {static} mix(int[], int[], double) : int[]
+  - {static} rgb(int[], double) : int
+}
+class HeightmapCommand {
+  - {static} OPERATOR_LEVEL : int
+  - {static} MIN_RADIUS : int
+  - {static} MAX_RADIUS : int
+  - {static} TARGET_PIXELS : int
+  - {static} FOLDER : String
+  - {static} NANOS_PER_SECOND : double
+  - {static} NOT_THIS_MOD : SimpleCommandExceptionType
+  ~ {static} register(RegisterCommandsEvent)
+  - {static} register(CommandDispatcher<CommandSourceStack>)
+  - {static} renderAt(CommandContext<CommandSourceStack>) : int
+  - {static} renderNearBiome(CommandContext<CommandSourceStack>) : int
+  - {static} render(CommandSourceStack, BlockColumn, int) : int
+  - {static} highestByRelief(int[], int[], List<ReliefId>) : String
+  - {static} reliefIndices(WorldMap, ReliefWeights, int, int, int, int) : int[]
+  - {static} reliefIndex(WorldMap, ReliefWeights, int, int) : int
+  - {static} activeWorld(CommandSourceStack) : ActiveWorld
+}
 class RegisteredReliefs {
   ~ {static} of(RegistryAccess) : SortedMap<ReliefId, ReliefFunction>
   - {static} addIfRelief(SortedMap<ReliefId, ReliefFunction>, ResourceLocation, DensityFunction)
@@ -1030,20 +1072,20 @@ class ReliefBlend {
   - {static} DISPATCH : KeyDispatchDataCodec<ReliefBlend>
   - {static} UNWIRED_BOUND : double
   - reliefs : DensityFunction[*]
-  - columnWeights : ThreadLocal<ColumnWeights>
+  - lastColumn : ThreadLocal<LastColumn>
   + compute(FunctionContext) : double
   + fillArray(double[], ContextProvider)
   + mapAll(Visitor) : DensityFunction
   + minValue() : double
   + maxValue() : double
   + codec() : KeyDispatchDataCodec<? extends DensityFunction>
-  - weightedDensity(FunctionContext, double, int) : double
+  - weightedDensity(FunctionContext, ReliefColumn, int) : double
 }
-class ColumnWeights <<static>> {
-  - weights : double[*]
+class LastColumn <<static>> {
+  - {static} NO_COLUMN : int
+  - column : ReliefColumn
   - blockX : int
   - blockZ : int
-  - fill(int, int)
 }
 class ReliefChunkGenerator {
   ~ {static} CODEC : MapCodec<ReliefChunkGenerator>
@@ -1053,11 +1095,20 @@ class ReliefChunkGenerator {
 class ReliefFunction <<record>> {
   + density : DensityFunction
   + blendBlocks : int
-  - {static} MAX_BLEND_BLOCKS : int
+  + riseBlocks : int
+  + baseHeight : int
+  + heightScale : double
+  - {static} MAX_BLOCKS : int
+  - {static} MIN_BASE_HEIGHT : int
+  - {static} MAX_BASE_HEIGHT : int
+  - {static} MIN_HEIGHT_SCALE : double
+  - {static} MAX_HEIGHT_SCALE : double
+  - {static} UNSCALED : double
   ~ {static} CODEC : MapCodec<ReliefFunction>
   - {static} DISPATCH : KeyDispatchDataCodec<ReliefFunction>
   + compute(FunctionContext) : double
   + fillArray(double[], ContextProvider)
+  - unscaled() : boolean
   + mapAll(Visitor) : DensityFunction
   + minValue() : double
   + maxValue() : double
@@ -1066,6 +1117,22 @@ class ReliefFunction <<record>> {
 class SpawnPlacer {
   - {static} FACING_ANGLE : float
   ~ {static} onCreateSpawnPosition(LevelEvent.CreateSpawnPosition)
+}
+class SurfaceHeights {
+  - {static} NO_FLUID : Aquifer.FluidStatus
+  ~ {static} of(ServerLevel, int, int, int, int) : int[]
+  - {static} fill(ServerLevel, NoiseBasedChunkGenerator, ChunkPos, Grid) : CompletableFuture<Void>
+}
+class Grid <<record>> {
+  + minBlockX : int
+  + minBlockZ : int
+  + size : int
+  + step : int
+  + heights : int[*]
+  - copyRow(ChunkAccess, ChunkPos, int, int)
+}
+enum NoStructures <<enum>> {
+  INSTANCE
 }
 class WorldMapStore {
   - {static} FOLDER : String
@@ -1080,7 +1147,9 @@ class WorldStart {
   - {static} NANOS_PER_SECOND : double
   ~ {static} usesThisMod(MinecraftServer) : boolean
   ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} unwrapped(DensityFunction) : DensityFunction
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} blendingOf(ReliefId, ReliefFunction) : ReliefBlending
   - {static} created(MinecraftServer, Path) : ActiveWorld
   - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
   - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
@@ -1778,6 +1847,18 @@ class JitterSettings <<record>> {
   + {static} WORLD : JitterSettings
   + scaled(double) : JitterSettings
 }
+class NearestBiome {
+  + {static} of(WorldMap, BiomeId, int, int) : Optional<BlockColumn>
+}
+class Search <<static>> {
+  - map : WorldMap
+  - biome : BiomeId
+  - blockX : int
+  - blockZ : int
+  - nearest : BlockColumn
+  - nearestDistance : double
+  - quart(int, int)
+}
 class RasterRegions {
   - outside : int
   - samplesPerRegion : int[*]
@@ -1810,21 +1891,67 @@ class RegionPieces {
   - label(int, int, int) : int
   - labelNeighbours(int, int, int, int) : int
 }
-class ReliefWeights {
+class ReliefBlending <<record>> {
+  + blendBlocks : int
+  + riseBlocks : int
+  + baseHeight : int
+  + heightScale : double
+  + rises() : boolean
+  + risesOutOf(ReliefBlending) : boolean
+}
+class ReliefColumn {
+  - weights : double[*]
+  - scales : double[*]
+  - bases : double[*]
+  + reliefCount() : int
+  + weight(int) : double
+  + scale(int) : double
+  + base(int) : double
+  + sampledHeight(int, double) : double
+}
+class ReliefDistances {
   - {static} HALF_QUART_BLOCKS : double
   - {static} HALF_BLOCK : double
+  - {static} NO_QUART : int
+  - raster : CellRaster
+  - nearestQuart : Map<ReliefId, int[]>
+  + {static} of(WorldMap, Set<ReliefId>) : ReliefDistances
+  + blocksTo(ReliefId, int, int) : double
+  - nearestInRow(int[], int, int, int, int) : double
+  - blocksToPointedQuart(int[], int, int, int, int) : double
+}
+class NearestQuartField <<static>> {
+  - width : int
+  - depth : int
+  - nearestRowInColumn : int[*]
+  ~ {static} of(WorldMap, ReliefId) : int[]
+  - fillColumn(WorldMap, ReliefId, int)
+  - {static} closerRow(int, int, int) : int
+  - fillRow(int[], int)
+  - addParabola(int, int, int[], double[], int) : int
+  - fillFromEnvelope(int[], int, int[], double[], int)
+  - intersection(int, int, int) : double
+  - {static} squared(double) : double
+}
+class ReliefWeights {
+  ~ {static} MIN_SCALE : double
+  - {static} UNSQUASHED : double
+  - {static} UNUSED_BASE : double
   - map : WorldMap
   - order : ReliefId[*]
-  - blendBlocks : int[*]
-  - reachQuarts : int
-  + at(int, int, double[])
+  - blending : ReliefBlending[*]
+  - distances : ReliefDistances
+  - mapReliefs : int[*]
+  - lowerReliefs : int[][*]
+  - lowerReliefsOf(int) : int[]
   + order() : List<ReliefId>
+  + at(int, int, ReliefColumn)
+  - setSquash(ReliefColumn, int, double[])
+  - {static} borderScale(ReliefBlending, ReliefBlending) : double
   - nearestDistances(int, int) : double[]
-  - nearestInRow(int, int, int, int, double[])
-  - nearestAtQuart(int, int, int, int, double[])
   - {static} falloff(double, int) : double
   - indexOf(ReliefId) : int
-  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+  - {static} blendingOf(Map<ReliefId, ReliefBlending>, ReliefId) : ReliefBlending
 }
 class SettingRules {
   ~ {static} requireFiniteNonNegative(String, double)
@@ -1963,11 +2090,14 @@ biomegraph.layout.LayoutViolation *--> biomegraph.layout.RuleKind
 biomegraph.layout.UsableLibraryWorlds *--> "0..*" biomegraph.layout.WorldLayout
 biomegraph.layout.VarietyReport *--> "0..*" biomegraph.layout.LayoutDistance
 biomegraph.layout.WorldLayout *--> "0..*" biomegraph.graph.BiomeId
+biomegraph.mod.DetachedPoint ..|> net.minecraft.world.level.levelgen.FunctionContext
 biomegraph.mod.GraphBiomeSource --|> net.minecraft.world.level.biome.BiomeSource
 biomegraph.mod.ReliefBlend ..|> net.minecraft.world.level.levelgen.DensityFunction
-biomegraph.mod.ReliefBlend *--> biomegraph.mod.ColumnWeights
+biomegraph.mod.ReliefBlend *--> biomegraph.mod.LastColumn
+biomegraph.mod.LastColumn *--> biomegraph.warp.ReliefColumn
 biomegraph.mod.ReliefChunkGenerator --|> net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator
 biomegraph.mod.ReliefFunction ..|> net.minecraft.world.level.levelgen.DensityFunction
+biomegraph.mod.NoStructures ..|> DensityFunctions.BeardifierOrMarker
 biomegraph.solver.BorderRingFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.CapacityFamily ..|> biomegraph.solver.RelaxationFamily
 biomegraph.solver.Conflict ..|> biomegraph.solver.ConflictOutcome
@@ -2014,6 +2144,7 @@ biomegraph.warp.BentWorld *--> biomegraph.warp.CellRaster
 biomegraph.warp.RowSampler *--> biomegraph.warp.BorderWarp
 biomegraph.warp.RowSampler *--> biomegraph.hex.HexBlockMapping
 biomegraph.warp.RowSampler *--> biomegraph.warp.JitteredHexes
+biomegraph.warp.Search *--> biomegraph.hex.BlockColumn
 biomegraph.warp.RegionPair ..|> Comparable
 biomegraph.warp.RasterRegions *--> biomegraph.warp.RegionPair
 biomegraph.warp.Reading ..|> Comparable

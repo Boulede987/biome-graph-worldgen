@@ -255,6 +255,18 @@ class JitterSettings <<record>> {
   + {static} WORLD : JitterSettings
   + scaled(double) : JitterSettings
 }
+class NearestBiome {
+  + {static} of(WorldMap, BiomeId, int, int) : Optional<BlockColumn>
+}
+class Search <<static>> {
+  - map : WorldMap
+  - biome : BiomeId
+  - blockX : int
+  - blockZ : int
+  - nearest : BlockColumn
+  - nearestDistance : double
+  - quart(int, int)
+}
 class RasterRegions {
   - outside : int
   - samplesPerRegion : int[*]
@@ -287,21 +299,67 @@ class RegionPieces {
   - label(int, int, int) : int
   - labelNeighbours(int, int, int, int) : int
 }
-class ReliefWeights {
+class ReliefBlending <<record>> {
+  + blendBlocks : int
+  + riseBlocks : int
+  + baseHeight : int
+  + heightScale : double
+  + rises() : boolean
+  + risesOutOf(ReliefBlending) : boolean
+}
+class ReliefColumn {
+  - weights : double[*]
+  - scales : double[*]
+  - bases : double[*]
+  + reliefCount() : int
+  + weight(int) : double
+  + scale(int) : double
+  + base(int) : double
+  + sampledHeight(int, double) : double
+}
+class ReliefDistances {
   - {static} HALF_QUART_BLOCKS : double
   - {static} HALF_BLOCK : double
+  - {static} NO_QUART : int
+  - raster : CellRaster
+  - nearestQuart : Map<ReliefId, int[]>
+  + {static} of(WorldMap, Set<ReliefId>) : ReliefDistances
+  + blocksTo(ReliefId, int, int) : double
+  - nearestInRow(int[], int, int, int, int) : double
+  - blocksToPointedQuart(int[], int, int, int, int) : double
+}
+class NearestQuartField <<static>> {
+  - width : int
+  - depth : int
+  - nearestRowInColumn : int[*]
+  ~ {static} of(WorldMap, ReliefId) : int[]
+  - fillColumn(WorldMap, ReliefId, int)
+  - {static} closerRow(int, int, int) : int
+  - fillRow(int[], int)
+  - addParabola(int, int, int[], double[], int) : int
+  - fillFromEnvelope(int[], int, int[], double[], int)
+  - intersection(int, int, int) : double
+  - {static} squared(double) : double
+}
+class ReliefWeights {
+  ~ {static} MIN_SCALE : double
+  - {static} UNSQUASHED : double
+  - {static} UNUSED_BASE : double
   - map : WorldMap
   - order : ReliefId[*]
-  - blendBlocks : int[*]
-  - reachQuarts : int
-  + at(int, int, double[])
+  - blending : ReliefBlending[*]
+  - distances : ReliefDistances
+  - mapReliefs : int[*]
+  - lowerReliefs : int[][*]
+  - lowerReliefsOf(int) : int[]
   + order() : List<ReliefId>
+  + at(int, int, ReliefColumn)
+  - setSquash(ReliefColumn, int, double[])
+  - {static} borderScale(ReliefBlending, ReliefBlending) : double
   - nearestDistances(int, int) : double[]
-  - nearestInRow(int, int, int, int, double[])
-  - nearestAtQuart(int, int, int, int, double[])
   - {static} falloff(double, int) : double
   - indexOf(ReliefId) : int
-  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+  - {static} blendingOf(Map<ReliefId, ReliefBlending>, ReliefId) : ReliefBlending
 }
 class SettingRules {
   ~ {static} requireFiniteNonNegative(String, double)
@@ -386,6 +444,8 @@ class biomegraph.graph.ReliefId <<external>> [[graph.svg]] {
 }
 class biomegraph.graph.Requirement <<external>> [[graph.svg]] {
 }
+class biomegraph.hex.BlockColumn <<external>> [[hex.svg]] {
+}
 class biomegraph.hex.HexBlockMapping <<external>> [[hex.svg]] {
 }
 class biomegraph.hex.HexLattice <<external>> [[hex.svg]] {
@@ -451,15 +511,32 @@ biomegraph.warp.JitteredHexes ..> biomegraph.warp.HexOutline
 biomegraph.warp.JitteredHexes ..> biomegraph.warp.JitterSettings
 biomegraph.warp.JitteredHexes ..> biomegraph.warp.SampleStack
 biomegraph.warp.JitterSettings ..> biomegraph.warp.SettingRules
+biomegraph.warp.Search *--> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.graph.BiomeId
+biomegraph.warp.NearestBiome ..> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.warp.Search
+biomegraph.warp.NearestBiome ..> biomegraph.warp.WorldMap
+biomegraph.warp.Search --> biomegraph.graph.BiomeId
+biomegraph.warp.Search --> biomegraph.warp.WorldMap
+biomegraph.warp.Search ..> biomegraph.warp.CellRaster
 biomegraph.warp.RegionPair ..|> Comparable
 biomegraph.warp.RasterRegions *--> biomegraph.warp.RegionPair
 biomegraph.warp.RasterRegions ..> biomegraph.warp.CellRaster
 biomegraph.warp.RasterRegions ..> biomegraph.warp.RegionPieces
 biomegraph.warp.RegionPieces --> biomegraph.warp.CellRaster
 biomegraph.warp.RegionPieces ..> biomegraph.layout.LayoutRegions
+biomegraph.warp.ReliefDistances --> biomegraph.warp.CellRaster
+biomegraph.warp.ReliefDistances --> biomegraph.graph.ReliefId
+biomegraph.warp.ReliefDistances ..> biomegraph.warp.NearestQuartField
+biomegraph.warp.ReliefDistances ..> biomegraph.warp.WorldMap
+biomegraph.warp.NearestQuartField ..> biomegraph.warp.CellRaster
+biomegraph.warp.NearestQuartField ..> biomegraph.graph.ReliefId
+biomegraph.warp.NearestQuartField ..> biomegraph.warp.WorldMap
+biomegraph.warp.ReliefWeights --> "0..*" biomegraph.warp.ReliefBlending
+biomegraph.warp.ReliefWeights --> biomegraph.warp.ReliefDistances
 biomegraph.warp.ReliefWeights --> "0..*" biomegraph.graph.ReliefId
 biomegraph.warp.ReliefWeights --> biomegraph.warp.WorldMap
-biomegraph.warp.ReliefWeights ..> biomegraph.warp.CellRaster
+biomegraph.warp.ReliefWeights ..> biomegraph.warp.ReliefColumn
 biomegraph.warp.Reading ..|> Comparable
 biomegraph.warp.SpeckAbsorber --> biomegraph.warp.RegionPieces
 biomegraph.warp.SpeckAbsorber ..> biomegraph.warp.CellRaster

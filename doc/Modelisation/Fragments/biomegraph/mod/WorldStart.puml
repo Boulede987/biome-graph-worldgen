@@ -5,7 +5,9 @@ class WorldStart {
   - {static} NANOS_PER_SECOND : double
   ~ {static} usesThisMod(MinecraftServer) : boolean
   ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} unwrapped(DensityFunction) : DensityFunction
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} blendingOf(ReliefId, ReliefFunction) : ReliefBlending
   - {static} created(MinecraftServer, Path) : ActiveWorld
   - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
   - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)

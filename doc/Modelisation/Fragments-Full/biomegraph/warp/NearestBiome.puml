@@ -1,0 +1,23 @@
+namespace biomegraph.warp {
+class NearestBiome {
+  + {static} of(WorldMap, BiomeId, int, int) : Optional<BlockColumn>
+}
+class Search <<static>> {
+  - map : WorldMap
+  - biome : BiomeId
+  - blockX : int
+  - blockZ : int
+  - nearest : BlockColumn
+  - nearestDistance : double
+  - quart(int, int)
+}
+}
+
+biomegraph.warp.Search *--> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.graph.BiomeId
+biomegraph.warp.NearestBiome ..> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.warp.Search
+biomegraph.warp.NearestBiome ..> biomegraph.warp.WorldMap
+biomegraph.warp.Search --> biomegraph.graph.BiomeId
+biomegraph.warp.Search --> biomegraph.warp.WorldMap
+biomegraph.warp.Search ..> biomegraph.warp.CellRaster

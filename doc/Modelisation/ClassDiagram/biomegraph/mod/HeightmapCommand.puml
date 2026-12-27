@@ -1,0 +1,53 @@
+@startuml HeightmapCommand
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.mod {
+class HeightmapCommand {
+  - {static} OPERATOR_LEVEL : int
+  - {static} MIN_RADIUS : int
+  - {static} MAX_RADIUS : int
+  - {static} TARGET_PIXELS : int
+  - {static} FOLDER : String
+  - {static} NANOS_PER_SECOND : double
+  - {static} NOT_THIS_MOD : SimpleCommandExceptionType
+  ~ {static} register(RegisterCommandsEvent)
+  - {static} register(CommandDispatcher<CommandSourceStack>)
+  - {static} renderAt(CommandContext<CommandSourceStack>) : int
+  - {static} renderNearBiome(CommandContext<CommandSourceStack>) : int
+  - {static} render(CommandSourceStack, BlockColumn, int) : int
+  - {static} highestByRelief(int[], int[], List<ReliefId>) : String
+  - {static} reliefIndices(WorldMap, ReliefWeights, int, int, int, int) : int[]
+  - {static} reliefIndex(WorldMap, ReliefWeights, int, int) : int
+  - {static} activeWorld(CommandSourceStack) : ActiveWorld
+}
+}
+
+
+@enduml

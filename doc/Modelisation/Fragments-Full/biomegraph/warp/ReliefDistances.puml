@@ -1,0 +1,34 @@
+namespace biomegraph.warp {
+class ReliefDistances {
+  - {static} HALF_QUART_BLOCKS : double
+  - {static} HALF_BLOCK : double
+  - {static} NO_QUART : int
+  - raster : CellRaster
+  - nearestQuart : Map<ReliefId, int[]>
+  + {static} of(WorldMap, Set<ReliefId>) : ReliefDistances
+  + blocksTo(ReliefId, int, int) : double
+  - nearestInRow(int[], int, int, int, int) : double
+  - blocksToPointedQuart(int[], int, int, int, int) : double
+}
+class NearestQuartField <<static>> {
+  - width : int
+  - depth : int
+  - nearestRowInColumn : int[*]
+  ~ {static} of(WorldMap, ReliefId) : int[]
+  - fillColumn(WorldMap, ReliefId, int)
+  - {static} closerRow(int, int, int) : int
+  - fillRow(int[], int)
+  - addParabola(int, int, int[], double[], int) : int
+  - fillFromEnvelope(int[], int, int[], double[], int)
+  - intersection(int, int, int) : double
+  - {static} squared(double) : double
+}
+}
+
+biomegraph.warp.ReliefDistances --> biomegraph.warp.CellRaster
+biomegraph.warp.ReliefDistances --> biomegraph.graph.ReliefId
+biomegraph.warp.ReliefDistances ..> biomegraph.warp.NearestQuartField
+biomegraph.warp.ReliefDistances ..> biomegraph.warp.WorldMap
+biomegraph.warp.NearestQuartField ..> biomegraph.warp.CellRaster
+biomegraph.warp.NearestQuartField ..> biomegraph.graph.ReliefId
+biomegraph.warp.NearestQuartField ..> biomegraph.warp.WorldMap

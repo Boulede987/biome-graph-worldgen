@@ -1,0 +1,55 @@
+@startuml NearestBiome
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+skinparam class {
+  BackgroundColor<<interface>> #D6EAF8
+  BorderColor<<interface>> #2E86C1
+}
+skinparam class {
+  BackgroundColor<<abstract>> #E8DAEF
+  BorderColor<<abstract>> #8E44AD
+}
+skinparam class {
+  BackgroundColor #D5F5E3
+  BorderColor #27AE60
+}
+skinparam class {
+  BackgroundColor<<record>> #FCF3CF
+  BorderColor<<record>> #B7950B
+}
+skinparam class {
+  BackgroundColor<<static>> #a7faa0
+  BorderColor<<static>> #38d610
+}
+skinparam class {
+  BackgroundColor<<enum>> #F5B7B1
+  BorderColor<<enum>> #C0392B
+}
+
+namespace biomegraph.warp {
+class NearestBiome {
+  + {static} of(WorldMap, BiomeId, int, int) : Optional<BlockColumn>
+}
+class Search <<static>> {
+  - map : WorldMap
+  - biome : BiomeId
+  - blockX : int
+  - blockZ : int
+  - nearest : BlockColumn
+  - nearestDistance : double
+  - quart(int, int)
+}
+}
+
+biomegraph.warp.Search *--> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.graph.BiomeId
+biomegraph.warp.NearestBiome ..> biomegraph.hex.BlockColumn
+biomegraph.warp.NearestBiome ..> biomegraph.warp.Search
+biomegraph.warp.NearestBiome ..> biomegraph.warp.WorldMap
+biomegraph.warp.Search --> biomegraph.graph.BiomeId
+biomegraph.warp.Search --> biomegraph.warp.WorldMap
+biomegraph.warp.Search ..> biomegraph.warp.CellRaster
+
+@enduml

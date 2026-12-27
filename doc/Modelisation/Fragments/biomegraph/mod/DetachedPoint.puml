@@ -1,0 +1,11 @@
+namespace biomegraph.mod {
+class DetachedPoint <<record>> {
+  + blockX : int
+  + blockY : int
+  + blockZ : int
+  + blender : Blender
+  + getBlender() : Blender
+}
+}
+
+biomegraph.mod.DetachedPoint ..|> net.minecraft.world.level.levelgen.FunctionContext

@@ -30,25 +30,31 @@ skinparam class {
 
 namespace biomegraph.warp {
 class ReliefWeights {
-  - {static} HALF_QUART_BLOCKS : double
-  - {static} HALF_BLOCK : double
+  ~ {static} MIN_SCALE : double
+  - {static} UNSQUASHED : double
+  - {static} UNUSED_BASE : double
   - map : WorldMap
   - order : ReliefId[*]
-  - blendBlocks : int[*]
-  - reachQuarts : int
-  + at(int, int, double[])
+  - blending : ReliefBlending[*]
+  - distances : ReliefDistances
+  - mapReliefs : int[*]
+  - lowerReliefs : int[][*]
+  - lowerReliefsOf(int) : int[]
   + order() : List<ReliefId>
+  + at(int, int, ReliefColumn)
+  - setSquash(ReliefColumn, int, double[])
+  - {static} borderScale(ReliefBlending, ReliefBlending) : double
   - nearestDistances(int, int) : double[]
-  - nearestInRow(int, int, int, int, double[])
-  - nearestAtQuart(int, int, int, int, double[])
   - {static} falloff(double, int) : double
   - indexOf(ReliefId) : int
-  - {static} blendBlocksOf(Map<ReliefId, Integer>, ReliefId) : int
+  - {static} blendingOf(Map<ReliefId, ReliefBlending>, ReliefId) : ReliefBlending
 }
 }
 
+biomegraph.warp.ReliefWeights --> "0..*" biomegraph.warp.ReliefBlending
+biomegraph.warp.ReliefWeights --> biomegraph.warp.ReliefDistances
 biomegraph.warp.ReliefWeights --> "0..*" biomegraph.graph.ReliefId
 biomegraph.warp.ReliefWeights --> biomegraph.warp.WorldMap
-biomegraph.warp.ReliefWeights ..> biomegraph.warp.CellRaster
+biomegraph.warp.ReliefWeights ..> biomegraph.warp.ReliefColumn
 
 @enduml

@@ -35,7 +35,9 @@ class WorldStart {
   - {static} NANOS_PER_SECOND : double
   ~ {static} usesThisMod(MinecraftServer) : boolean
   ~ {static} prepare(MinecraftServer) : ActiveWorld
+  - {static} unwrapped(DensityFunction) : DensityFunction
   - {static} activeWorld(MinecraftServer, WorldMap) : ActiveWorld
+  - {static} blendingOf(ReliefId, ReliefFunction) : ReliefBlending
   - {static} created(MinecraftServer, Path) : ActiveWorld
   - {static} requireReliefs(BiomeGraph, SortedMap<ReliefId, ReliefFunction>)
   - {static} requireBiomeReliefs(BiomeGraph, BiomeId, SortedMap<ReliefId, ReliefFunction>)
@@ -63,6 +65,8 @@ biomegraph.mod.WorldStart ..> biomegraph.mod.GraphResources
 biomegraph.mod.WorldStart ..> biomegraph.tier1.HexGraph
 biomegraph.mod.WorldStart ..> biomegraph.layout.LayoutHash
 biomegraph.mod.WorldStart ..> biomegraph.mod.RegisteredReliefs
+biomegraph.mod.WorldStart ..> biomegraph.warp.ReliefBlending
+biomegraph.mod.WorldStart ..> biomegraph.mod.ReliefChunkGenerator
 biomegraph.mod.WorldStart ..> biomegraph.mod.ReliefFunction
 biomegraph.mod.WorldStart ..> biomegraph.graph.ReliefId
 biomegraph.mod.WorldStart ..> biomegraph.layout.ReliefPick

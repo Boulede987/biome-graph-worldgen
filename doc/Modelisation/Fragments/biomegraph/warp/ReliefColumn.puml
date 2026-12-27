@@ -1,0 +1,12 @@
+namespace biomegraph.warp {
+class ReliefColumn {
+  - weights : double[*]
+  - scales : double[*]
+  - bases : double[*]
+  + reliefCount() : int
+  + weight(int) : double
+  + scale(int) : double
+  + base(int) : double
+  + sampledHeight(int, double) : double
+}
+}

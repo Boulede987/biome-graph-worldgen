@@ -1,0 +1,20 @@
+namespace biomegraph.mod {
+class SurfaceHeights {
+  - {static} NO_FLUID : Aquifer.FluidStatus
+  ~ {static} of(ServerLevel, int, int, int, int) : int[]
+  - {static} fill(ServerLevel, NoiseBasedChunkGenerator, ChunkPos, Grid) : CompletableFuture<Void>
+}
+class Grid <<record>> {
+  + minBlockX : int
+  + minBlockZ : int
+  + size : int
+  + step : int
+  + heights : int[*]
+  - copyRow(ChunkAccess, ChunkPos, int, int)
+}
+enum NoStructures <<enum>> {
+  INSTANCE
+}
+}
+
+biomegraph.mod.NoStructures ..|> DensityFunctions.BeardifierOrMarker

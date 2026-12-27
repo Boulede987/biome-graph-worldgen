@@ -32,11 +32,20 @@ namespace biomegraph.mod {
 class ReliefFunction <<record>> {
   + density : DensityFunction
   + blendBlocks : int
-  - {static} MAX_BLEND_BLOCKS : int
+  + riseBlocks : int
+  + baseHeight : int
+  + heightScale : double
+  - {static} MAX_BLOCKS : int
+  - {static} MIN_BASE_HEIGHT : int
+  - {static} MAX_BASE_HEIGHT : int
+  - {static} MIN_HEIGHT_SCALE : double
+  - {static} MAX_HEIGHT_SCALE : double
+  - {static} UNSCALED : double
   ~ {static} CODEC : MapCodec<ReliefFunction>
   - {static} DISPATCH : KeyDispatchDataCodec<ReliefFunction>
   + compute(FunctionContext) : double
   + fillArray(double[], ContextProvider)
+  - unscaled() : boolean
   + mapAll(Visitor) : DensityFunction
   + minValue() : double
   + maxValue() : double

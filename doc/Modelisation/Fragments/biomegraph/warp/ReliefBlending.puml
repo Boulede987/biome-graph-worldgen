@@ -1,0 +1,10 @@
+namespace biomegraph.warp {
+class ReliefBlending <<record>> {
+  + blendBlocks : int
+  + riseBlocks : int
+  + baseHeight : int
+  + heightScale : double
+  + rises() : boolean
+  + risesOutOf(ReliefBlending) : boolean
+}
+}
