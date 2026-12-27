@@ -1,3 +1,304 @@
+## 2026-12-27 12:45 — Increment 14 (mountain reliefs) — Phase: Report
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Increment 14 done on branch increment-14-mountain-reliefs (19961e6, 92008b8, 2621758, b0bcdd2); not merged, not pushed. Gate: the user validates the report, which closes the increment, and names the next increment.
+
+**What changed:**
+- Reliefs are self-contained densities; mountains rise out of the land around them by vertical squash, and peaks out of lower mountains from their height ratio.
+- Shipped reliefs: plains; peaks (jagged, frozen, stony peaks; stretched 1.8, up to about y 405); slopes (snowy slopes, grove; rolling, about half the peaks' height); plateau (meadow); crag_highlands (no biome); flat and flat ocean.
+- The overworld builds up to y 1023, terrain noise up to y 447; plains no longer get bare stone chunks (preliminary surface).
+- The server stops at start when another pack replaced the overworld noise settings (Terralith, Tectonic).
+- /biomegraph heightmap renders surface heights to a PNG, with each relief's highest surface.
+- 593 tests pass; the user checked DEV_TEST: peaks height and shape, rolling slopes, plateau, the slopes to peaks and plains to peaks borders, peaks above 320.
+- User: main fast-forwarded to increment 14; every commit's email rewritten to the GitHub noreply address (all branches, so every commit id changed; ids quoted in older entries name the commits before the rewrite); this repo's commit email set to it. Remote origin on GitHub; the push is the user's (git push is denied in this session).
+
+**Decisions made:**
+- User: peaks height and shape locked in; slopes about half; meadow on a plateau; build height raised by this mod to y 1023, not 2032.
+- Tried and dropped: weighted mixing of finished terrains with rises by weight and noise; reliefs as inputs of one shared vanilla terrain.
+
+**State of known issues:**
+- Contours crowd just inside a mountain's border (smoothstep growth); a mountain's low apron spreads 64 blocks into flat land; base heights fixed per relief.
+- The terrain-mod error was not run with Terralith or Tectonic installed.
+- Floating islands would need the noise range raised above y 447; worlds made before the height change keep their old chunks.
+- Gradle does not see graphs/biome-graph.json as a test input; use --rerun-tasks.
+- Stale builder diagrams under doc/Modelisation from an earlier increment.
+
+**Next steps:**
+1. The user validates the report and names the next increment (roadmap: structures; rivers, lakes, fissures; several islands; or more reliefs).
+
+## 2026-12-27 12:40 — Increment 14 (mountain reliefs) — Phase: Commit
+
+**Status:** validated
+
+**Pending documents:** none
+
+**Phase & Gate:** Commit on branch increment-14-mountain-reliefs, four commits on 189234f; not merged, not pushed. Gate: the user validates the commits, then Report closes the increment.
+
+**What changed:**
+- Review validated by the user.
+- Class diagrams regenerated with DocGeneration (180 classes); the preview diagram deleted.
+- Commits: 19961e6 feat(worldgen): raise mountain reliefs out of their neighbours (core weights, squash, distances, relief function and blend, terrain-mod check); 92008b8 feat(worldgen): ship mountain reliefs and a taller overworld (generator, datapack, graph, StaticCheckerTest); 2621758 feat(tooling): render relief height maps from a server command; b0bcdd2 docs(worldgen): record mountain reliefs and regenerate diagrams.
+- NEEDS: rows checked in DEV_TEST marked met; the terrain-mod error row notes it was not run with Terralith or Tectonic installed.
+
+**Decisions made:**
+- The first commit picked up staged deletions of the generated datapack files; it was redone with a soft reset (local, unpushed) so the datapack change sits whole in the second commit.
+- Stale diagrams of builder classes removed before increment 14 (Hole, RegionGrowth and others) left as they are: outside this increment.
+
+**State of known issues:**
+- Contours crowd just inside the border (smoothstep growth); base heights fixed per relief.
+- Floating islands would need the noise range raised above y 447; worlds made before the height change keep their old chunks.
+- Stale builder diagrams under doc/Modelisation from an earlier increment.
+
+**Next steps:**
+1. The user validates the commits.
+2. Report: close increment 14 (workflow commit).
+
+## 2026-12-27 12:22 — Increment 14 (mountain reliefs) — Phase: Review
+
+**Status:** validated
+
+**Pending documents:** doc/Modelisation/Packages/mountain_relief_preview.svg (redrawn as built; deleted at Commit after the diagrams are regenerated)
+
+**Phase & Gate:** Review on branch increment-14-mountain-reliefs, uncommitted. 17 per-file reviews (one reviewer per changed file); the user chose fixes 1 to 7. 593 tests pass (forced rerun). Mod deployed to DEV_TEST; dev server unchanged: peaks 405, slopes 207 at -1075, 2522. Gate: the user validates the review, then Commit.
+
+**What changed:**
+- Build validated by the user: "it's all working, lock it in".
+- Preview diagram redrawn for the structure as built.
+- generate_relief_data.py: fails on a vanilla density name missing from the jar and on a relief marked without summits that got no own jaggedness copy; removes stale generated files no longer written; Relief a frozen dataclass; gradient densities named; slopes height comment corrected.
+- ReliefBlending rejects an infinite height scale. ReliefWeights rejects a relief listed twice; loop body extracted; unit scale and unused base named; "weighted" spelled.
+- HeightmapCommand: numbers formatted in Locale.ROOT; a relief missing from the order fails with the block; the write error names the centre, radius and pixel size. SurfaceHeights: a failed fill rethrows with the area. HeightImage: lighting comment corrected (code was right).
+- Tests: ReliefBlendingTest split per case, messages pinned, height scale 0, -1, NaN and infinity rejected; new ReliefColumnTest; ReliefWeightsTest tolerances tightened, continuity split per map, tests for the clamped height ratio, a map relief missing from the order, a relief listed twice, a column of the wrong size; StaticCheckerTest typed biome sets and direct relief checks.
+
+**Decisions made:**
+- Dismissed as wrong: ReliefBlend min and max bounds (weights are a convex combination, so the min and max of the reliefs bound the blend); HeightImage shade sign (a slope rising to the south-east faces the north-west light); ReliefFunction's DetachedPoint (same package).
+- Skipped (user agreed): linear relief lookups (7 reliefs), per-instance ThreadLocal, clamping outside the raster, ReliefColumn argument checks, the density dump in the WorldStart error, the height map blocking the server thread, aquifers off.
+
+**State of known issues:**
+- Contours crowd just inside the border (smoothstep growth); base heights fixed per relief.
+- Floating islands would need the noise range raised above y 447; worlds made before the height change keep their old chunks.
+
+**Next steps:**
+1. The user validates the review.
+2. Commit: regenerate diagrams with DocGeneration, delete the preview files, commit in logical parts.
+
+## 2026-12-27 11:55 — Increment 14 (mountain reliefs: peaks over slopes, preliminary surface, build height) — Phase: Build
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (rows added for the two fixes and the build height), doc/design.md ("Mountain reliefs": rising out of a lower mountain, build height, preliminary surface), doc/Modelisation/Packages/mountain_relief_preview.svg (to redraw for this structure)
+
+**Phase & Gate:** Build continued on branch increment-14-mountain-reliefs, uncommitted; replaces the 10:44 entry. 577 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks the two spots and the peaks above 320 in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- User verdict on the 10:44 build: peaks height and shape locked in; slopes clearly lower; plateau right. Two faults on DEV_TEST world 10: the snowy slopes to frozen peaks transition broken at -1075, 2522; plains next to stony peaks bare stone by whole chunks at 31, -830. Frozen peaks reach the build height; the user likes the height and considers a mod raising the limit.
+- Diagnosis on a copy of world 10 (regenerated on the dev server, so not Distant Horizons): the preliminary surface (highest y where initial_density_without_jaggedness passes 0.390625, taken at chunk corners) was missing there, the plains density levelling off at 0.25 to 0.30 underground; and slopes within 64 blocks of peaks reached 320, mixed with peaks at full stretch.
+- ReliefBlending gains heightScale and `risesOutOf`: a rising relief rises out of non-rising neighbours and out of rising ones with a smaller height scale. ReliefWeights squashes toward each lower neighbour from a border scale (0.02 for ground, the height-scale ratio for a lower mountain) to 1 over the rise.
+- generate_relief_data.py: initial_density_without_jaggedness is the blend doubled.
+- User: the mod raises the build height itself, to 1024 rather than other mods' 2032, to keep worlds small and leave room for floating islands and builds on mountains. generate_relief_data.py writes the dimension type (min_y -64, height 1088, top y 1023) and the noise settings' noise height 512 (top y 447). New world with world 10's seed: chunks hold 68 sections, peaks 405 uncut, spawn area 2.9 s, height map 8.8 s at radius 384.
+- Regenerated: plains at 31, -830 grassed (a few stone columns left right at the peaks border); at -1075, 2522 slopes highest 207, peaks still 320 over wide areas.
+
+**Decisions made:**
+- Peaks rise out of slopes and plateau instead of mixing at full height: at the border both stand as tall as unstretched, as in the 2026-12-26 21:02 build whose peaks to slopes border the user found fine.
+- Build top at y 1023 (height 1088) read as the user's 1024; terrain noise only to y 447, since its cost grows with range for every chunk and vanilla's top slide stops a relief's own terrain at y 256 (stretched peaks near 410).
+- Doubling the preliminary surface density puts the preliminary surface a few blocks under the real one; vanilla's threshold stays.
+
+**State of known issues:**
+- Worlds made before the height change keep chunks at the old height; open them only to look, not as test worlds.
+- Floating islands would need the noise range raised above y 447.
+- The height-map colours stop at y 260, so everything above is white.
+- A few stone surface columns remain in plains right at the peaks border; unchecked in game.
+- Contours crowd just inside the border (smoothstep growth); base heights fixed per relief.
+
+**Next steps:**
+1. The user checks the two spots and the tall peaks in a new DEV_TEST world.
+2. Review (redraw the preview diagram first).
+
+## 2026-12-27 10:44 — Increment 14 (mountain reliefs: height scale, rolling slopes, plateau) — Phase: Build
+
+**Status:** overridden
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (row added for the height scale, slopes and plateau), doc/design.md ("Mountain reliefs": height scale, slopes, plateau), doc/Modelisation/Packages/mountain_relief_preview.svg (to redraw for this structure)
+
+**Phase & Gate:** Build continued on branch increment-14-mountain-reliefs, uncommitted; replaces the 2026-12-26 21:02 entry. 573 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks peaks, slopes and meadow in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- User verdict on the 21:02 build: mountains rise well out of flat land, the peaks and slopes border is fine, peaks go up and down; but peaks and slopes look alike, slopes are small mountains already, and the meadow became a huge mountain.
+- ReliefFunction gains an optional `height_scale` (0.1 to 4, default 1): its density is read at `base_height + (y - base_height) / height_scale`, through a detached point. DetachedPoint is its own record, shared with ReliefBlend.
+- generate_relief_data.py: peaks `height_scale` 1.8; slopes keep their ranges with vanilla's jaggedness replaced by 0; new `plateau` relief (continentalness 0.3 to 1, erosion -0.375 to -0.2225, ridges 0.2667 to 0.5667, no jaggedness, rise 64, blend 64).
+- graph.json and the dev-server copy: meadow takes the plateau relief. StaticCheckerTest pins it.
+- The height-map command reports each relief's highest surface in the image.
+- Seed 1 height maps, radius 384: peaks 285 (223 at a scale of 1.3), slopes 173, plateau 131; images under the dev server's mountain-world-10 and mountain-world-9 worlds.
+
+**Decisions made:**
+- User: peaks higher with their shape kept; slopes about half the height of peaks and gently rolling; meadow on a plateau relief lower than mountains.
+- Height by vertical stretch of the relief's own density: the shape stays, only taller or lower. Peaks at 1.8 keep the highest seen summit below the build height of 320.
+- Slopes rolling by removing vanilla's jaggedness, at scale 1: they reach about half of the peaks' height above sea level.
+- Plateau erosion held to vanilla's index 2: up to 0.05 it gave low hills barely above flat land.
+- Grove stays on slopes (not asked).
+
+**State of known issues:**
+- Peaks at scale 1.8 reach 285 on seed 1; another seed's tallest summit could reach the build height of 320 and be cut flat.
+- Contours crowd just inside the border (smoothstep growth); a mountain's low apron spreads 64 blocks into flat land.
+- Base heights are fixed per relief (plains 66 is an estimate).
+
+**Next steps:**
+1. The user checks a new DEV_TEST world and validates the build.
+2. Review (redraw the preview diagram first).
+
+## 2026-12-26 21:02 — Increment 14 (mountain reliefs: self-contained reliefs, rising by vertical squash) — Phase: Build
+
+**Status:** overridden
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (rework rows rewritten), doc/design.md ("Mountain reliefs" rewritten), doc/Modelisation/Packages/mountain_relief_preview.svg (to redraw for this structure)
+
+**Phase & Gate:** Build reworked a third time on branch increment-14-mountain-reliefs, uncommitted; replaces the 19:39 entry. 573 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks mountains in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- User verdict on the 19:39 build: the stony peaks shape better but far lower; the shared vanilla terrain gave every biome a default shape, lakes in deserts, mountains ringed by water; back to self-contained reliefs, mountains from the relief alone.
+- ReliefFunction (density, blend_blocks, optional rise_blocks, base_height). ReliefBlending (blendBlocks, riseBlocks, baseHeight). ReliefColumn holds per relief its weight, squash scale and base. ReliefWeights: increment 13's weights over the distance fields, plus the squash of every rising relief toward its non-rising neighbours (scale 0.02 at their border to 1 at the rise distance, base weighed by closeness).
+- ReliefBlend samples each relief through a detached point, squashed for a rising one; the noise settings wrap the blend in `interpolated`. ReliefInput and ColumnReliefWeights removed.
+- generate_relief_data.py: per-relief copies of the functions reading the inputs, shared frozen copies of the rest under `biomegraphworldgen:vanilla/`; reliefs plains, peaks, slopes, crag_highlands, flat, flat_ocean; graph.json back to flat and flat_ocean.
+- The terrain-mod check unwraps the interpolated marker too.
+- Height maps of seed 1, radius 384, same places: scratchpad peaks_squash.png and slopes_squash.png; 7 s each.
+
+**Decisions made:**
+- User: self-contained reliefs; peaks from vanilla's peak terrain copied into the relief; rising by vertical squash with a fixed base height per relief.
+- Peaks and slopes ridges 0 to 1: held from 0.2667 up, the summits plateaued at the build height.
+- Every relief sampled through a detached point: with the chunk's own context the reliefs' inner interpolators returned stale cell values and striped the terrain.
+
+**State of known issues:**
+- Contours crowd just inside the border: the smoothstep grows slowly at first, then steeply; a linear or square-root growth would spread it.
+- The squashed mountain spreads over 64 blocks into flat land as a low apron (its blend width).
+- Peaks against slopes mix finished terrains over 64 blocks; not yet looked at in game.
+- Base heights are fixed per relief (plains 66 is an estimate).
+
+**Next steps:**
+1. The user checks a new DEV_TEST world and validates the build.
+2. Review (redraw the preview diagram first).
+
+## 2026-12-26 19:39 — Increment 14 (mountain reliefs: reliefs as terrain inputs) — Phase: Build
+
+**Status:** overridden
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (rise rows dropped, four rows added in the rework), doc/design.md ("Mountain reliefs" rewritten), doc/Modelisation/Packages/mountain_relief_preview.svg (rework structure)
+
+**Phase & Gate:** Build reworked again on branch increment-14-mountain-reliefs, uncommitted; replaces the 20:15 entry (its clock time was written ahead). 570 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks mountains and borders in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- User verdict on the 20:15 build: weighing finished terrains cannot blend two forms; peaks not mountainous (no peak, dip, peak again); keep that peaks profile as crag_highlands.
+- A relief is now terrain inputs: ReliefFunction holds terrain, continents, erosion, ridges, blend_blocks. ReliefInput (`biomegraphworldgen:relief_input`) is the marker a terrain reads its inputs through, averaged over the reliefs of that terrain by their weights. ReliefBlend sums each terrain by its reliefs' weights. ColumnReliefWeights shares a column's weights between both.
+- ReliefWeights in two layers: each terrain by a 24-block falloff from its nearest relief, each relief by a falloff over its own blend width within its terrain. ReliefBlending is (blendBlocks, terrain). Ranks, rise, RiseNoise removed.
+- ReliefDistances kept for every relief on the map: the first rework searched per column over a 96-block reach and the spawn area took about 100 s; with the fields it takes about 4 s, and a radius-384 height map 24 s instead of 150 s.
+- generate_relief_data.py writes `terrain/vanilla` (vanilla 1.21.1 terrain without caves, every density function and noise copied under the mod's ids) and six reliefs: plains, peaks (ridges free), slopes (ridges free), lowland and ocean (replace flat and flat_ocean), crag_highlands (no biome). graph.json: lowland for 50 biomes, ocean for 9.
+- WorldStart.usesThisMod throws when the overworld noise settings' final density is not relief_blend (another pack replaced them). The first dev run tripped it on this mod's own settings (the router wraps inline densities in a holder); fixed by unwrapping.
+- Lowland first sat near inland (continentalness -0.11 to 0.03) and flooded into lakes; raised to 0.03 to 0.3, erosion 0.45 to 1.
+- Height maps of seed 1 at radius 384, same places as before: scratchpad peaks_inputs.png and slopes_inputs.png.
+
+**Decisions made:**
+- User: try the input design; stop with an error when another pack replaced the noise settings; replace flat reliefs; drop ranks and rise; blend width 96.
+- Mix between different terrains over 24 blocks each side (the user's "short mix"), a fixed constant for now.
+- Frozen terrain copy under the mod's ids (consistency over compatibility, user).
+
+**State of known issues:**
+- Height maps show a narrow bright wall winding through lowland in the slopes image and steep edges along some borders; cause not found yet (likely an erosion or jaggedness breakpoint in vanilla's splines inside the held ranges). Whether it reads badly in game is for the DEV_TEST check.
+- Lowland still holds many small lakes (no aquifers, water fills below y 63).
+- Distance fields: five for seed 1 (one per relief on the map), about 78 MB.
+- Terralith and Tectonic are no longer in DEV_TEST mods, so the noise-settings error was seen only on the dev server's false alarm, not with a real terrain mod.
+
+**Next steps:**
+1. The user checks a new DEV_TEST world and validates the build.
+2. Review.
+
+## 2026-12-26 20:15 — Increment 14 (mountain reliefs: peaks and slopes, rising gradually) — Phase: Build
+
+**Status:** overridden
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (three rows added in Build), doc/design.md ("Mountain reliefs")
+
+**Phase & Gate:** Build reworked on branch increment-14-mountain-reliefs, uncommitted; replaces the 19:15 Build entry. 573 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks mountains in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- First DEV_TEST look (user): peaks and snowy slopes too clean, too mathematical, too regular; the snowy taiga to grove transition weird; peaks must climb far above grove. Height maps showed height bands parallel to every border, creases at concave corners and a near-cliff where slopes met peaks.
+- Ranks: ReliefBlending gains rank and rise variation; ReliefWeights distributes a column's weight down the ranks (a relief rises out of every lower one, each lower one out of its own); ReliefFunction reads rank and rise_variation; a rank-0 relief with a rise fails loud with its name.
+- RiseNoise (two octaves of value noise, seeded by the world seed) stretches the rise distance along the border.
+- generate_relief_data.py: peaks rank 2, rise 96; slopes rank 1, rise 64; variation 0.6; wider peaks and slopes climate ranges; plains files unchanged.
+- Height map command: `/biomegraph heightmap at|biome`, NearestBiome (core), SurfaceHeights (noise fill on detached chunks), HeightImage.
+- Height maps of seed 1, radius 384, before and after: peaks around (174, -2002) and snowy slopes around (-1806, -1610), copied to the scratchpad as peaks_before.png, peaks_after.png, slopes_before.png, slopes_after.png.
+
+**Decisions made:**
+- User: peaks rise out of slopes through ranks; both noise on the rise and wider climate ranges; height map command first.
+- Faster rises (64 and 96 instead of 160), as the user asked.
+- The noise scales the distance (not adds to it), so it vanishes at the border and keeps the weights continuous.
+- The height map fills chunk noise on detached chunks rather than calling vanilla's per-column height (27 ms a column) or generating real chunks (they would be saved with the relief of the moment).
+
+**State of known issues:**
+- After the change the foothills still read as a band along the border on the height maps, less regular than before; whether that looks right in game is for the DEV_TEST check.
+- A height map blocks the server thread for its 2.5 minutes at radius 384 (operator debugging command).
+- Distance fields: four now (every relief below rank 2), about 63 MB for seed 1.
+
+**Next steps:**
+1. The user checks a new DEV_TEST world and validates the build.
+2. Review.
+
+## 2026-12-26 19:15 — Increment 14 (mountain reliefs: peaks and slopes, rising gradually) — Phase: Build
+
+**Status:** overridden
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (increment 14 rows), doc/design.md ("Mountain reliefs")
+
+**Phase & Gate:** Build on branch increment-14-mountain-reliefs, uncommitted. 569 tests pass (forced rerun). Mod deployed to DEV_TEST. Gate: the user checks mountains in a new DEV_TEST world and validates the build.
+
+**What changed:**
+- core: ReliefBlending (blend and rise per relief); ReliefDistances (nearest-quart fields by an exact distance transform, read through the 3 by 3 quarts around a column); ReliefWeights takes ReliefBlending and applies the rise. Tests: ReliefDistancesTest (against a full search, within a block), ReliefWeightsTest (rise at the border and at the rise distance, smooth growth, no reach outward, two rising reliefs blend half and half).
+- mod: ReliefFunction gains optional rise_blocks (0 when absent); WorldStart passes blend and rise, and logs "measuring relief distances".
+- tools/generate_relief_data.py: one table of held reliefs (plains, peaks, slopes); plains files regenerate unchanged; peaks and slopes written with rise_blocks 160.
+- graphs/biome-graph.json: jagged_peaks, frozen_peaks, stony_peaks take relief/peaks; snowy_slopes, grove, meadow relief/slopes; StaticCheckerTest pins it.
+
+**Decisions made:**
+- Distances use nearest-quart fields only for the non-rising reliefs on the map (3 fields, about 47 MB for seed 1), made at map load (0.3 s), not stored in the world map file: they follow from it.
+- Short blends keep increment 13's per-column search; only the rise reads the fields.
+- A rising neighbour's weight inside another rising region is scaled by its own rise, so a three-way corner with low land does not put full mountain at the low land's edge.
+
+**State of known issues:**
+- Unverified until DEV_TEST: how the peaks and slopes ranges look; how 160 blocks of rise looks.
+- Spawn area 9.4 s against 8.6 s in increment 13 (one run each).
+
+**Next steps:**
+1. The user checks a new DEV_TEST world (for example `/locate biome minecraft:stony_peaks`, `/locate biome minecraft:snowy_slopes`) and validates the build.
+2. Review.
+
+## 2026-12-26 18:30 — Increment 14 (mountain reliefs: peaks and slopes, rising gradually) — Phase: Spec
+
+**Status:** validated
+
+**Pending documents:** .claude/workflow/worldgen/NEEDS.md (four increment 14 rows), doc/Modelisation/Packages/mountain_relief.preview.puml, doc/Modelisation/Packages/mountain_relief_preview.svg, doc/Modelisation/Packages/mountain_relief_preview.png
+
+**Phase & Gate:** Spec drafted on branch increment-14-mountain-reliefs (from increment-13-terrain-study c987abb; increment 13 is not on main). Gate: the user validates the needs rows, the diagram and the file list.
+
+**What changed:**
+- NEEDS: four rows (shared reliefs; peaks and slopes reliefs; gradual rise from the neighbour's own relief; distances computed once per world map).
+- Diagram: new core ReliefBlending (blend and rise per relief) and ReliefDistances (per-relief distance fields over the raster); ReliefWeights gains the rise; mod ReliefFunction gains optional rise_blocks; WorldStart passes both; relief/peaks and relief/slopes written by the generator script; graph.json gives them to six biomes.
+- Files: core warp ReliefBlending.java, ReliefDistances.java (new), ReliefWeights.java; tests ReliefDistancesTest, ReliefWeightsTest; mod ReliefFunction.java, WorldStart.java; tools/generate_relief_data.py; mod resources relief/peaks.json, relief/peaks/*, relief/slopes.json, relief/slopes/*; graphs/biome-graph.json; core StaticCheckerTest (graph pin); doc/design.md.
+
+**Decisions made:**
+- User: reliefs are shared, not one per biome; modded biomes use vanilla reliefs.
+- User: mountains first. Peaks relief for jagged_peaks, frozen_peaks, stony_peaks; slopes relief for snowy_slopes, grove, meadow.
+- User: mountains rise gradually from the neighbour's own relief; steep rises are fine, a straight cliff out of nowhere is not; a wider blend is the fallback if the rise looks wrong.
+- User: rise distance 160 blocks first, tuned in DEV_TEST.
+- Proposed: the rise is measured to the nearest relief that does not rise, so peaks next to slopes do not dip; between rising reliefs the usual blend applies. A rising relief never reaches out into a non-rising neighbour, which keeps the weights continuous at the border.
+- Proposed climate ranges from vanilla OverworldBiomeBuilder: peaks at weirdness 0.5667 to 0.7667, erosion -1 to -0.78, mid to far inland continentalness; slopes at weirdness 0.4 to 0.5667, erosion -1 to -0.375, near inland. Final values tuned in DEV_TEST.
+
+**State of known issues:**
+- Unverified until Build: memory of one distance field per relief over the raster (float per quart); how 160 blocks of rise looks in 500-block regions; whether held peaks ranges give a mountain range or a uniform high block.
+- Held climate ranges give no valleys inside a mountain region.
+
+**Next steps:**
+1. The user validates the needs rows, the diagram and the file list.
+2. Build.
+
 ## 2026-12-26 18:00 — Increment 13 (biome reliefs: plains terrain and flat, blended) — Phase: Report
 
 **Status:** validated
