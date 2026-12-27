@@ -18,8 +18,10 @@ import org.junit.jupiter.api.Test;
 
 import biomegraph.graph.BiomeGraph;
 import biomegraph.graph.BiomeId;
+import biomegraph.graph.BiomeNode;
 import biomegraph.graph.CompactShape;
 import biomegraph.graph.ReliefId;
+import biomegraph.graph.WidthRange;
 import biomegraph.io.GraphReader;
 import biomegraph.io.GraphWriter;
 import biomegraph.io.LegacyGraphImporter;
@@ -33,6 +35,11 @@ class StaticCheckerTest {
         BiomeId.parse("minecraft:stony_peaks"));
     private static final Set<BiomeId> SLOPE_BIOMES = Set.of(BiomeId.parse("minecraft:snowy_slopes"), BiomeId.parse("minecraft:grove"));
     private static final BiomeId PLATEAU_BIOME = BiomeId.parse("minecraft:meadow");
+    /** Widened after the import (user): deserts read smaller than the badlands around them, stony and frozen peaks too small. */
+    private static final Map<BiomeId, WidthRange> WIDTHS_SINCE_IMPORT = Map.of(
+        BiomeId.parse("minecraft:desert"), new WidthRange(1000, 1500),
+        BiomeId.parse("minecraft:stony_peaks"), new WidthRange(500, 900),
+        BiomeId.parse("minecraft:frozen_peaks"), new WidthRange(500, 900));
     private static final ReliefId PLAINS_RELIEF = relief("plains");
     private static final ReliefId PEAKS_RELIEF = relief("peaks");
     private static final ReliefId SLOPES_RELIEF = relief("slopes");
@@ -46,18 +53,19 @@ class StaticCheckerTest {
 
         assertAll(
             () -> assertEquals(List.of(), report.graphViolations()),
-            () -> assertEquals(OptionalInt.of(23), report.lowerBoundRadius()),
-            () -> assertEquals(OptionalInt.of(30), report.fillRadius()),
+            () -> assertEquals(OptionalInt.of(24), report.lowerBoundRadius()),
+            () -> assertEquals(OptionalInt.of(31), report.fillRadius()),
             () -> assertTrue(report.passes())
         );
     }
 
     @Test
-    void committedGraphFileIsTheLegacyImportWithPlainsAsSpawnAndTheFirstReliefs() throws Exception {
+    void committedGraphFileIsTheLegacyImportWithPlainsAsSpawnTheFirstReliefsAndTheWidenedBiomes() throws Exception {
         BiomeGraph imported = LegacyGraphImporter.importFile(LEGACY_GRAPH);
         Map<BiomeId, List<ReliefId>> reliefs = new HashMap<>();
         imported.biomes().forEach(biome -> reliefs.put(biome.id(), List.of(firstRelief(biome.id()))));
-        BiomeGraph committed = new BiomeGraph(imported.biomes(), imported.allowedPairs(), imported.borderNeighbours(), new TreeSet<>(Set.of(PLAINS)), reliefs);
+        List<BiomeNode> biomes = imported.biomes().stream().map(StaticCheckerTest::widenedSinceImport).toList();
+        BiomeGraph committed = new BiomeGraph(biomes, imported.allowedPairs(), imported.borderNeighbours(), new TreeSet<>(Set.of(PLAINS)), reliefs);
 
         assertEquals(GraphWriter.write(committed), Files.readString(MOD_GRAPH));
     }
@@ -74,6 +82,11 @@ class StaticCheckerTest {
             () -> assertEquals(List.of(FLAT_OCEAN_RELIEF), graph.reliefsOf(BiomeId.parse("minecraft:deep_ocean"))),
             () -> assertEquals(List.of(FLAT_RELIEF), graph.reliefsOf(BiomeId.parse("minecraft:desert")))
         );
+    }
+
+    private static BiomeNode widenedSinceImport(BiomeNode biome) {
+        WidthRange width = WIDTHS_SINCE_IMPORT.getOrDefault(biome.id(), biome.width());
+        return new BiomeNode(biome.id(), width, biome.maxWidthBlocks(), biome.shape(), biome.requirements());
     }
 
     /** Oceans lie flat at y 50, every other biome without a relief of its own flat at y 63. */

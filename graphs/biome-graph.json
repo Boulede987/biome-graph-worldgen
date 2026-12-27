@@ -178,7 +178,7 @@
     },
     {
       "id": "minecraft:desert",
-      "widthBlocks": {"min": 800, "max": 1500},
+      "widthBlocks": {"min": 1000, "max": 1500},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
       "reliefs": ["biomegraphworldgen:relief/flat"]
     },
@@ -208,7 +208,7 @@
     },
     {
       "id": "minecraft:frozen_peaks",
-      "widthBlocks": {"min": 300, "max": 700},
+      "widthBlocks": {"min": 500, "max": 900},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
       "reliefs": ["biomegraphworldgen:relief/peaks"]
     },
@@ -335,7 +335,7 @@
     },
     {
       "id": "minecraft:stony_peaks",
-      "widthBlocks": {"min": 300, "max": 700},
+      "widthBlocks": {"min": 500, "max": 900},
       "shape": {"profile": "compact", "maxPerimeterRatio": 1.5},
       "reliefs": ["biomegraphworldgen:relief/peaks"]
     },
